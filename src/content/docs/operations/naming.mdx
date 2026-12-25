@@ -16,8 +16,8 @@ Steve Jobs walks the length of a Sanctum whiteboard. He reads the names off it, 
 
 | Layer | Metaphor | Examples |
 |---|---|---|
-| Software & repositories | "Sanctum" — a fortified sanctuary | `sanctum-config`, `sanctum-cli`, `sanctum-rs`, `sanctum-screen-time`, `sanctum-docs` |
-| Physical locations | French manor / Anglo place names | `manoir` (Mac Mini server), `chalet` (off-site), `satellite` (MacBook Pro) |
+| Software & repositories | "Sanctum" — a fortified sanctuary | `sanctum-config`, `sanctum-cli`, `sanctum-rs`, `sanctum-screen-time`, `sanctum-haus` |
+| Physical locations | French manor / Anglo place names | `manoir` (Mac Mini server), `chalet` (off-site). A machine that travels keeps its device name: `mbp` |
 | User-facing voice & copy | Plain Germanic English | "haus" in the briefings, "the family network", "morning briefing" |
 | AI agents | Jedi Council (+ one chancellor) | Yoda, Windu, Cilghal, Qui-Gon, Ki-Adi-Mundi, Jocasta, Mon Mothma |
 | UI surfaces | Star Wars artefacts | Holocron (dashboard), Force Flow (notifications), Sanctum Bridge (Mac↔VM RPC) |
@@ -37,7 +37,7 @@ Five Jedi, one Mac-side librarian, and one operations chancellor — **seven sea
 | **Qui-Gon** | Infrastructure: Docker, disk, gateways, backups, optimization | VM sandbox |
 | **Ki-Adi-Mundi** ("Mundi") | Finance: fund metrics, deal flow, personal finances | VM sandbox |
 | **Jocasta** | Mac-side librarian: iMessage, Calendar (EventKit), Contacts, Mail | Mac (`SanctumBridge.app` + jocasta-mcp) |
-| **Mon Mothma** | Operations: deployments, runbooks, drift, stability, backups, secret rotation, upgrades | `manoir` (Force Flow, Living Force, Watchdog) |
+| **Mon Mothma** | Operations: deployments, runbooks, drift, stability, backups, secret rotation, upgrades | VM sandbox (her tools, Force Flow and the watchdog, run on `manoir`) |
 
 Mon Mothma is the seventh — seated for operations, a domain none of the six owned, which is the only justification a new seat is ever granted. She is the council's chancellor, not a Jedi; the metaphor stretches to hold her because the work demanded it. There are no others. Adding an **eighth** requires that same justification: a domain none of these seven own.
 
@@ -86,14 +86,14 @@ Every name we've outgrown, with what replaced it. If you find a retired term in 
 | Retired term | Status | Replacement |
 |---|---|---|
 | **Mac-side `:1977` gateway** | Retired 2026-04-23 cathedral cleanup | `Sanctum Bridge.app` (`haus.sanctum.bridge` on `:4444`) + `sanctum-crm` |
-| **Cathedral** (as a brand for the system) | Retired — only the *cleanup event* of 2026-04-24 keeps the name historically | "Sanctum" |
-| **Living Force** (as a doctrine pillar) | Retired 2026-04-24 | The `~/.sanctum/exceptions.yaml` + per-agent USER.md doctrine. The phrase survives only in commit history and one operations log. |
+| **Cathedral** (as a brand for the system) | Retired for the system. The cleanup of 2026-04-24 and the brain on `:1337` still carry the name | "Sanctum" |
+| **Living Force** (as a doctrine pillar) | Retired 2026-04-24 | The `~/.sanctum/exceptions.yaml` + per-agent USER.md doctrine. The phrase survives in [the page of that doctrine](/architecture/living-force/) and in many older pages. |
 | **OpenClaw** (as a public-facing brand) | Internal-only | The agent runtime that powers the Council. Not a user-facing surface; never market it. Repos that depend on it stay namespaced (`openclaw-skills`, `openclaw-config`). |
 | **Bunker** | Replaced by `T9-vault/` (the disaster-recovery resource bundle) | "T9-vault" |
-| **Sanctum Watchdog** (as a Python service name) | Retired with the Rust rewrite | `sanctum-rs/sanctum-watchdog` (Rust crate) — see [sanctum language maturity doctrine](/architecture/services/) |
+| **Sanctum Watchdog** (as a Python service name) | Retired with the Rust rewrite | `sanctum-rs/services/sanctum-watchdog` (Rust crate) — see [sanctum language maturity doctrine](/architecture/services/) |
 | **Lmstudio Proxy** | Retired with the council-mlx migration | `council-mlx` (mTLS endpoint at `:1337`) |
-| **`openclaw-staging`** (Lima VM + `openclaw` ssh alias for the production Yoda host) | Decided 2026-06-04 — live rename pending (see runbook) | `yoda` — the roster already names this host; "staging" mislabelled production |
-| **`sanctum-vm`** (the Home Assistant host) | Decided 2026-06-04 — rename or retire pending | `home-assistant` (LAN) / `manoir-ha` (hive) |
+| **`openclaw-staging`** (Lima VM + `openclaw` ssh alias for the production Yoda host) | Decided 2026-06-04. The old VM is gone, and its successor answers to `ssh yoda` | `yoda` — the roster already names this host; "staging" mislabelled production |
+| **`sanctum-vm`** (the Home Assistant host) | Retired for that host. Today the name belongs to the Lima VM where the agents live | `home-assistant` (LAN) / `manoir-ha` (hive) |
 | **`berts-mbp`** (Tailscale machine name) | Renamed on control plane 2026-08-06 | `mbp` (recovery match only in `hive-names.yaml`) |
 | **`manoir-firewalla` / `ts-firewalla` / `chalet-firewalla`** | Renamed on control plane 2026-08-06 | `manoir-fw`, `chalet-fw` |
 | **`MM64` / `MM16` / `MBP128`** (council display codes) | Display-only if needed; never addresses | hive names `manoir` / `chalet` / `mbp` |

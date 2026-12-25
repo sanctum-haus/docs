@@ -9,16 +9,15 @@ import { Aside } from '@astrojs/starlight/components';
 
 Affinity is the work CRM. Native SharePoint sync is **Affinity → SharePoint only**, and it copies files **uploaded** to a company record — not "found in your email", not Granola, not LinkedIn.
 
-`tq` is the only writer. This job runs on the MBP. It is **work-lane**: its key stays with the work tools, never with the haus.
+`tq` is the only writer. This job runs on the hub. It is **work-lane**: its key stays with the work tools, never with the haus.
 
-**Date:** 2026-08-15 · **Status:** Active · **Host:** MBP · **Repo:** `~/Projects/work-cli`
+**Date:** 2026-08-15 · **Status:** Active · **Host:** the hub · **Repo:** `~/Projects/work-cli`
 
 ## What runs unattended
 
 | Job | When | Writes |
 |---|---|---|
 | `vc.work.file-mail` | every 2 hours (Aqua) | `file-mail --all` then `file-notes --all` |
-| `vc.work.weekly-brief` | Friday 16:07 | `reminders --execute`, then a read-only digest |
 
 Live paths are **symlinks into the repo**. Wrappers source `launchd/tq-repo.sh`, which puts `$REPO/src` on `PYTHONPATH` and refuses to run when the code it imports comes from another git worktree. The shared `.venv` is not the SoT — see [The venv that ran main](/operations/2026-08-15-the-venv-that-ran-main/).
 

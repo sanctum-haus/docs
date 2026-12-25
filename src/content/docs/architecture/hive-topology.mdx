@@ -193,7 +193,7 @@ A satellite is a dependent of the hub, never its peer, and since 2026-11-21 the 
 
 | Rule | How it holds |
 |------|--------------|
-| `tag:satellite` reaches no tailnet node | No policy rule has a satellite as its source, so a satellite cannot open a connection to a hub, an admin machine or another satellite. The policy's tests assert deny for 14 ports across the three, and its SSH tests deny a satellite any login; Tailscale runs them on every save. Hubs and admin machines still reach satellites |
+| `tag:satellite` reaches no tailnet node | No policy rule has a satellite as its source, so a satellite cannot open a connection to a hub, an admin machine or another satellite. The policy's tests assert a deny for every port a satellite was ever granted, across the three, and its SSH tests deny a satellite any login; Tailscale runs them on every save. Hubs and admin machines still reach satellites |
 | The hub opens every lane | Every connection to a satellite starts on the hub. The rule for a lane: SSH the hub opens, a key for that one purpose, and on the satellite a forced command that pins what an unattended key may run. Whatever comes back is data the hub checks, never an instruction |
 | Host keys are pinned | The hub keeps each satellite's host key in `~/.sanctum/hive/known_hosts`, written only when the hub's existing trust and the fingerprint computed on the satellite agree |
 | No council mail | [Council Router](/architecture/council-router/) refuses any message to or from a satellite, and its health check skips the node |
@@ -228,8 +228,8 @@ One flow starts on the satellite, as a documented exception: after a reboot, a [
 
 ## Satellites and the vault
 
-<Aside type="caution" title="Held for 1.0.1">
-The relay this section describes is built and self-tested, and it does not run in 1.0. It was held back on 2026-11-21: its hub hook would print up to 10 relayed satellite notes, topic and first body line included, into every Claude Code prompt on the hub and the laptop, so text a satellite chose would reach hub models that have tools. It ships in 1.0.1 once the hub's hook and dashboard print only a count line the hub writes, Yoda's vault path and every unattended agent on the hub skip relayed notes, and the mirror carries only notes addressed to the satellite's own sessions. Until then no relay runs, and a satellite has no designed path to the vault.
+<Aside type="caution" title="Held back for now">
+The relay this section describes does not run yet. It was held back on 2026-11-21: its hub hook would print up to 10 relayed satellite notes, topic and first body line included, into every Claude Code prompt on the hub and the laptop, so text a satellite chose would reach hub models that have tools. It ships once the hub's hook and dashboard print only a count line the hub writes, Yoda's vault path and every unattended agent on the hub skip relayed notes, and the mirror carries only notes addressed to the satellite's own sessions. Until then no relay runs, and a satellite has no designed path to the vault.
 </Aside>
 
 The [Memory Vault](/guides/memory-vault/) lives on the primary hub. The laptop's vault wrappers SSH to it; a satellite's cannot, because the tailnet policy gives `tag:satellite` no outbound to any tailnet node. That supersedes the diagnosis in [Three Nodes, One Inbox](/operations/2026-08-20-three-nodes-one-inbox/), which blamed DNS and the peer path when `vault.sh who` failed on chalet. The wall was the policy. So the relay turns it around: the hub reaches the satellite, carries its vault traffic, treats everything the satellite sends as untrusted, and decides what it may write. The satellite never opens a connection to the hub.
@@ -261,9 +261,11 @@ The relay also changes the vault's own readers:
 | Reader | In the relay as built |
 |--------|---------------------------|
 | Dashboards on the hub and the laptop | The Claude hook's Haus dashboard and the Grok and agy brief count only bare session identities, so a relayed note can never pose as a hub session's announcement. Each line prints the exact note name to read |
-| Claude hook on the hub and the laptop | Local notes and broadcasts come first, all of them, then at most 10 relayed notes (those addressed to a session there first, then the newest) and a count of the rest. This is the row that held the relay: in 1.0.1 the hook prints only a count line the hub writes |
+| Claude hook on the hub and the laptop | Local notes and broadcasts come first, all of them, then at most 10 relayed notes (those addressed to a session there first, then the newest) and a count of the rest. This is the row that held the relay: before it ships, the hook has to print only a count line the hub writes |
 | Grok and agy brief | Local notes come ahead of relayed ones, and the brief says when its vault check timed out |
 | Claude hook and wrappers on the satellite | Sessions there see each other's notes. The hook lists at most 30: notes to the calling session first, then the hub's and the laptop's, then the satellite's own, leaving out the caller's own sends, and it gives the session its address on the hub, `chalet.claude-<sid>`. `check --mark` marks seen on the satellite only |
+
+The smoke test arrives together with the relay:
 
 ```bash
 ~/.sanctum/scripts/vault-relay-smoke.sh          # offline self-test; on a relay-enabled satellite also the live mirror, wrappers, hook, refusals, backlog

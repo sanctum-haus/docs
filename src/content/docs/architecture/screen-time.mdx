@@ -43,7 +43,7 @@ v3 shipped a landmine: a manual Block Now was sticky. It survived engine restart
 |------|-------------|
 | Manual block | expires at next wake by default — nothing blocks forever |
 | Pause | requires a **who** and a **duration**; maximum is *jusqu'au réveil* (that child's wake time, never past it) |
-| Override | capped at 120 minutes |
+| Override | capped at 120 minutes, or at 10 hours when you give it a clock time |
 | Every hold | displays its owner and its expiry, in the PWA and the Holocron panel alike |
 
 The most dangerous state in a parental-control system is the one nobody remembers creating.
@@ -73,14 +73,15 @@ The one rung that needs software on the device is the platform that gives parent
 
 ## Schedule Intelligence
 
-Four schedule tiers, resolved in priority order by `_get_effective_schedule()`:
+Five schedule tiers, resolved in priority order by `_get_effective_schedule()`:
 
 | Priority | Schedule | Curfew | Wake | Source |
 |----------|----------|--------|------|--------|
 | 1 (highest) | Study mode | 20:00 | 06:30 | Operator opt-in, expires `study_mode.until` |
 | 2 | Quebec school holiday | 21:45 | 08:00 | `holidays.yaml` |
-| 3 | Weekend (Fri/Sat night) | 21:45 | 08:00 | Day-of-week check |
-| 4 (default) | Weekday | 20:30 | 06:30 | Default config |
+| 3 | A named day (`friday`, `saturday`, `sunday`) | its own | its own | `devices.yaml`, optional |
+| 4 | Weekend (Fri/Sat night) | 21:45 | 08:00 | Day-of-week check |
+| 5 (default) | Weekday | 20:30 | 06:30 | Default config |
 
 Study mode outranks holiday and weekend — a Friday night in study mode is still an early night — and expires on its own date. The holiday file is hand-maintained because Quebec publishes its school calendar as a PDF, exactly the kind of government decision this system was built to route around. Sunday is a school night; kids arguing it's technically the weekend are technically correct and operationally irrelevant.
 
@@ -132,12 +133,12 @@ The chalet runs this engine too, and it is not a copy someone maintains by hand:
 
 | Interface | Details |
 |-----------|---------|
-| PWA | `http://force.home/pwa/` — iOS standalone, dark OLED theme, French UI |
+| PWA | `https://manoir.local:4077/pwa/` over the tailnet: iOS standalone, dark OLED theme, French UI |
 | Home Assistant | `packages/screen_time.yaml` — REST commands, sensors, homework toggle sync |
 | Siri shortcuts | 6 French invocations ("Mode devoirs", "Prolonger 30 min", "Couvre-feu maintenant"...) via Tailscale MagicDNS |
 | Holocron panel | `ScreenTimePanel.tsx` — countdown ring, holds with owner + expiry, quick actions |
 
-Shortcuts route to the MagicDNS name (`http://manoir.local:4077` here), never a `100.0.0.x` literal. A Siri shortcut that 404s at bedtime helps no one.
+Shortcuts route to the MagicDNS name (`https://manoir.local:4077` here), never a `100.0.0.x` literal. A Siri shortcut that 404s at bedtime helps no one.
 
 ## API Reference
 
@@ -165,7 +166,7 @@ All endpoints on port 4077 under the `/screen` prefix.
 | GET | `/screen/nintendo` | Nintendo Switch parental-controls playtime. A zero allowance or bedtime is a lock; alarm-only is not. The read does not write |
 | GET | `/screen/xbox` | Xbox Family Safety playtime. A zero allowance, a closed window, or a parent lock is a lock; extra time is not. The read does not write |
 | POST | `/screen/guest/approve` | Approve a guest device |
-| DELETE | `/screen/guest/remove` | Remove a guest device |
+| POST | `/screen/guest/remove` | Remove a guest device |
 | GET | `/pwa/` | PWA index and static assets |
 
 <Aside type="note">
@@ -174,7 +175,7 @@ Every `/screen/*` path — reads included — passes the `screen_auth_guard` mid
 
 ## Configuration
 
-Everything is driven by `~/.sanctum/screen-time/devices.yaml` — name-keyed maps, four-layer schedules, service slugs the bridge resolves to domains:
+Everything is driven by `~/.sanctum/screen-time/devices.yaml` — name-keyed maps, layered schedules, service slugs the bridge resolves to domains:
 
 ```yaml
 family:
@@ -234,7 +235,7 @@ The control token is **not** in this file — a config the whole family can read
 **Why not Apple MDM.** Invasive, platform-locked (no PS5, no PC), and one "Remove Profile" tap from irrelevant. Apple Screen Time on personal devices plus Firewalla at the network layer covers every device in the haus without installing anything the kids can find — except one Rust agent on one PC, which is exactly why it doesn't trust the clock it sits next to.
 
 <Aside type="tip">
-The engine is one file: `~/.sanctum/force-flow/screen_time.py`. Config, database, and PWA under `~/.sanctum/screen-time/`. The Firewalla bridge is [`sanctum-firewalla`](/architecture/sanctum-firewalla/) (`~/.sanctum/bin/sanctum-firewalla-bin`). If you're debugging, that's four pieces. Not a microservice mesh. Four pieces.
+The engine is `screen_time.py` with a few small modules beside it (holds, budgets, schedules, activity), all in `~/.sanctum/screen-time/`, next to the config, the database and the PWA. The Firewalla bridge is [`sanctum-firewalla`](/architecture/sanctum-firewalla/) (`~/.sanctum/bin/sanctum-firewalla-bin`). If you're debugging, that's one folder and one bridge. Not a microservice mesh.
 </Aside>
 
 ## Service Details
@@ -248,9 +249,9 @@ The engine is one file: `~/.sanctum/force-flow/screen_time.py`. Config, database
 | Holidays | `~/.sanctum/screen-time/holidays.yaml` |
 | Database | `~/.sanctum/screen-time/usage.db` |
 | PWA | `~/.sanctum/screen-time/pwa/` |
-| HA Package | `~/.openclaw/homeassistant/packages/screen_time.yaml` |
+| HA Package | `~/.sanctum/ha-green/packages/screen_time.yaml` |
 | Native App | `~/Projects/sanctum-app/apple/SanctumApp/Views/FirewallaView.swift` |
 | Export | `~/.sanctum/scripts/firewalla-export.sh` / `firewalla-import.sh` |
 | Digest | Sunday 18:00 via Signal + push |
 
-That is the whole system: four files, one box, and a promise that every hold expires. The hard part was never the toggling of DNS rules — it was building something a child respects and a parent trusts, on the same WiFi, at the same bedtime. The network doesn't negotiate. Bedtime, most nights, still tries.
+That is the whole system: one folder, one bridge, one box, and a promise that every hold expires. The hard part was never the toggling of DNS rules — it was building something a child respects and a parent trusts, on the same WiFi, at the same bedtime. The network doesn't negotiate. Bedtime, most nights, still tries.

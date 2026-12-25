@@ -36,11 +36,12 @@ Every claim in Sanctum must cite a reproducible observation from disk. Latency a
 | # | Suite | Target Metric | Workloads Evaluated | Typical p50 |
 | :---: | :--- | :--- | :--- | :---: |
 | 1 | **`iq` (Norm)** | Real-IQ & Daily-Ops (`sanctum-iq-bench`) | 10 Tier-1 Fast Ops (`384 tok`, direct), 10 Tier-2 Deep IQ (`4096 tok`, reasoning), 2 Vision bonus, sandboxed `zsh`/`sqlite3`/Python verifiers, blind `claude-opus-max` judge | `1.6s to 13s` Fast / `19s to 113s` Deep |
-| 2 | **`laya`** | System 1 decision latency | `route_coding_task`, `score_salience`, `triage_incident`, `filter_privacy`, concurrency (C=4) | `0.3ms to 60ms` |
-| 3 | **`thalamus`** | Global Workspace arbitration | `GET /health`, `POST /salience` (`thalamus` -> `laya`) | `<1ms` health / `1.5ms to 35ms` salience |
-| 4 | **`crm`** | Jocasta privacy firewall | `crm_privacy_fast` (personal), `crm_privacy_work` (semantic gate) | `<0.1ms` fast / `0.2ms to 35ms` work |
+| 2 | **`laya`** | System 1 decision latency | `route_coding_task`, `score_salience`, `triage_incident`, `filter_privacy`, concurrency (C=4) | `35ms to 85ms`, `C=4` up to `195ms` |
+| 3 | **`thalamus`** | Global Workspace arbitration | `GET /health`, `POST /salience` (`thalamus` -> `laya`) | `<1ms` health / `45ms to 115ms` salience |
+| 4 | **`crm`** | Jocasta privacy firewall | `crm_privacy_fast` (personal), `crm_privacy_work` (semantic gate) | `<0.1ms` fast / `45ms to 100ms` work |
 | 5 | **`bridge`** | Authenticated edge path | Authenticated read via CF Access + HMAC + Graph | `600ms to 800ms` |
 | 6 | **`carmack` (Legacy)** | Legacy 26-task keyword suite | Frozen gold evaluation across 6 categories on `:1337` mTLS (back-compat only) | `12s to 16s` per task |
+| 7 | **`load`** (opt-in) | Latency on a busy Mac | The always-on services, asked first on an idle Mac and then under CPU and GPU load | n/a |
 
 ## Local Fleet Real-IQ v1 Leaderboard (2026-12-19)
 
@@ -95,7 +96,6 @@ Date / Time         Config    Suite      Carmack   Laya p50   Salience    Privac
 ----------------------------------------------------------------------------------------------------------
 2026-09-21 22:39    efb8fa3   all              —   1001.2ms    106.8ms     42.6ms    25.1   BASELINE
 2026-09-22 17:48    8851bb4   laya             —     61.7ms     41.3ms     37.0ms    49.7   93.8% faster
-2026-09-22 19:12    e044925   all              —      0.4ms      0.3ms      0.2ms  3695.0   100.0% faster
 2026-09-22 19:32    35f21ef   carmack      0.925          —          —          —       —   —
 ```
 
@@ -123,7 +123,7 @@ sanctum-benchmark --json
 
 ## Storage & Invariants
 
-- **History Location**: `~/.sanctum/state/benchmarks/history.jsonl` (append-only, atomic writes).
+- **History Location**: `~/.sanctum/state/benchmarks/history.jsonl` (append-only).
 - **Latest Pointer**: `~/.sanctum/state/benchmarks/latest.json`.
 - **Environment Metadata**: Every record embeds git commits for `sanctum-config`, `sanctum-emergence`, `sanctum-crm`, along with CPU model (`Apple M4 Pro`) and daemon memory RSS.
 - **Anti-Mock Fidelity Invariant**: Mocks, stubs, and hollow JSON returns are strictly forbidden in benchmarked workloads. `sanctum-benchmark` executes semantic discrimination probes before recording timing:
@@ -131,6 +131,6 @@ sanctum-benchmark --json
   2. *Domain Discrimination*: Distinct contexts (personal vs work) must activate opposing classifier heads with non-uniform probability distributions.
   3. *Physics Lower Bound*: A 149M-parameter transformer cannot complete a forward pass on unified memory in `< 3ms`. Latencies below this threshold immediately fail the run with a physics violation.
  
-Automated benchmark runs gate every production release on `manoir`, anchoring performance claims to verifiable hardware telemetry.
+A person starts a run before a model swap or a seat promotion, so each performance claim rests on a number from the disk.
 
 

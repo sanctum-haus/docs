@@ -352,22 +352,22 @@ sanctum_node_user manoir  # neo
 
 ### sanctum_node_online
 
-Read the **cached** reachability flag for a node (`nodes.<id>.online`, defaulting to `false`). It does not ping anything — it reports the last value written by whatever heartbeat keeps the field fresh.
+Read the `nodes.<id>.online` flag of a node from the config (`false` when nobody wrote one). It does not ping anything: a person writes this flag in `instance.yaml`, and no heartbeat keeps it fresh.
 
 ```bash
 sanctum_node_online <node_id>
 ```
 
-**Returns:** Exit code 0 if the cached `online` flag is `true`, non-zero otherwise.
+**Returns:** The word `true` or `false`, as text. The exit code says nothing here, so compare the text.
 
 ```bash
-if sanctum_node_online chalet; then
-  echo "Chalet is reachable"
+if [ "$(sanctum_node_online chalet)" = "true" ]; then
+  echo "Chalet is marked online"
 fi
 ```
 
 <Aside type="note">
-It's instant — but only as fresh as the heartbeat that last set the flag. For *live* reachability, ping `sanctum_node_ts_ip <id>` yourself. Trusting a cached flag for an up-to-the-second call is how you SSH confidently into a node that went down ten minutes ago.
+It's instant, but only as fresh as the last person who edited the file. For *live* reachability, ping `sanctum_node_ts_ip <id>` yourself. Trusting a cached flag for an up-to-the-second call is how you SSH confidently into a node that went down ten minutes ago.
 </Aside>
 
 ---
@@ -433,8 +433,8 @@ sanctum_node_enabled <node_id> <service_name>
 **Returns:** Exit code 0 if the service is enabled on that node.
 
 ```bash
-if sanctum_node_enabled chalet home_assistant; then
-  echo "Chalet runs HA"
+if sanctum_node_enabled mbp autoresearch; then
+  echo "The MacBook runs autoresearch"
 fi
 ```
 
@@ -447,12 +447,12 @@ As with `sanctum_enabled`, the service name is bare — the function builds the 
 Get a service config value for a specific node.
 
 ```bash
-sanctum_node_service <node_id> <service_name> <key>
+sanctum_node_service <node_id> <service_name> <key> [default]
 ```
 
 ```bash
-sanctum_node_service chalet local_model port      # 1234
-sanctum_node_service chalet heartbeat interval     # 300
+sanctum_node_service chalet home_assistant container   # colima/homeassistant
+sanctum_node_service chalet heartbeat interval 300     # 300 if unset
 ```
 
 ---
@@ -472,9 +472,34 @@ echo "$hub"  # manoir
 
 ---
 
+## Endpoint Functions
+
+### sanctum_endpoint
+
+Return 1 resolved address from `endpoints.env`, the file that `sanctum-endpoints` generates. A script that asks here does not need an address of its own. The [endpoint resolution](/architecture/endpoint-resolution/) page has the whole story.
+
+```bash
+sanctum_endpoint <KEY> [default]
+```
+
+```bash
+host=$(sanctum_endpoint SANCTUM_VM_BRIDGE)  # 10.10.10.10
+```
+
+### sanctum_load_endpoints
+
+Put every `SANCTUM_*` address of that file into the environment of the calling shell.
+
+```bash
+sanctum_load_endpoints
+echo "$SANCTUM_VM_BRIDGE"
+```
+
+---
+
 ## Notification Functions
 
-Source `~/.sanctum/lib/notify.sh` for notification support. When your haus has something to say, it should be able to say it — and where it says it is decided downstream by [Force Flow](/architecture/force-flow/), the notification hub every alert routes through.
+Source `~/.sanctum/lib/notify.sh` for notification support. When your haus has something to say, it should be able to say it. This helper picks its channels from the severity and sends directly. [Force Flow](/architecture/force-flow/) is the separate notification hub, with its own rules.
 
 ### sanctum_notify
 
@@ -508,7 +533,7 @@ sanctum_notify "Disk Warning" "Boot volume is 90% full" critical            # pa
 ```
 
 <Aside type="caution" title="Quiet hours change the math">
-From 08:01 to 22:00 local, only `error` and `critical` break through — `info` and `warn` are logged and queued for the morning briefing instead of dinging. The "90% full" example pages precisely because it's `critical`; as `info` it would sit in the queue until 8am. Reserve `critical` for what can't wait — disk full, service down, security event. Nobody needs Signal to buzz because a backup worked. That's what backups are supposed to do.
+From 08:01 to 22:00 local, only `error` and `critical` break through — `info` and `warn` are logged, put on the dashboard and queued for the morning briefing instead of dinging. The "90% full" example pages precisely because it's `critical`; as `info` it would sit in the queue until 8am. Reserve `critical` for what can't wait — disk full, service down, security event. Nobody needs Signal to buzz because a backup worked. That's what backups are supposed to do.
 </Aside>
 
 ---
@@ -532,7 +557,7 @@ fi
 hub=$(sanctum_node_hub chalet)
 echo "Chalet syncs with: $hub ($(sanctum_node_host $hub))"
 
-if sanctum_node_online chalet; then
+if [ "$(sanctum_node_online chalet)" = "true" ]; then
   sanctum_notify "Chalet Status" "Chalet node is online"
 else
   sanctum_notify "Chalet Status" "Chalet node is offline" error

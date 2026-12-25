@@ -89,7 +89,7 @@ dimensions:
     - bridge_down       # bridge100 severed
     - container_restart # HA Docker restarts
     - agent_timeout     # LLM provider slow
-    - memory_divergence # Mem0 vs Vault mismatch
+    - memory_divergence # Vault vs Neo4j mismatch
 ```
 
 Cross-product: 7 services x 6 integrations x 6 actions x 5 failure modes = **1,260 testable claims** (the count `run_kitchen_loop.py plan` reports today). Not all combinations are valid — an alarm panel has no `set_value` for lights — but the matrix forces you to declare which cells matter and which don't. The cells you skip are the ones that bite you at 4 AM.
@@ -137,7 +137,7 @@ Tiers 1-3 are checked in today as `kitchenloop-canaries.yaml`, each trap declari
 
 ## Heterogeneous Model Tribunals
 
-The paper found debates between instances of the same model family converge to groupthink fast. Three heterogeneous models (Gemini, GPT/Codex, Claude) produced genuine perspective diversity. The Council took this to heart in April 2026: every routed seat runs a different model family by default, privacy-critical seats kept on the haus's own hardware. The live assignment renders from `src/data/council-roster.json` (regenerated from `~/.openclaw/openclaw.json` and `~/.sanctum/sanctum-proxy/config.yaml` on the Mini) — no model name is pinned here, so a champion swap never silently rots this page:
+The paper found debates between instances of the same model family converge to groupthink fast. Three heterogeneous models (Gemini, GPT/Codex, Claude) produced genuine perspective diversity. The Council took this to heart in April 2026: the seats run on several model families, privacy-critical seats kept on the haus's own hardware. The live assignment renders from `src/data/council-roster-unified.json` (regenerated from `~/.openclaw/openclaw.json` and `~/.sanctum/sanctum-proxy/config.yaml` on the Mini) — no model name is pinned here, so a champion swap never silently rots this page:
 
 <CouncilRoster />
 
@@ -169,9 +169,9 @@ The paper measured a 25% negative agreement rate — Claude conceding too readil
 
 ## Drift Control for the Memory Stack
 
-Sanctum's four-layer memory system (Working → Mem0 → Memory Vault → Neo4j) is a drift risk the paper's framework was designed to catch. Over time:
+Sanctum's layered memory (working memory, the Memory Vault, Neo4j) is a drift risk the paper's framework was designed to catch. Over time:
 
-- Mem0 and the Memory Vault can diverge (different consolidation schedules)
+- The Memory Vault and the knowledge graph can diverge (different writers)
 - Neo4j relationships can reference entities that no longer exist
 - Agent recommendations can cite memories that were superseded
 - Nightly consolidation can silently drop context
@@ -240,7 +240,7 @@ The current checked-in implementation lives in the audited workspace slice:
 - `kitchenloop-tribunal.yaml` — proposer, challenger, grounding, blind rounds, and kill gates.
 - `run_kitchen_loop.py` — writes backlog, ideate, triage, execute, polish, regress, and durable-memory artifacts into an isolated state directory.
 - `test-sanctum-kitchen-loop.sh` — proves both the healthy cycle and the forced canary-escape path.
-- `sanctumctl kitchen-loop {validate|plan|run}` — the operator surface, the same CLI as the rest of the audit.
+- `~/.sanctum/scripts/sanctumctl.py kitchen-loop {validate|plan|run}` — the operator surface, the same CLI as the rest of the audit.
 - **Autonomous Schedule** (added 2026-05-21) — `haus.sanctum.kitchen-loop` LaunchAgent fires `~/.sanctum/scripts/sanctum-kitchen-loop-nightly.sh` once per night at 02:30 ET (inside the configured 02:00-05:00 night window per `kitchenloop.yaml`). State lands at `~/.sanctum/state/kitchen-loop/YYYY-MM-DD/` with a `latest/` symlink; runs older than 30 days are pruned. Paused cycles (canary escape, regression failure, drift, backpressure, starvation) emit a critical Force Flow notify so the operator sees them in the morning briefing. Kill-switch is `touch ~/.sanctum/state/kitchen-loop-disabled`.
 
 What remains is expansion, not existence: deeper L4 state deltas, broader scenario coverage, tighter attachment to the live haushold runtime.

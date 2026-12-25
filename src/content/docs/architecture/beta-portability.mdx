@@ -39,7 +39,9 @@ default only so a not-yet-onboarded box still boots:
   `ORBI_HOST="$(sanctum_get network.orbi_lan 100.0.0.5)"`. A launchd plist, which
   cannot call a function, gets a thin launch-wrapper script that resolves the
   value and `exec`s the real binary.
-- **Python** uses `config.instance_value("vcs.github_owner", DEFAULT_OWNER)`.
+- **Python** uses `config.instance_value("vcs.github_owner", None)`. When the file
+  names no owner, it asks GitHub who is signed in. When that fails too, it stops and
+  says which key to set.
 - **Prompts and other templates** ship with `{{placeholders}}` and `AUTO:` blocks
   that a render step fills from the source of truth at deploy.
 

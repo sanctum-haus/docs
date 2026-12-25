@@ -18,11 +18,13 @@ A seat is host-tools when:
 - `host_tools: true` in `config.yaml`, or
 - `api_base` contains `:3456` or `:6543` (see `ModelEntry::is_host_tools_seat`)
 
+`client_tools: true` wins over both. It certifies that the bridge behind that seat returns real tool calls, so the seat is not host-tools.
+
 Grok `:4200` is intentionally **not** host-tools — it returns real tool calls.
 
 ## Classification (`foreign_client_tools`)
 
-Implemented in `services/sanctum-proxy/src/translate.rs`. Non-empty foreign set → **skip** every host-tools seat for that attempt and continue the fallback chain.
+Implemented in `services/sanctum-proxy/src/translate.rs`. Non-empty foreign set → **skip** the host-tools seat and go on with the fallback chain. A seat with `keep_on_foreign_tools: true` keeps the request, unless the caller claims the tools with the header below.
 
 **Host-safe (stay on Max/Fable when requested):**
 
@@ -31,7 +33,7 @@ Implemented in `services/sanctum-proxy/src/translate.rs`. Non-empty foreign set 
 - Claude Code built-ins by **shape**: PascalCase alphanumeric (`Bash`, `TaskCreate`, `WebFetch`, …)
 - Small legacy alias set (`bash`, `str_replace_editor`, `str_replace_based_edit_tool`)
 
-**Foreign (divert):**
+**Foreign (divert, unless the seat has `keep_on_foreign_tools: true`):**
 
 - Explicit denylist: `ipython`, `python_repl`, `code_interpreter`
 - Other non-Pascal / snake_case custom names (`my_custom_tool`)

@@ -40,7 +40,7 @@ These are the non-negotiables. If a clause anywhere else in the doctrine appears
 
 **P4. Silence is failure — escalation has a ceiling, not just a floor.** A service reported failing once and still failing must escalate again. No "I told you about this five days ago" exemption.
 
-**P5. The escalation channel must outlive its primary path.** Force Flow is the path. The failsafe-to-iMessage watchdog catches the case where Force Flow is the thing that died. Belt and suspenders are not optional when the suspenders are the alert.
+**P5. The escalation channel must outlive its primary path.** Force Flow is the path. The failsafe watchdog catches the case where Force Flow is the thing that died. Belt and suspenders are not optional when the suspenders are the alert.
 
 ## The Four Layers
 
@@ -84,7 +84,7 @@ Severity maps to channel by tier, not by service:
 | **P1** | iMessage | Tens of minutes |
 | **P2** | Signal (held to the log during quiet hours) | Hours |
 
-Heal-then-escalate is the intended shape: try to fix it first, widen the channel only when persistence proves the system can't fix itself. Today that's a single flat fuse — the [Force Flow](/architecture/force-flow/) failsafe probes every 60s and, after five consecutive failures (~5 min), fires one P0 iMessage directly, bypassing the very path it's watching. The graduated ladder the doctrine calls for — heal at two minutes, heal again plus a Signal heads-up at five, iMessage and a phone call at ten — is the target, not yet the wiring.
+Heal-then-escalate is the intended shape: try to fix it first, widen the channel only when persistence proves the system can't fix itself. Today that's a single flat fuse — the [Force Flow](/architecture/force-flow/) failsafe probes every 60s and, after five consecutive failures (~5 min), pages P0 on its own: a push through Home Assistant first, then Signal, Notification Center and iMessage. None of them passes through the path it's watching. The graduated ladder the doctrine calls for — heal at two minutes, heal again plus a Signal heads-up at five, iMessage and a phone call at ten — is the target, not yet the wiring.
 
 P0 alerts override quiet hours, always. The haus does not wait until morning.
 

@@ -36,7 +36,7 @@ The installer brings the rest: Homebrew if missing, sanctum-cli, and the Node.js
    The first lines say what it does: Homebrew if it is missing, `sanctum-cli` from the tap, and Node.js. Then it asks before each other step, and you can say no to all of them. Trust is earned, not curled.
 
    <Aside type="note">
-     The Node.js version and its SHA-256 are written in the script. The script also checks Apple's signature on that package: Apple Root CA → Developer ID Application: Node.js Foundation `HX7739G8FX`. [TCC Identity Anchors](/architecture/tcc-identity-anchors/) explains why that signature matters.
+     The Node.js version and its SHA-256 are written in the script. The script also checks Apple's signature on that package: Developer ID Installer: Node.js Foundation `HX7739G8FX`. [TCC Identity Anchors](/architecture/tcc-identity-anchors/) explains why that signature matters.
    </Aside>
 
 2. **Verify the hash, then run the copy that you verified.**

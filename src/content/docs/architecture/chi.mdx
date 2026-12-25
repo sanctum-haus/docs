@@ -15,14 +15,14 @@ The ruling that it is a field, not an organ, came from the Council by a six-to-o
 
 ## What it reads
 
-Chi normalizes four fuels into one scarcity-weighted unit — the *binding axis*, the nearest wall — attributed per service and per agent-turn:
+Chi normalizes four fuels into one unit, the *binding axis*. The fuel with the least room left sets it, because that is the nearest wall:
 
 - **RAM** from [the castellan's](/architecture/the-castellan/) `/status` (it never re-meters or admits — that stays the castellan's door).
 - **Tokens and dollars** from [the proxy's](/architecture/proxy/) usage ledger.
 - **Thermal** from `pmset -g therm` — the genuinely new meter, and on a flat-rate, two-box haus often the *true* ceiling. (Watts proper need a privileged helper and are deferred.)
 - **GPU concurrency** from the count of loaded local seats.
 
-From the unit it derives a **runway** (hours of ambition left before the nearest of those walls), a chronic **allostatic-load** integral (rested, or running catabolic — the long-term cost of repeated stress, distinct from the gland's acute cortisol), and a **meridian** reading of where work pools and starves across the hosts.
+From the unit it derives a **runway** (hours of ambition left before the nearest of those walls) and a chronic **allostatic-load** integral (rested, or running catabolic — the long-term cost of repeated stress, distinct from the gland's acute cortisol).
 
 It carries one more thing the other organs cannot: an **intent-thread**. Every unit of work can be stamped with a provenance handle back to the live decision that animates it, so the body can ask *"is this still willed?"* and name the dead-intent reflex — the phantom-heal on a healthy service, the stale lock mistaken for an active sweep, the orphaned overnight job. Live reflex, dead will. Nothing else catches it.
 
@@ -38,7 +38,7 @@ Its named opposite (its [polarity](/architecture/polarity/)) — the force that 
 
 ## Where it lives
 
-A read-only sentinel on each host (`chi-sentinel`, port `:7777`, loopback and tailnet) gathers the fuels, computes the readings, publishes the field, and emits the one hormone. It holds no door of its own.
+A read-only sentinel on the hub (`sanctum-chi`, port `:7777`, loopback only) gathers the fuels, computes the readings, publishes the field, and emits the one hormone. It holds no door of its own.
 
 One door was argued for and deferred: an inviolable energy reserve for the immune and enforcement path, because subscription-flat billing has removed the dollar circuit-breaker that used to stop an energy-exhaustion attack. That is a real actuator with a real attack surface, so it is earned, not assumed — it ships only once the read-only ledger proves an un-metered exhaustion draw. The dissent is kept on the record, not lost.
 

@@ -31,14 +31,14 @@ The out-of-band path is non-negotiable, and it has a trap: it must **not ride th
 
 ## The one-command flip
 
-`sanctum net single-nat` is dry-run by default: bare, it prints the staged plan and writes nothing to any device. `--apply` is what actually fires, and it is **attended-only**: there is no cron path, by design. So you stay in the room. Whole-haus WAN surgery is structurally a thing you watch happen.
+`sanctum net single-nat` is dry-run by default: bare, it prints the staged plan and writes nothing to any device. `--apply` fires it, but only after you set `net.single_nat_live: true` in `~/.sanctum/instance.yaml`. It is **attended-only**: there is no cron path, by design. So you stay in the room. Whole-haus WAN surgery is structurally a thing you watch happen.
 
 <Steps>
 
 1. **Read the plan, then validate the live seams.**
 
    ```bash
-   sanctum net single-nat            # seven staged steps, each rollback-safe
+   sanctum net single-nat            # the staged plan, changes nothing
    sanctum net single-nat --check    # read-only, but probes the real hardware
    ```
 
@@ -50,7 +50,7 @@ The out-of-band path is non-negotiable, and it has a trap: it must **not ride th
    sanctum net single-nat --apply
    ```
 
-   It snapshots the hub baseline, then stops at the one human gate: it confirms the Firewalla is reachable out-of-band *before* touching the WAN, and **aborts cleanly** if it isn't. From there it drives every stage (WAN to DHCP, enable Advanced DMZ, reboot the hub to re-key the lease, renew the Firewalla, install the armor, verify), and on any failed verify it **auto-rolls-back** to double-NAT and tells you why.
+   It snapshots the hub baseline, then stops at the one human gate: it confirms the Firewalla is reachable out-of-band *before* touching the WAN, and **aborts cleanly** if it isn't. From there it drives every stage (WAN to DHCP, install the armor, enable Advanced DMZ, reboot the hub, read the new lease of the Firewalla, check the armor, verify), and on any failed verify it **auto-rolls-back** to double-NAT and tells you why.
 
 3. **Reverse it any time.**
 
@@ -66,9 +66,9 @@ The out-of-band path is non-negotiable, and it has a trap: it must **not ride th
 
 Bell's Advanced DMZ has a nasty habit: along with your public lease it hands out a **`0.0.0.0/1` poison route**, a single-bit netmask (`128.0.0.0`) wide enough to put a public IP and a private carrier gateway on one wire. The side effect is brutal: that `/1` swallows your entire `10.x` LAN, the Firewalla decides every LAN address is a WAN neighbour, and routing quietly dies. The whole forensic is in [The Slash-One That Ate the LAN](/operations/2026-06-15-the-slash-one-that-ate-the-lan/).
 
-The **`/32` armor** is the fix the flip installs for you. It pins the WAN to a host route (`/32`) and **strips the poison `0.0.0.0/1`** from both the main routing table *and* every per-WAN policy table, because Bell plants it in both, and cleaning only `main` leaves the policy-table copy to re-break you. It also sets the WAN MTU to 1492 and clamps the MSS, closing the black-hole where ping passes and HTTPS doesn't.
+The **`/32` armor** is the fix that the flip installs, once its kit is on your Mac (the kit is not in the download yet). It pins the WAN to a host route (`/32`) and **strips the poison `0.0.0.0/1`** from both the main routing table *and* every per-WAN policy table, because Bell plants it in both, and cleaning only `main` leaves the policy-table copy to re-break you. It also sets the WAN MTU to 1492 and clamps the MSS, closing the black-hole where ping passes and HTTPS doesn't.
 
-The catch: Bell re-hands the poison route on **every WAN lease renewal**, and under pure PPPoE Bridge Mode a fiber flap can leave `table global_default` empty while `firemain` drops `FORWARD`. The **5-second `sanctum-poison-sentinel`** on the Firewalla now guards both: it strips `/1` poison routes on DHCP links and enforces `pppoe0` default routes, `FORWARD ACCEPT`, `br0.resolv.conf`, and `PREROUTING` MSS 1400 clamping on PPPoE links. See [The Healer That Unplugged the Fiber](/operations/2026-10-17-the-healer-that-unplugged-the-fiber/).
+The catch: Bell re-hands the poison route on **every WAN lease renewal**, and under pure PPPoE Bridge Mode a fiber flap can leave `table global_default` empty while `firemain` drops `FORWARD`. In our haus, a **5-second `sanctum-poison-sentinel`** on the Firewalla guards both (it is not in the download yet): it strips `/1` poison routes on DHCP links and enforces `pppoe0` default routes, `FORWARD ACCEPT`, `br0.resolv.conf`, and `PREROUTING` MSS 1400 clamping on PPPoE links. See [The Healer That Unplugged the Fiber](/operations/2026-10-17-the-healer-that-unplugged-the-fiber/).
 
 ## The downstream router: Orbi in AP mode
 

@@ -42,7 +42,7 @@ sanctum net home status --json
 
 ## Safe improve
 
-When the pane nudges toward ATTENTION, `improve` is the one lever you can pull without a second thought.
+When the **CDN guard** row complains, `improve` is the one lever you can pull without a second thought.
 
 ```bash
 sanctum net home improve
@@ -111,7 +111,7 @@ devices:
     ssh_user: pi
     ts_addr: 100.0.0.X         # Tailscale OOB recovery (your firewalla's tailnet IP)
 paths:
-  armor_kit_dir: ~/Projects/Claude_Code/sanctum-singlenat-armor
+  armor_kit_dir: /Users/neo/.sanctum/sanctum-singlenat-armor   # the full path of your own folder, no ~
 net:
   isp: bell
   single_nat_live: false         # keep false until an attended ADMZ night

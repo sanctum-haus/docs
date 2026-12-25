@@ -1,6 +1,6 @@
 ---
 title: Jocasta MCP (The Archivist)
-description: The read-mostly MCP server that answers questions about your messages, calendar, notes, photos, and documents by opening the macOS SQLite databases already on disk — 23 tools, zero egress.
+description: The read-mostly MCP server that answers questions about your messages, calendar, notes, photos, and documents from the macOS SQLite databases already on disk, through one audited door.
 ---
 
 import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
@@ -9,7 +9,7 @@ import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
 
 Every app on the Mac Mini hoards its memory in a SQLite file. Messages, Apple Notes, Photos, Contacts, Mail — each keeps a private ledger under `~/Library` and assumes nobody will ever read it. Jocasta reads all of them.
 
-She is the local-first data gateway for the haus, and her method is almost rude in its simplicity. No cloud APIs to scrape, no headless browser to babysit — both notoriously brittle. `sanctum-jocasta-mcp` just opens the `SQLite` databases already sitting on disk on the Mac Mini host, and exposes 23 tools shared across the Jedi Council.
+She is the local-first data gateway for the haus, and her method is almost rude in its simplicity. No cloud APIs to scrape, no headless browser to babysit — both notoriously brittle. `sanctum-jocasta-mcp` reads the `SQLite` databases already sitting on disk on the Mac Mini host, through one door, and shares its tools across the Jedi Council.
 
 Because every database it queries lives offline under `~/Library`, egress cost and network latency are zero. Nothing leaves the box to answer a question about what's already on the box.
 
@@ -33,16 +33,16 @@ The bridge listens on `127.0.0.1:4444` (overridable via `SANCTUM_BRIDGE_URL`; bo
 
 ### Health Check
 
-The `jocasta_health` tool reports server status and bridge connectivity in one call. It tells you whether queries are routing through the bridge or falling back to direct DB access, which is the first thing you want to know when something returns empty results.
+The `jocasta_health` tool reports server status and bridge connectivity in one call. It tells you whether the bridge answers and which stores it can read, which is the first thing you want to know when something returns empty results.
 
-## Complete Unified Capabilities (23 Tools)
+## Complete Unified Capabilities
 
 <CardGrid>
   <Card title="Apple Mail" icon="email">
     Reads the `Envelope Index` under `~/Library/Mail/V*/MailData` to map sender aliases and subjects. Timestamps are Unix epoch seconds here, not Apple's 2001 epoch — a one-line off-by-31-years bug if you forget.
   </Card>
   <Card title="Messages & Protocols" icon="comment">
-    Parses `chat.db` for iMessage and SMS and reaches **WhatsApp** through **SanctumBridge (`127.0.0.1:4444`)** with `consumer=jocasta` (no direct SQLite fallback in Sanctum 1.0), and reads **Telegram** from its store. Signal decodes its `config.json` master key to open SQLCipher `sql/db.sqlite`.
+    Parses `chat.db` for iMessage and SMS and reaches **WhatsApp** through **SanctumBridge (`127.0.0.1:4444`)** with `consumer=jocasta` (no direct SQLite fallback in Sanctum 1.0). **Telegram** and **Signal** are off in Sanctum 1.0: the bridge has no store for them, and Jocasta never opens a store herself.
   </Card>
   <Card title="Electron Bundles" icon="warning">
     **Slack** and **Discord** data is heavily blocked due to Electron's use of LevelDB packet chunks (`Local Storage/leveldb`). Those tools respond with graceful failures for now.
@@ -51,7 +51,7 @@ The `jocasta_health` tool reports server status and bridge connectivity in one c
     Jocasta pulls **Apple Notes** previews (`ZSNIPPET`), live **Calendar** events (`calendar_live`), **Photos** metadata, **Apple Mail** headers, and **Contacts** (`AddressBook-v22.abcddb` for [**CRM correlation**](/agents/jocasta/)) all through SanctumBridge (`127.0.0.1:4444`) under One Door.
   </Card>
   <Card title="Offline Knowledge" icon="open-book">
-    `jocasta_search_kiwix` pings a local `kiwix-serve` on `:8080` and confirms the offline `.zim` archive is reachable. Article extraction isn't wired yet — the tool returns "reached, here's how to parse me," not the article. An honest stub beats a pretty lie.
+    `jocasta_search_kiwix` asks a local `kiwix-serve` whether the offline `.zim` archive is reachable. Article extraction isn't wired yet — the tool returns "reached, here's how to parse me," not the article. An honest stub beats a pretty lie.
   </Card>
   <Card title="GPS & Media" icon="magnifier">
     Queries `Photos.sqlite` for the timestamp and GPS metadata on each item, then hits OpenStreetMap's Nominatim to turn those raw lat/long pairs into a place name you can actually read.
@@ -59,7 +59,7 @@ The `jocasta_health` tool reports server status and bridge connectivity in one c
 </CardGrid>
 
 ## Active Operations
-Reads go through `sqlite3.OPEN_READONLY` (or the bridge, for the four bridged databases). Writes never touch those files — they run through `osascript`, letting the host apps own the mutation so we never risk corrupting a Core Data store we don't fully understand:
+Reads go through the bridge. Writes never touch those files — they run through `osascript`, letting the host apps own the mutation so we never risk corrupting a Core Data store we don't fully understand:
 - **`jocasta_write_note`**: creates a note in the default iCloud Apple Notes account.
 - **`jocasta_write_calendar`**: takes ISO datetimes and tells Calendar.app to schedule the event.
 - **`jocasta_send_imessage`**: hands the message to the Messages daemon to send as iMessage/SMS.

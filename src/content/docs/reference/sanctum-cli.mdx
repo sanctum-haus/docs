@@ -41,7 +41,7 @@ sanctum doctor --json
 | Providers | Reachability + latency for each configured model provider (`claude`, `gemini`, `mlx_local`) |
 | Backup repos | `restic snapshots` against each configured repo (local SSD + cloud) |
 
-It's **brevity-gated**: one summary line when green (after a `Service principal (wave-1)` line on a hub with the separate system user), the full tables only on a `DEGRADED`, `UNKNOWN` or `FAILED` row or with `--full`. `--json` emits the whole report, for the menu-bar plugin and CI.
+It's **brevity-gated**: one summary line when green (after a `Service principal` line on a hub with the separate system user), the full tables only on a `DEGRADED`, `UNKNOWN` or `FAILED` row or with `--full`. `--json` emits the whole report, for the menu-bar plugin and CI.
 
 ### Exit codes
 
@@ -51,7 +51,7 @@ It's **brevity-gated**: one summary line when green (after a `Service principal 
 | `5` | `instance.yaml` is missing or does not load |
 
 <Aside type="tip">
-A `DEGRADED` LaunchAgent row is usually a non-zero `last exit` on a job *meant* to exit non-zero on a quiet night: drift sentinels, parity smoke. The row names the label; `sanctum logs <service>` tells you whether to care.
+A `REPORTING` row is no fault: a drift sentinel that exits non-zero on purpose, or a provider that you did not set up. A `DEGRADED` LaunchAgent row is a job whose last run ended with an error. The row names the label, and `sanctum agent logs LABEL` shows what it said.
 </Aside>
 
 ---
@@ -82,10 +82,10 @@ sanctum self-test --only cathedral
 | 10 | proxy key provisioned | the council's proxyd key is set (environment, Keychain, or the file that `sanctum haus install` wrote), not the fallback | haus |
 | 11 | Force Flow (`:4077`) | listening | haus |
 | 12 | background services | macOS has every service that `sanctum haus install` made, and the file of each one. A service that you stopped is no fault | haus |
-| 13 | service user wave-1 | the wave-1 control plane runs as the `sanctum` service user | haus |
+| 13 | service user | the background services run as the separate user `sanctum`. A normal install does not need that, and reads `n/a` | haus |
 | 14 | chitti samskara (`:2188`) | listening | haus |
 | 15 | TCC grants | the expected automation grants are present | haus |
-| 16 | R2D2 supervisor heartbeat | the auto-fix supervisor is beating, with a sane success rate | haus |
+| 16 | R2D2 supervisor heartbeat | the auto-fix supervisor is beating. The line shows its success rate | haus |
 | 17 | audit log within budget | the audit log is under its size cap | haus |
 
 The five **CLI-tier** probes run everywhere. The eleven **haus-tier** probes only mean something once the haus services are up; on a CLI-only box they return `n/a`, not `fail`, and `n/a` doesn't count. The **satellite** probe runs only on a satellite and reads `n/a` everywhere else.
@@ -132,7 +132,7 @@ No percentage threshold. The suite exits `0` iff **every applicable probe passes
 | Flag | Behavior |
 |------|----------|
 | `--only <substr>` | Run only the probes whose names contain the substring |
-| `--json` | Emit the report as JSON; the soak harness reads it |
+| `--json` | Emit the report as JSON, for a script |
 
 `sanctum self-test --json` prints the detail of each probe. Run the suite after install, a macOS major upgrade or a reboot you're unsure of, and weekly as hygiene; `sanctum update` runs it as the gate.
 
@@ -195,7 +195,7 @@ sanctum status --json
 | instance / host | `instance.yaml` (instance name, hostname) |
 | default provider | the router's current default (e.g. `claude`) |
 | disk | `df` on `/System/Volumes/Data`; `DEGRADED` at `>=85%` used, `FAILED` at `>=90%` |
-| backups | restic snapshot count + age per repo (local SSD + cloud), oldest age wins. Under 36 hours is `OPERATIONAL`, under 72 hours is `DEGRADED`, then `FAILED` |
+| backups | restic snapshot count + age per repo (local SSD + cloud). Each repo has its own status. Under 36 hours is `OPERATIONAL`, under 72 hours is `DEGRADED`, then `FAILED` |
 | daily backup | off, or its time, the age of the last one, when it last read files of yours back, and its last problem. Not in `--oneline` |
 | telemetry | 7-day rollup: requests and errors |
 
@@ -327,7 +327,7 @@ sanctum logs proxyd --once -n 200
 | `signal` | `signal-health.log` + `yoda-signal.log` |
 | `bridge` | `sanctum-bridge.log` |
 | `backup` | `daily-backup.log` + `backup.log` |
-| `proxyd`, `force-flow`, `memory-vault`, `presidio`, `msg-bus`, `chitti`, `castellan`, `thalamus`, `triage`, `endocrine-gland`, `chi`, `dragon`, `kitchen-loop`, `agent-trace`, `ram-sentinel`, `launchd-health`, `self-test`, `log-rotate` | the name, with `.log` |
+| `proxyd`, `force-flow`, `memory-vault`, `presidio`, `msg-bus`, `chitti`, `castellan`, `thalamus`, `triage`, `endocrine-gland`, `chi`, `dragon`, `agent-trace`, `ram-sentinel`, `launchd-health`, `self-test`, `log-rotate` | the name, with `.log` |
 
 With the local engine, Sanctum looks at the logs once a day. A `.log` file over 10 MB then starts again at 0, and its last 10 MB stay next to it with the ending `.1`.
 
@@ -375,14 +375,14 @@ curl -X POST http://127.0.0.1:4077/screen/override \
 ```
 
 <Aside type="tip">
-Full curfew schema in the [Screen Time docs](/architecture/screen-time/). To change the standing schedule rather than grant a one-off, edit the `curfew` block in `devices.yaml`.
+Full curfew schema in the [Screen Time docs](/architecture/screen-time/). To change the standing schedule rather than grant a one-off, edit the `schedule` block in `devices.yaml`.
 </Aside>
 
 ---
 
 ## sanctum net home
 
-Daily home-network health. One pane (Internet, WAN path, CDN/MSS guard, armor, hub) and a **safe** improve that only re-asserts the Firewalla MSS clamp, never flipping WAN mode or Advanced DMZ.
+Daily home-network health. One pane (Internet, WAN path, CDN/MSS guard, armor, hub) and a **safe** improve that only re-asserts the MSS clamp and the TCP MTU probing on the Firewalla, never flipping WAN mode or Advanced DMZ.
 
 ```bash
 sanctum net home
@@ -539,7 +539,7 @@ sanctum gtm pulse
 sanctum gtm lint --text "Try breaking a 66-theorem Lean 4 AI constitution in 22ms."
 sanctum gtm audit ~/Projects/sanctum-docs --scope funnel
 sanctum gtm stunt law-sabotage
-sanctum gtm welcome --seat 1 --builder "@founder" --chip "Apple M4 Max" --ram 128 --out ./seed-1.html
+sanctum gtm welcome --seat 1 --builder "@founder" --chip "Apple M4 Max" --ram 128 --city "Montreal" --out ./seed-1.html
 sanctum gtm x-check
 sanctum gtm publish --concept 1 --video ./seed1-lean4-sabotage-22s.mp4 --execute
 ```
@@ -549,12 +549,12 @@ sanctum gtm publish --concept 1 --video ./seed1-lean4-sabotage-22s.mp4 --execute
 | Subcommand | Purpose |
 |------------|---------|
 | `pulse` | Verify live `hive.sanctum.run/analytics` counters, the `Seed #1` invite gate, and live `SanctumLaw` theorem counts before publishing any metric |
-| `lint` | Enforce zero em dashes, zero en dashes, zero AI filler vocabulary, X `t.co`-weighted 280-character fold limits, and vendor ToS safety on a draft string or file |
+| `lint` | Enforce zero em dashes, zero en dashes, zero AI filler vocabulary, X `t.co`-weighted 280-character fold limits, and no names of internal parts, on a draft string or file |
 | `audit` | Audit a `sanctum-docs` checkout (`--scope funnel` or `--scope all`) for conversion dead-ends, public ToS exposure, pre-`1.0.17` fact drift, and prose dashes |
 | `campaign` | Render three live-verified bilingual (EN and QC) launch post pairs anchored to current Hive and Lean 4 ground truth |
 | `stunt` | Run a twenty-two-second read-only constitutional mutation rejection demo (`law-sabotage`, `tcc-doors`, or `pq-wall`, `0` live config mutations) |
 | `welcome` | Mint a `0600` single-file offline HTML Sovereign Boarding Pass and welcome message for an invited Founding Circle node (`--seat 1..10`) |
-| `brief` | Compile a live-fact creative brief (or invoke local `sanctum council` drafting with `--studio`) |
+| `brief` | Compile a live-fact creative brief (with `--studio`, a model behind the local proxy drafts it, and then the text can leave this Mac) |
 | `x-auth` | Authorise X API v2 OAuth 2.0 PKCE (`tweet.write` + `media.write`) via loopback callback and store rotating tokens in macOS Keychain via `security -i` stdin |
 | `x-check` | Verify macOS Keychain X OAuth 2.0 credentials, SHA-256 token fingerprints, live account identity, and granted write scopes |
 | `publish` | Enforce `sanctum gtm lint` before wire, upload chunked MP4 or image media via X API v2 (`/2/media/upload/initialize` -> `append` -> `finalize` -> `STATUS`), publish Post #1, and chain Reply #1 (`--execute`; dry-run by default) |
@@ -619,7 +619,7 @@ sanctum --help       # → command roster
 |------|---------|
 | `0` | OK (`--help` and `--version` included) |
 | `1` | User error: bad input. Also a check the command ran that failed: `self-test` with a failing probe, `backup schedule` with a problem, `service-user check` with wave-1 expected and unhealthy, `update` when Homebrew is missing, `brew` fails, a part stays old or the self-test gate fails; and `init` when it cannot read or safely edit the file |
-| `2` | Provider error: a rate limit, a rejected key, a model that is unavailable. Typer's usage errors (an unknown command, a missing argument or subcommand) also exit `2` |
+| `2` | Provider error: a rate limit, a rejected key, a model that is unavailable. Typer's usage errors (an unknown command, a missing argument or subcommand) also exit `2`, and so do `sanctum logs` with an unknown name or a log that does not exist, and `devices` and `schedule` without a readable `devices.yaml` |
 | `3` | Network error: a DNS lookup or a connection that fails |
 | `4` | Local error: Keychain, disk, a tool or helper script the command needs and cannot find (`restic` for `sanctum backup`, the tailnet-toolkit scripts for `sanctum node ha-check` and `apply-names-local`; `update` without Homebrew exits `1`), a `sanctum` binary on a world-writable path, or `sanctum net heal --install` with a `sanctum` that root does not own, such as the one from Homebrew |
 | `5` | Configuration error: an `instance.yaml` that is missing, cannot be read or fails the schema, or `sanctum service-user install` on a satellite or on a Mac without its programs |

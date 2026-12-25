@@ -15,7 +15,7 @@ On 2026-04-19 at 23:58:12 EDT, the Mac Mini panicked. The [`sanctum-mlx`](/archi
 
 The pressure valve is the watchdog that would have SIGSTOPped `sanctum-mlx` before the kernel needed to — a reflex where there had only been a corpse. It polls the same three signals macOS itself uses — `kern.memorystatus_vm_pressure_level`, `vm.swapusage`, and `vm_stat` — classifies the system into four levels, and acts on a tightly-scoped allowlist of large processes with well-understood failure modes. Nothing else is touchable. `sshd`, `WindowServer`, `launchd` are in the denylist; you could not pick them if you tried. The three nights of building it are the [pressure-valve trilogy](/operations/2026-04-20-the-pressure-valve-trilogy/); this page is what they left standing.
 
-## What starts automatically
+## What started automatically
 
 | Agent | Binary | Role |
 |---|---|---|
@@ -47,7 +47,7 @@ Every process the valve will consider lives in `ALLOWLIST` inside `services/sanc
 | Process | Policy | min_stop (MB) | min_kill (MB) | Why |
 |---|---|---|---|---|
 | `sanctum-mlx` | SigstopOnly | 20,000 | — | Holds `:1337`/`:1338` and has child procs; SIGKILL corrupts KV cache. Freeze it, don't kill it. |
-| `LM Studio (helpers)` | SigstopOnly | 2,000 | — | Historical: killing mid-download left the GUI in a frozen-connected state. **LM Studio retired 2026-05-11** — entries kept in the allowlist as defense-in-depth in case a helper survives an incomplete uninstall. |
+| `LM Studio (helpers)` | SigstopOnly | 2,000 | — | Historical: killing mid-download left the GUI in a frozen-connected state. **LM Studio retired 2026-05-11** — the entry went with it. |
 | `LM Studio node shim` | SigstopOnly | 2,000 | — | Historical 8.6 GB node process at `/Users/neo/.lmstudio/.internal/utils/node` — the one the v0.1.0 valve missed because its matcher looked for the string "LM Studio". Same retirement caveat as above. |
 | `qemu-vm` | KillAllowed | 4,000 | 8,000 | QEMU allocates `-m` at boot; launchd restarts it; disk images are crash-consistent. |
 | `apple-vz-vm` | KillAllowed | 1,500 | 4,000 | Apple Virtualization XPC — restarts cleanly. |
@@ -77,24 +77,22 @@ The mechanism is the same shape as the 2026-04-26 `T`-state-skip fix in the pick
 `DENYLIST` substrings match against both `comm` and `cmd`. A hit here ends the evaluation immediately — no allowlist entry can override it. You cannot freeze `sshd` even if a bug renames its binary to "sanctum-mlx".
 
 ```
-sshd, launchd, WindowServer, loginwindow, SystemUIServer, Finder, Dock,
-kernel_task, coreaudiod, cfprefsd, diskarbitrationd, securityd, syslogd,
-notifyd, opendirectoryd, watchdogd
+launchd, kernel_task, WindowServer, watchdogd, sanctum-watchdog,
+sanctum-pressure-valve, loginwindow, sshd, tailscaled
 ```
 
 ## The panic replay regression
 
 The tests in `services/sanctum-pressure-valve/tests/panic_replay_test.rs` reconstruct the exact process table from the `JetsamEvent-2026-04-20-001136.ips` report — the file macOS generated 13 minutes after the panic, listing the top-RSS processes at kill time — and drive the full classifier → picker → planner pipeline against it.
 
-All 10 tests must be green before a release:
+All tests in that file had to be green before a release. The most telling ones:
 
 | Test | Invariant under test |
 |---|---|
 | `panic_conditions_classify_red` | The 2026-04-19 23:58 snapshot (1.2 GB avail, 97% swap, kernel CRITICAL) classifies as RED. |
 | `picks_sanctum_mlx_as_worst_candidate` | Given the panic process table, the worst pick is `sanctum-mlx` at 65,813 MB. |
 | `red_action_for_sanctum_mlx_is_stop_never_kill` | The action for RED-tier `sanctum-mlx` is `Stop`, never `Kill` (SigstopOnly policy holds even at RED). |
-| `without_sanctum_mlx_the_picker_finds_the_lmstudio_shim` | Fix for the v0.1.0 miss: the `\.lmstudio/` regex now matches the node shim's path. |
-| `without_llm_workloads_qemu_is_kill_allowed` | Sanity: `qemu-vm` at >8 GB → `Kill`, not `Stop`. |
+| `without_sanctum_mlx_the_picker_falls_through_to_qemu` | Without `sanctum-mlx` in the table, the next pick is `qemu-vm`. |
 | `huge_sshd_is_never_picked` | A 100 GB `sshd` → `None`. The denylist works. |
 | `huge_windowserver_is_never_picked` | A 100 GB `WindowServer` → `None`. Ditto. |
 | `legitimate_load_burst_under_floor_is_ignored_by_picker` | A small `sanctum-mlx` below `min_stop_rss_mb` → `None`. No panicky action on loading spikes. |
@@ -108,7 +106,7 @@ cd ~/Projects/sanctum-rs/services/sanctum-pressure-valve
 cargo test --release
 ```
 
-Expected: `test result: ok. 10 passed` in the `panic_replay_test` binary, plus three integration tests and two unit tests elsewhere.
+Expected: `test result: ok` in the `panic_replay_test` binary, plus three integration tests and two unit tests elsewhere.
 
 ## Configuration
 
@@ -118,12 +116,12 @@ All tunables are environment variables, read by the daemon at startup:
 |---|---|---|
 | `PRESSURE_VALVE_TICK` | 5 | Poll interval in seconds. The sampler is cheap — five seconds is fine. |
 | `PRESSURE_VALVE_DEBOUNCE` | 2 | Consecutive ticks at the same level required before acting. Prevents spurious single-sample jitter. |
-| `PRESSURE_VALVE_COOLDOWN` | 120 | Seconds before the valve will act on the same `(pid, action)` pair again. |
-| `PRESSURE_VALVE_DRY_RUN` | 1 | When `1`, the valve logs "would have done X" but does not send signals. Currently enabled — see note below. |
+| `PRESSURE_VALVE_COOLDOWN` | 60 | Seconds before the valve will act on the same `(pid, action)` pair again. |
+| `PRESSURE_VALVE_DRY_RUN` | 0 | When `1`, the valve logs "would have done X" but does not send signals. See the note below. |
 | `RUST_LOG` | info | Log level. `debug` spams the classifier, `info` covers all actual decisions. |
 
 <Aside type="caution">
-`PRESSURE_VALVE_DRY_RUN=1` is live right now. This is deliberate: after the 2026-04-20 mis-kill incident the valve was frozen into observer mode until the log shows a solid week of sane would-have-done decisions. Flip to `0` only after review.
+After the 2026-04-20 mis-kill incident the valve ran with `PRESSURE_VALVE_DRY_RUN=1`: an observer that wrote down what it would have done, and did nothing.
 </Aside>
 
 ## Live verification
