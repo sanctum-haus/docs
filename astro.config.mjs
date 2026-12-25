@@ -427,6 +427,7 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2026-12-25: Everybody Gets the Same Raid', slug: 'operations/2026-12-25-everybody-gets-the-same-raid' },
 								{ label: '2026-12-25: The Brain Stays in Its Chair', slug: 'operations/2026-12-25-the-brain-stays-in-its-chair' },
 								{ label: '2026-12-25: A Jedi Weighs 37 Kilobytes', slug: 'operations/2026-12-25-a-jedi-weighs-37-kilobytes' },
 								{ label: '2026-12-24: Qui-Gon Learns to Nap', slug: 'operations/2026-12-24-qui-gon-learns-to-nap' },
