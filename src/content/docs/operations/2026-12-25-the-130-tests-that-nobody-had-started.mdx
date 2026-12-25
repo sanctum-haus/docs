@@ -1,0 +1,102 @@
+---
+title: "2026-12-25: The 130 Tests That Nobody Had Started"
+description: "Every run ended with ALL TESTS PASSED. It was true, for the tests that had run. How a haus finds the test files that nothing starts, why each of them went into a sandbox first, and the 1 test that counts all the others."
+heroImage: "./images/hero-2026-12-25-the-130-tests-that-nobody-had-started.png"
+heroPrompt: "A long low shelf in a dusty attic that runs away into the dark, seen from its near end at the height of the shelf. Dozens of old round alarm clocks with 2 bells stand on it side by side, all stopped and covered with dust and thin cobwebs. In the foreground the hand of an old craftsman winds up the first clock with a small key, and only this one clock glows with teal light. Wide horizontal technical pencil sketch, dark background, clean lines, teal localized accent light, no text, no letters, no numbers."
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+![Pencil sketch of a hand that winds up one glowing alarm clock on an attic shelf, beside dozens of stopped clocks under cobwebs](./images/hero-2026-12-25-the-130-tests-that-nobody-had-started.png)
+
+Every run of our tests ended with the same line, in capital letters: `ALL TESTS PASSED`.
+
+It was true for every test that had run. Nobody had asked how many that was.
+
+## "All" was a list that somebody typed
+
+One program in this haus starts all the tests. It knew them by name, because somebody had typed each name into it. Write a test and forget that line, and you own the test the way some people own a gym membership.
+
+On December 23 we noticed. One folder held 52 test files that the program had never heard of. We put 38 of them on the list and were pleased with ourselves. That lasted 2 days.
+
+Then we counted the whole haus and not 1 folder. There are 447 test files. Nothing started 130 of them.
+
+Eleven of the 130 are supposed to wait for a person. One of them switches real light bulbs, and nobody wants to be part of that at 2 in the morning. The other 119 were simply forgotten.
+
+## Five ways to say nothing
+
+A test can fail. That is its job. We were surprised by how many ways it has to stay polite instead.
+
+| # | What the report said | What had happened |
+|---|---|---|
+| 1 | All tests passed | The file was not on the list |
+| 2 | All tests passed | The file was gone, and the program went on without it |
+| 3 | Ran 0 tests. OK | The wrong tool opened the file, found nothing it knew, and was content |
+| 4 | Nothing | The test was red since May 2, three days after somebody wrote it |
+| 5 | Nothing | The test needed a part that this Mac has never had, so it had never run once |
+
+Row 3 happened to us today, while we were repairing the other 4.
+
+## The smallest number there is
+
+The first complete run of all the tests stopped in the middle, without an error and without a last word.
+
+A small helper was to blame. It watches a repair, and it steps in when the repair takes too long. When the repair is done in time, the helper puts its own stopwatch away. For that it said:
+
+```bash
+kill "${sleep_pid:-0}"
+```
+
+In words: stop the stopwatch, and if you do not have its number yet, take 0.
+
+Zero looks like nobody. For `kill` it means everybody in the same group. So whenever a repair was faster than the helper, the helper stopped itself, the program that had called it, and the whole test run around both.
+
+Real repairs take their time, and that hides it. In a test, a repair is 1 line that does nothing. It is over before the helper has found its shoes. The new test for it starts 96 callers and counts how many are still there afterwards.
+
+## Strangers get a sandbox first
+
+You do not simply start 119 programs that nobody has started for months. A test may do real work. Some of ours began with it while they were still being loaded, before the first check.
+
+So each one ran in a sandbox first. macOS has one on board. In there a test may write into 1 empty folder, the network ends at the edge of this Mac, and the programs that change a Mac are locked away. One group left 2,771 small files behind. It gets a folder of its own for the night now, and in the morning that folder is gone.
+
+The result was almost boring: 8 of the 119 were red. Two of them tested things that had left the haus long ago. They are retired, with a note that says when and why. Six are repaired. None of the 8 had found a fault in the haus. The haus had moved on, and nobody had told the test.
+
+Five of the 119 belong to the old pager. It stays in the cellar for the day when the new one dies. An emergency engine that nobody ever starts is a sculpture. This one, we now know, still runs.
+
+## The test that counts the others
+
+A better list would have lasted another 2 days. So a new test goes first now, and it works like this:
+
+<Steps>
+
+1. It asks git for every file in the haus that looks like a test.
+2. It asks the runner which files it would start. The runner can answer that without starting anything.
+3. Each file has to be in the second answer, or on a short list of exceptions with a reason. "Later" is too short to count as a reason.
+
+</Steps>
+
+At its first try it named 29 files. We had searched 3 times by then, each time in another way, and were sure that we had them all. Four of the 29 were new to us.
+
+Then a reviewer with fresh eyes found 2 more. Their names end in `selftest.sh`, and the new test had never heard of that. It has now.
+
+The runner is stricter too. A group that says "OK" after 0 tests is red. So is a group whose program is missing, and so is a file that starts but has no test inside for anybody to find.
+
+<Aside type="tip">
+Count the test files in your project. Then count the files that your last run really started. If the 2 numbers differ, you have found the tests that never fail.
+</Aside>
+
+## Ten past one
+
+The haus runs all of it every night at 01:10. It waits until the Mac is calm, for 40 minutes at most, and on a busy night it stays in bed.
+
+The last full run before this page had 229 groups with 9,086 tests and took 84 minutes. The forgotten ones add about 10.
+
+There is no report in the morning. The Wizard hears about a test that was green the night before and is red today. The same goes for 26 hours without a finished run, because silence is how all of this began.
+
+## Lineage
+
+- [Fresh Eyes and the Perfect Lock](/operations/2026-12-22-fresh-eyes/): an alarm that rang without a word, and a light that was green because it was awake
+- [The Lock We Try to Pick Every Morning](/operations/2026-12-25-the-lock-we-try-to-pick-every-morning/): the other check that is happy when it fails
+- [The Watchdog](/guides/watchdog/): who tells you when something at home is not well
+
+The last line of the report has not changed. It still says `ALL TESTS PASSED`, in capital letters. It just knows now what the first word means.
