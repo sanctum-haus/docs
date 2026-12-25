@@ -1,6 +1,6 @@
 ---
 title: "Proxyd budget.yaml + CLI route banners"
-description: A hot-reloaded USD budget for the Claude CLI — a $50/day shared pool, sanctum subs and local only, green/red iTerm2 banners, and a graceful degrade to local context when a session runs long.
+description: A hot-reloaded USD budget for the Claude CLI — one shared daily pool, sanctum subs and local only, green/red iTerm2 banners, and a graceful degrade to local context when a session runs long.
 ---
 
 import { Aside } from "@astrojs/starlight/components";
@@ -22,26 +22,26 @@ The policy is spread across two YAML files you edit by hand and three Rust files
 | `~/.sanctum/sanctum-proxy/config.yaml` | Models + fallback chains |
 | `services/sanctum-proxy/src/budget_policy.rs` | Loader + pricing + sanctum seat filter |
 | `services/sanctum-proxy/src/proxy.rs` | Green ROUTE / red DEGRADED banners |
-| `services/sanctum-proxy/src/transform.rs` | `fit_context_to_budget` for cathedral ~32k |
+| `services/sanctum-proxy/src/transform.rs` | `fit_context_to_budget` for the local seats |
 
 Override path: `SANCTUM_PROXY_BUDGET=/path/to/budget.yaml`.
 
 ## Claude CLI pool (USD/day)
 
-The [Claude CLI](/architecture/proxy/) is the one agent that can spend real metered money, so it gets its own leash:
+The [Claude CLI](/architecture/proxy/) is the one agent with a wallet of its own, so it gets its own leash:
 
 - Agent id: `claude-code` (from `User-Agent: claude-code…`)
-- **One shared USD/day** across every seat that CLI can land on (Fable, Opus, glm-52, …)
+- **One shared USD/day** across every seat that CLI can land on (Fable, Opus and the others)
 - **Max / Gemini free / local** charge **$0** when free-path flags are on
 - **Token soft-breaker off** for CLI (`token_circuit.enabled: false`) — USD only
 - At cap: metered seats dropped → **local only**
-- Live / intended default: **`daily_cap_usd: 50.0`** (a temporary $150 raise during Max weekly limit was reverted)
+- Live since 2026-12-20: **`daily_cap_usd: 0.0`**. The CLI buys nothing metered. It runs on the subscriptions and on the local models
 
 Edit live:
 
 ```yaml
 claude_cli:
-  daily_cap_usd: 50.0
+  daily_cap_usd: 0.0
   token_circuit:
     enabled: false
 ```
@@ -50,11 +50,11 @@ proxyd logs `budget policy hot-reloaded … claude_cli_cap_usd=…` within ~1s. 
 
 ## Free-sub-first fallbacks (config.yaml)
 
-Hitting the cap should not mean the night ends. It means the night gets cheaper. CLI-facing Opus/Fable chains prefer **subscription bridges before metered glm-52**:
+Hitting the cap should not mean the night ends. It means the night gets cheaper. CLI-facing Opus/Fable chains walk the **subscription bridges, then the local seats**, and at the very end 1 free OpenRouter model. No metered seat stands in them:
 
-`claude-cli-offline (Max :3456) → gemini-3-pro → grok-oauth → glm-52 → council-local-think`
+`Claude Max (:3456) → Gemini (:6543) → Grok (:4200) → council-sovereign → council-local-think → council-mlx → nemotron-free`
 
-So a capped agentic night lands on free subs first, not the cathedral 27B. The [Temple of the Kyber](/architecture/temple-of-the-kyber/) is the blackout tail only — the last thing standing when every paid seat is dark. How the turn survives that handoff is its own story, told in [fallback continuity](/architecture/fallback-continuity/).
+So a capped agentic night lands on the subscriptions first, not on the local brain. The [Temple of the Kyber](/architecture/temple-of-the-kyber/) is the blackout tail only — the last thing standing when every paid seat is dark. How the turn survives that handoff is its own story, told in [fallback continuity](/architecture/fallback-continuity/).
 
 ## Sanctum haus agents
 
@@ -76,7 +76,7 @@ proxyd narrates its own decisions in a single coloured line, so you learn what h
 Examples:
 
 ```text
-[sanctum-proxy] ROUTE claude-fable-5 → glm-52 (openrouter · z-ai/glm-5.2) · via [claude-fable-5✗…]
+[sanctum-proxy] ROUTE claude-fable-5 → gemini-best-pro (local · gemini-best-pro) · via [claude-fable-5✗…]
 [sanctum-proxy] ⚠ DEGRADED CONTEXT · 136000→27500 tok (cap 28000) · actions=[drop-middle-history+…] · double-check facts
 ```
 
@@ -84,7 +84,7 @@ Green is the proxy telling you it rerouted and everything is fine. Red is the pr
 
 ## Local context fit (the oversized-session hack)
 
-Cathedral operational cap is ~32k. When a **local / mTLS** seat would 413, proxyd trims the session in five escalating steps rather than refusing the turn outright:
+A local seat takes a much shorter prompt than a cloud model. When a **local / mTLS** seat would 413, proxyd trims the session in five escalating steps rather than refusing the turn outright:
 
 1. Drops middle history  
 2. Squashes huge `tool_result` payloads  
@@ -110,7 +110,7 @@ To confirm the leash is set where you think it is:
 
 ```bash
 curl -sk --cacert ~/.sanctum/certs/ca.crt https://127.0.0.1:4040/stats | jq .agents
-# claude-code.cap_usd should be 50
+# claude-code.cap_usd should be the daily_cap_usd of the file
 
 bash ~/Projects/sanctum-rs/services/sanctum-proxy/test_e2e_budget_route.sh
 ```
@@ -119,4 +119,4 @@ bash ~/Projects/sanctum-rs/services/sanctum-proxy/test_e2e_budget_route.sh
 Red DEGRADED means history was cut. The answer can still complete, but facts from dropped turns may be missing — treat as best-effort local, not full-session Claude.
 </Aside>
 
-That is the whole bargain this file strikes: spend freely up to $50, then spend nothing, and never let a long night quietly become an expensive one.
+That is the whole bargain this file strikes: spend what the file allows, then spend nothing, and never let a long night quietly become an expensive one.

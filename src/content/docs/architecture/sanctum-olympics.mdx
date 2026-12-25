@@ -4,6 +4,7 @@ description: A multi-model benchmark arena where local LLMs compete for the righ
 ---
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![Three local LLMs on holographic podiums in a Jedi temple arena, competing for the right to serve the Council.](./images/hero-olympics.png)
 
@@ -11,7 +12,7 @@ Every model thinks it's the best. The marketing page says so. The Hugging Face l
 
 The Olympics exist to prove most of them wrong — not on generic benchmarks, but on the questions that actually matter to this haus. Can you parse a real boot log from this Mac Mini? Do you know which Sonos speaker the kitchen jazz request should target? Can you read a Firewalla config and say what's actually exposed? These are not on MMLU. They probably should be.
 
-Operational since 2026-04-07, and running the same way ever since: a model does not get a seat because a leaderboard likes it. It gets a seat because it did the haus-specific thing when the haus asked. This is the sibling of the [Model Tournament](/architecture/model-tournament/) — same instinct, different arena. The Tournament decides who earns a chair; the Olympics decide what each chair is actually good for.
+Built on 2026-04-07 on one rule: a model does not get a seat because a leaderboard likes it. It gets a seat because it did the haus-specific thing when the haus asked. This is the sibling of the [Model Tournament](/architecture/model-tournament/) — same instinct, different arena. The Tournament decides who earns a chair; the Olympics decide what each chair is actually good for.
 
 ## One Arena, Six Events
 
@@ -34,7 +35,7 @@ The grader is the same family of model under test, which sounds like a fox audit
 
 ## What Actually Ran
 
-The honest state of the scoreboard: the harness, the 30 tasks, and the judge all work, and the only runs committed to `results/` so far are mock-backend smoke runs (`olympics_YYYYMMDD_HHMMSS.json`) that prove the pipeline end-to-end. A full council-27b-vs-codestral-vs-Opus matrix is the next thing to record here, not a number this page will invent for you.
+The honest state of the scoreboard: the harness, the 30 tasks, and the judge all work, and the only runs so far are mock-backend smoke runs (`olympics_YYYYMMDD_HHMMSS.json`) that prove the pipeline end-to-end. A full council-27b-vs-codestral-vs-Opus matrix is the next thing to record here, not a number this page will invent for you.
 
 That gap is on purpose. A benchmark page that publishes scores nobody can reproduce is worse than no benchmark — it's a leaderboard fan-fiction. When the real matrix lands it goes in this section with the results filename next to it, so you can re-run the exact thing.
 
@@ -56,7 +57,7 @@ python run_olympics.py --backend council-27b --category reasoning
 python run_olympics.py
 ```
 
-The backend keys are `council-27b` (the local [MLX Council seat](/architecture/sanctum-mlx/) on `:1337`), `codestral` (the `:3301` coder seat — the key name predates the cutover; that port now serves `Ornith-1.5-9B-MLX-4bit`), and `claude-opus` (cloud, via OpenRouter) — defined in `config.yaml`, not hardcoded in the runner.
+The backend keys are `council-27b` (the local [MLX Council seat](/architecture/sanctum-mlx/)), `codestral` (the code seat), and `claude-opus` (cloud, via OpenRouter). The first two are named after the models of spring 2026. They are defined in `config.yaml`, not hardcoded in the runner: before a real run, set each URL to a seat of your own.
 
 ## Routing Table
 
@@ -64,12 +65,12 @@ The Olympics produce a report; a human reads it and edits the router. The mappin
 
 | Category | Backend | Where It Lives |
 |----------|---------|----------------|
-| Code Generation | Ornith-1.5-9B-MLX-4bit | `haus.sanctum.mlx-coder` on `:3301` (mTLS, + Qui-Gon LoRA) — succeeded Muse-Glimmer-30B, Devstral-Small-2-24B, and Codestral-22B after the retired Qwen2.5-Coder seat (`:1338`, retired 2026-06-07) |
-| Council Identity | Council MLX | `:1337`, Qwen3.8-27B (the cathedral seat — after the Qwen3.6-35B-A3B, which had migrated up from the Qwen3.5-27B LoRA this page was first written against) |
+| Code Generation | <Fact name="haus.code_seat" /> | `haus.sanctum.quigon-seat` on `:3301`, loopback only |
+| Council Identity | Council MLX | `:1337` (mTLS), <Fact name="haus.brain" /> |
 | Reasoning | Council MLX | `:1337`, same seat |
-| Security | Claude Opus | cloud, via the Claude Max bridge on Mini `:3456` |
+| Security | A cloud model | the `council-secure` seat of the proxy; [The Council](/architecture/agents/) names it |
 
-The eval shapes which brain each Jedi gets. Yoda's reasoning goes to the local Council seat. Windu's security analysis goes to Opus, because on threat assessment nobody local has earned that seat yet. Cilghal's health data stays on the local secure tier regardless of score, because some constraints aren't about performance — they're about the kind of data that doesn't leave the building.
+The eval shapes which brain each Jedi gets. Qui-Gon's code goes to the local code seat. Windu's security analysis goes to a cloud model, because on threat assessment nobody local has earned that seat yet. Cilghal's health data stays on the local secure tier regardless of score, because some constraints aren't about performance — they're about the kind of data that doesn't leave the building.
 
 This is the point of the whole system. Not "which model is best" — that question doesn't have an answer. "Which model is best *at the specific thing this specific agent needs to do*" — that question has a number, and the number has a routing rule, and the routing rule has a port.
 

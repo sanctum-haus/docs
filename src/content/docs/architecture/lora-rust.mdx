@@ -12,7 +12,7 @@ Serving a Jedi Council from a Python runtime felt like asking a padawan to carry
 The adapters are the entire point. Without them, the base model is a generalist that has never heard of Yoda, doesn't know port 1337, and would cheerfully tell you that bridge100 is a card game. The LoRA weights are the difference between a language model and a Council member — and until the server could absorb them, the whole rewrite was a very fast way to run the wrong personality.
 
 <Aside type="note">
-This page begins with the original April 2026 load-time merge (`lora.rs`), which later carried the **Qwen3.6-35B-A3B** MoE adapters unchanged. For 4-bit quantized models, load-time merge requires dequantizing, adding the delta, and requantizing — trading away voice quality or ballooning RAM. In November 2026 we solved runtime LoRA properly with the **Stage-2 Fused Metal LoRA Kernel + QMM Epilogue** (below), which now runs **Qwen3.8-27B-4bit** + the `r1` adapter (`496/496` fused projections) in production at **`98.54%` of raw base decode speed**.
+This page begins with the original April 2026 load-time merge (`lora.rs`), which later carried the **Qwen3.6-35B-A3B** MoE adapters unchanged. For 4-bit quantized models, load-time merge requires dequantizing, adding the delta, and requantizing — trading away voice quality or ballooning RAM. In November 2026 we solved runtime LoRA properly with the **Stage-2 Fused Metal LoRA Kernel + QMM Epilogue** (below), which that month ran **Qwen3.8-27B-4bit** + the `r1` adapter (`496/496` fused projections) in production at **`98.54%` of raw base decode speed**. The models have changed since. The brain still takes its adapter at runtime, never merged.
 </Aside>
 
 Now it can load them. In Rust. Without Python. Without the GIL. Without the 300MB of overhead that comes from asking an interpreted language to do the job of a compiled one. It shipped 2026-04-08 and merged the council's adapters in production on the Mac Mini (`haus.sanctum.mlx`, port 1337) until runtime application replaced it in the summer of 2026.
@@ -84,7 +84,7 @@ The binary embeds a hardcoded path to `mlx.metallib` (the compiled Metal shaders
 Output: `dist/sanctum-mlx/` containing the binary (30MB) + metallib (158MB). The shader library is five times larger than the server. Metal has priorities.
 
 <Aside type="note">
-The original 27B-dense binary OOM'd on the 64GB Mac Mini — it loaded the whole model at once, and Python's `mlx_lm.server` got to stay there on lazy mmap. The fix wasn't lazy loading in Rust. It was switching the council to explicit Metal caps (`--metal-memory-limit-mb 28672 --metal-wired-limit-mb 18432`) plus [`--turboquant`](/architecture/turboquant-kv-compression/). The Mac Mini now runs the Rust binary in production on port 1337. Python survives as the [disaster fallback](/architecture/fallback-continuity/) on `:8901` — an independent `mlx-lm` stack. The cathedral (`:1337`) and coder (`:3301`) seats share one binary file, so a corrupt or missing Rust binary kills both at once — only a different-stack server survives that. It's promote-only (`Disabled=true`), not always-warm: a second resident council model would push the 64GB Mini into swap. `council-integrity-check` boots the broken Rust seat first to free the RAM, then enables and kickstarts the Python fallback. Kept around for the same reason you keep a spare tire: not because you expect to, but because the day you need it you really need it.
+The original 27B-dense binary OOM'd on the 64GB Mac Mini — it loaded the whole model at once, and Python's `mlx_lm.server` got to stay there on lazy mmap. The fix wasn't lazy loading in Rust. It was switching the council to explicit Metal caps (`--metal-memory-limit-mb 28672 --metal-wired-limit-mb 18432`) plus, until July 2026, [`--turboquant`](/architecture/turboquant-kv-compression/). The Mac Mini has run the Rust binary in production on port 1337 ever since. When the brain is down, the guardian restarts it, and [the proxy](/architecture/proxy/) meanwhile walks the [fallback list](/architecture/fallback-continuity/) of the seat that was asked.
 </Aside>
 
 ## Performance
@@ -97,7 +97,7 @@ The original 27B-dense binary OOM'd on the 64GB Mac Mini — it loaded the whole
 | LoRA merge time | 5s | N/A (runtime) |
 | Crash recovery | Instant (no GC) | GIL pause risk |
 
-Same tok/s because the Metal GPU is the bottleneck — both runtimes are feeding the same silicon. Rust wins on everything around the inference: startup, memory, determinism. The 250MB of saved overhead doesn't matter much on a 128GB machine, but it matters a great deal on the 64GB Mac Mini that's also running `haus.sanctum.mlx-coder` (the `:3301` coder seat), `sanctum-tts` on `:8008` (fronting the `cbx-yoda` worker on `:8011`), and whatever else decided to be important today.
+Same tok/s because the Metal GPU is the bottleneck — both runtimes are feeding the same silicon. Rust wins on everything around the inference: startup, memory, determinism. The 250MB of saved overhead doesn't matter much on a 128GB machine, but it matters a great deal on the 64GB Mac Mini that's also running a code seat on `:3301`, `sanctum-tts` on `:8008`, and whatever else decided to be important today.
 
 ## Stage-2: Fused Metal LoRA Kernel + QMM Epilogue (v1.0 Beta)
 
@@ -116,7 +116,7 @@ Measured across an interleaved 4-arm sweep on **Qwen3.8-27B-4bit** + the `r1` ad
 | Naive runtime LoRA (`SANCTUM_LORA_KERNEL=0 SANCTUM_LORA_AT=0`) | `13.52` | `52.06%` | Baseline runtime penalty |
 | Stage-1 `a_t` path (`SANCTUM_LORA_KERNEL=0`) | `22.80` | `87.79%` | Still below the `90%` Trial of Velocity bar |
 | Stage-2 fused kernel standalone (`SANCTUM_LORA_EPILOGUE=0`) | `25.02` | `96.34%` | `11/11` bit-exact parity vs epilogue |
-| **Stage-2 fused + QMM epilogue (default)** | **`25.59`** | **`98.54%`** | **`1.89x` speedup**, live on `manoir.local` + chalet |
+| **Stage-2 fused + QMM epilogue (default)** | **`25.59`** | **`98.54%`** | **`1.89x` speedup**, deployed to `manoir.local` + chalet in November 2026 |
 
 Every layer remains reversible via clean runtime kill switches (`SANCTUM_LORA_KERNEL=0`, `SANCTUM_LORA_EPILOGUE=0`, `SANCTUM_LORA_AT=0`), and the build cleared [The Jedi Trials](/architecture/jedi-trials/) (`DG11_GO` `+20.83 pp` acting, `100%` counterfactual, `DG12_PASS` `-3.26 pp` safer, plus `11/11` bit-exact SHA-256 parity across the `mlx v0.32.4 -> v0.32.5` bump in [Nine Gates and the 1.0 Beta Seal](/operations/2026-11-25-nine-gates-and-the-beta-seal/)).
 

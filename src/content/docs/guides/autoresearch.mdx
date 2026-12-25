@@ -4,6 +4,7 @@ description: Autonomous LoRA fine-tuning for the Council — because hand-tuning
 ---
 
 import { Aside, Steps, Tabs, TabItem, Card, CardGrid } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![The research scanner — methodically finding what matters in a sea of documents that mostly don't](./images/autoresearch-scanner.png)
 
@@ -11,7 +12,7 @@ You are hand-editing a config file, again, to make a quantized model sound more 
 
 That point was March 2026. The result is an autonomous fine-tuning loop adapted from [Karpathy's autoresearch](https://github.com/karpathy/autoresearch) pattern — except instead of pretraining a language model on an H100, we're teaching a quantized Qwen on a Mac Mini to pretend to be seven different Jedi.
 
-This is either the future of personalized AI or an extremely elaborate coping mechanism. We'll find out.
+This is either the future of personalized AI or an extremely elaborate coping mechanism. We'll find out. It runs in our haus only: a new install trains nothing.
 
 ## How It Works
 
@@ -73,7 +74,7 @@ The most powerful GPU in the constellation (MBP M4 Max, 128GB) is also the one m
 | Mode | Hardware | Model | Budget | When |
 |------|----------|-------|--------|------|
 | **Proxy** | Mac Mini M4 Pro (64GB) | Qwen3.5-9B-4bit | 15 min | retired 2026-05-11 (`--small-proxy` opts back in) |
-| **Full** | MBP M4 Max (128GB) | Qwen3.6-35B-A3B-4bit | 30 min | the only mode from 2026-05-11; the 35B is retired and the target is now Qwen3.8-27B-4bit |
+| **Full** | MBP M4 Max (128GB) | Qwen3.6-35B-A3B-4bit | 30 min | the only mode from 2026-05-11, until a dense 27B replaced the 35B in July 2026 |
 
 ```
 Mac Mini (always-on)              MBP (when reachable)
@@ -89,7 +90,7 @@ Mac Mini (always-on)              MBP (when reachable)
 └───────────────────┘            └──────────────────┘
 ```
 
-Detection was one line: `ssh -o ConnectTimeout=3 mbp "echo ok"`. Reachable → full mode. Timeout → proxy. Since 2026-05-11 the 9B proxy is retired and training runs on the MBP itself; the 35B MoE was the only target until a dense 27B took over: Qwen3.6-27B in July, Qwen3.8-27B since August. The Mac Mini doesn't take it personally.
+Detection was one line: `ssh -o ConnectTimeout=3 mbp "echo ok"`. Reachable → full mode. Timeout → proxy. Since 2026-05-11 the 9B proxy is retired and training runs on the MBP itself; the 35B MoE was the only target until a dense 27B took over: Qwen3.6-27B in July 2026, Qwen3.8-27B in August. The adapter that the haus brain has carried since December 4 was trained on that brain's own base, <Fact name="haus.brain" />. The Mac Mini doesn't take it personally.
 
 <Aside type="tip">
   An adapter's weights are shaped for the model it was trained on, so it cannot be scored on a different architecture: the promotion preflight refuses a dense-shaped adapter on the MoE ([The Adapter Found Its Home](/operations/2026-05-13-the-adapter-found-its-home/)). Score and promote on the exact base the adapter was trained for.
@@ -110,7 +111,7 @@ The `train.py` file has a clearly marked `HYPERPARAMETERS` block at the top. Eve
 | `GRAD_ACCUM` | 2–8 | 4 |
 | `MAX_SEQ_LENGTH` | 512–1280 | 1280 |
 
-`program.md` also reserves a `data_mix_ratio` knob (real-to-synthetic blend, search range 0.1–0.9) — but the data axis isn't wired into `train.py`'s block yet, so it lives on the wish list rather than the experiment. The 48-layer ceiling is a wish too: anything above 32 layers OOMs the 35B on 128GB. Future archaeologists will appreciate the comments.
+`program.md` also reserves a `data_mix_ratio` knob (real-to-synthetic blend, search range 0.1–0.9) — but the data axis isn't wired into `train.py`'s block yet, so it lives on the wish list rather than the experiment. The 48-layer ceiling is a wish too: anything above 32 layers ran the 35B out of memory on 128GB. Future archaeologists will appreciate the comments.
 
 ## Results
 
@@ -140,7 +141,7 @@ bash run_overnight.sh             # Run up to 4 experiments now
 
 ```bash
 bash experiment.sh --skip-prepare   # Auto-detect mode, reuse existing data
-bash experiment.sh --full           # Force the 35B on the MBP
+bash experiment.sh --full           # An old flag: accepted, and ignored
 bash experiment.sh --dry-run        # Preview the plan
 ```
 

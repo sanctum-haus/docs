@@ -36,6 +36,13 @@ function countFiles(dir, matches) {
 
 const { hub, floor, cli, brain } = sheet;
 
+// The 2 local models of our own haus. Nobody types them: `pnpm refresh:council` reads them from
+// the live config, together with the seats of the council.
+const ROSTER = path.resolve(ROOT, 'src/data/council-roster-unified.json');
+const haus = JSON.parse(fs.readFileSync(ROSTER, 'utf-8')).local_models;
+// Qwen4-35B-A3B-4bit-text -> Qwen4-35B-A3B: the ending says how the file is packed.
+const modelName = (id) => id.replace(/(-MLX)?-\d+bit(-text)?$/, '');
+
 // name -> () => value. Thunks, so nothing touches the disk until it is asked for.
 const formulas = {
 	// The hub, as bought.
@@ -68,6 +75,10 @@ const formulas = {
 	'brain.memory_gb': () => brain.memory_gb,
 	'brain.memory_27b_gb': () => brain.memory_27b_gb,
 	'brain.programs': () => brain.programs,
+
+	// Our own haus runs other models than the download.
+	'haus.brain': () => modelName(haus.brain),
+	'haus.code_seat': () => modelName(haus.code_seat),
 
 	// Counted from the repo at build time.
 	'docs.pages': () => countFiles(DOCS_DIR, (name) => name.endsWith('.mdx')),

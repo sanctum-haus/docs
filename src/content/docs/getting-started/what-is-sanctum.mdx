@@ -65,7 +65,7 @@ In our own haus, Sanctum brings these layers together into a single managed plat
     Firewalla integration provides firewall rules, DNS policy, and network topology from within the platform.
   </Card>
   <Card title="Voice Control" icon="signal">
-    Yoda, the voice agent, speaks through Chatterbox-MLX, local text-to-speech on the Apple Silicon GPU. No cloud dependency for voice. Your haus talks to you and only you.
+    Yoda, the voice agent, speaks with a voice model on the Apple Silicon GPU. No cloud dependency for voice. Your haus talks to you and only you.
   </Card>
 </CardGrid>
 
@@ -82,7 +82,7 @@ One file to rule them all, and exactly one file to blame when it's wrong. Our ow
     - The Home Assistant Green link (the control plane runs on its own appliance)
     - AI agent gateway and specialized agents
     - Local LLMs via MLX (a council seat and a coder seat, both on Apple Silicon GPU)
-    - Sanctum TTS, a Chatterbox-MLX voice synthesis server
+    - Sanctum TTS, the voice server, with a voice model on the same GPU
     - Cloudflare tunnel for secure remote access
   </TabItem>
   <TabItem label="VM Workloads (Ubuntu)">

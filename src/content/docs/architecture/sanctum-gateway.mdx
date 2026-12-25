@@ -302,8 +302,7 @@ Day-to-day lives in the
 
 ### Process supervision
 
-A single LaunchDaemon at
-`/Library/LaunchDaemons/haus.sanctum.bridge.plist` runs
+A single LaunchDaemon in `/Library/LaunchDaemons/` runs
 `/opt/sanctum/bridge/.venv/bin/python -m sanctum_bridge` as user `neo`
 (via `UserName/GroupName`). `KeepAlive=true`, `RunAtLoad=true`,
 `ThrottleInterval=30` so a bad `secrets.yaml` or code deploy can't

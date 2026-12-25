@@ -21,7 +21,7 @@ The Capacity Doctrine is the immune-system answer: refuse bad loads up front ins
     `castellan` on port 2189 gates every evictable load against three live kernel signals, never a static budget sum. First, the kernel's own available figure — `kern.memorystatus_level` of physical RAM — minus the safety floor. Second, swap depth: with 3/8 of RAM in swap, admission refuses, because the kernel reports pressure NORMAL straight through deep swap. Third, the kernel pressure level, used as a one-way STOP veto. The pinned council is always admitted and is never a shed candidate. A shortfall returns HTTP 503 with the shed order, lowest-priority evictable first; an `exclusive_with` clash returns HTTP 409 with the blocking service name.
   </Card>
   <Card title="Rule 3: Nothing critical gets suspended" icon="shield">
-    The council VM, sanctumd, sanctum-mlx, signal-cli, WindowServer are pinned via `evictable: false` in `capacity.yaml`. Castellan programs the kernel's own arbiter: pinned services get jetsam band `critical` (190) and stay there. The active loop will never `SIGSTOP` them; the kernel itself spares them when memory pressure crests.
+    The council VM, sanctumd, sanctum-mlx, signal-cli, WindowServer are pinned: nothing in `capacity.yaml` marks them evictable. The brain's plist starts it in the kernel's own jetsam band `critical` (190). The active loop will never `SIGSTOP` them; the kernel itself spares them when memory pressure crests.
   </Card>
 </CardGrid>
 
@@ -36,15 +36,15 @@ This means the ledger self-corrects across daemon restarts, unclean exits, and m
 
 ## Pinned, Evictable, Exclusive
 
-Both seats are pinned and resident today — the brain on `:1337` and the backup brain on `:3301`, both live by Bert's call — and the only evictable entry is a disabled experiment. The budgets are typical footprints, measured:
+Both seats are pinned: the brain on `:1337` and the code seat on `:3301`. The code seat sleeps between questions. After 90 quiet seconds it gives its memory back, and its budget is what it holds while it works. The only evictable entry is a disabled experiment. The budgets are typical footprints, measured:
 
 ```yaml
 sanctum-mlx:
-  ram_budget_mb: 21248         # Qwen3.8-27B brain, :1337 — typical, measured 21,025 MB
+  ram_budget_mb: 21248         # the brain, :1337, typical and measured
   priority: 100                # evictable defaults to false: pinned, never shed
 
-mlx-coder:
-  ram_budget_mb: 12000         # Ornith-1.5-9B-MLX-4bit coder/backup brain, :3301 (2 GB wired)
+quigon-seat:
+  ram_budget_mb: 18432         # the code seat, :3301, awake
   priority: 85
 
 mlx-heretic:
@@ -63,7 +63,7 @@ Exclusion isn't about RAM arithmetic alone — two 20 GB services could technica
 
 | Layer | Purpose | When |
 |---|---|---|
-| **Kernel-as-arbiter** | Program jetsam priority bands per-PID so the kernel itself shelters the pinned council and sheds the evictable coder | Every 2s via `memorystatus_control`; birth-floor via plist `JetsamPriority` |
+| **Kernel-as-arbiter** | Program jetsam priority bands per-PID so the kernel itself knows what to keep longest | Every 2s via `memorystatus_control`; birth-floor via plist `JetsamPriority` |
 | **Admission** | Refuse loads that exceed headroom | Before anything allocates |
 | **Monitor** | Catch half-loaded states and signal-stopped processes | Every 2s tick — pinned-service probe, drift check, SIGSTOP scan |
 | **Recovery** | Unstick what slipped through | `kill -CONT` on a stopped service; `unload_cmd + load_cmd` on a failed probe; for a pinned seat launchd has lost, a rescue that bootstraps its plist, because kickstart alone cannot (proven by the Castellan Heal Drill); all rate-limited to one rescue per service per 30 min with backoff after two failures in an hour; deadman SIGCONT if the keeper himself dies |

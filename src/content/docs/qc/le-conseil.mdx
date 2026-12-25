@@ -4,12 +4,13 @@ description: "Dix agents, plusieurs familles de modèles, un humain avec une tuq
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![Salle du Conseil Jedi dans un chalet de bois et de pierre au Québec avec une table holographique ambre entourée de silhouettes de conseillers et un chat Abyssin assis en plein centre devant un bol de poutine fumante](./images/hero-qc-le-conseil.png)
 
 Au début, tous les sièges du Conseil roulaient le même modèle AI. Ils ont voté à l'unanimité pour pousser une mauvaise patch en prod. Un seul cerveau dans sept robes Jedi, c'est pas un conseil. C'est une chambre d'écho qui brûle de l'Hydro.
 
-Depuis ce soir-là, la règle d'or est coulée dans le béton : **la neuro-diversité, c'est non négociable**. Chaque siège roule sa propre famille de modèles : Claude, Gemini, Grok, pis nos modèles locaux su Apple Silicon (`Qwen3.8-27B` pis `Ornith-1.5-9B`) quand tes affaires privées doivent jamais sortir de la cabane. Voici le vestiaire des Boys.
+Depuis ce soir-là, la règle d'or est coulée dans le béton : **la neuro-diversité, c'est non négociable**. Les sièges roulent su plusieurs familles de modèles : Claude, Gemini, Grok, pis nos modèles locaux su Apple Silicon quand tes affaires privées doivent jamais sortir de la cabane. Voici le vestiaire des Boys.
 
 *Tu veux les fiches YAML complètes, les prompts pis les skills de chaque joueur? Chaque carte pointe vers son dossier complet en anglais.*
 
@@ -32,7 +33,7 @@ Depuis ce soir-là, la règle d'or est coulée dans le béton : **la neuro-diver
     Paranoïa militaire branchée direct su ton Firewalla Gold Pro. Zéro confiance par défaut. Si la balayeuse robot du voisin embarque su ton Wi-Fi à 2 h 47, Windu la fiche comme un agent du KGB avant le lever du soleil. Y s'excuse jamais. [Dossier complet (EN) →](/agents/windu/)
   </Card>
   <Card title="Qui-Gon : Efficacité et Code" icon="rocket">
-    Quelque part dans la cabane, un processus coule de la RAM. Qui-Gon le sait déjà. Armé de `Ornith-1.5-9B` en local pis d'une discipline à la John Carmack, y haït les fuites de mémoire comme un gars de la Rive-Sud haït le tunnel Louis-H.-La Fontaine. [Dossier complet (EN) →](/agents/quigon/)
+    Quelque part dans la cabane, un processus coule de la RAM. Qui-Gon le sait déjà. Armé d'un modèle local su le Mini pis d'une discipline à la John Carmack, y haït les fuites de mémoire comme un gars de la Rive-Sud haït le tunnel Louis-H.-La Fontaine. [Dossier complet (EN) →](/agents/quigon/)
   </Card>
   <Card title="Cilghal : Santé" icon="heart">
     L'agente la plus bienveillante d'un système qui a zéro été pensé pour être doux. Apple Health, sommeil, récupération : toute roule en local su Apple Silicon. Zéro donnée médicale dans un nuage tiers. Pas une cenne pour les assureurs. [Dossier complet (EN) →](/agents/cilghal/)
@@ -46,7 +47,7 @@ Depuis ce soir-là, la règle d'or est coulée dans le béton : **la neuro-diver
     Le comptable impitoyable qui garde chaque facture. Dealflow, budget, portefeuille pis coût réel de ta patente. Mundi est le seul agent capable de calculer combien coûte en GPU pis en Hydro-Québec la question que tu viens juste de y poser. [Dossier complet (EN) →](/agents/mundi/)
   </Card>
   <Card title="Jocasta : Archiviste et CRM" icon="open-book">
-    Ta mémoire humaine su stéroïdes locaux (`Qwen3.8-27B` su le Dragon). Contacts, courriels, calendrier, CRM : a sait à qui t'as parlé mardi passé, c'que t'as promis au contracteur, pis la vraie date de fête de ta belle-mère. [Dossier complet (EN) →](/agents/jocasta/)
+    Ta mémoire humaine su stéroïdes locaux (100 % su le Dragon). Contacts, courriels, calendrier, CRM : a sait à qui t'as parlé mardi passé, c'que t'as promis au contracteur, pis la vraie date de fête de ta belle-mère. [Dossier complet (EN) →](/agents/jocasta/)
   </Card>
   <Card title="Mon Mothma : Opérations" icon="setting">
     Trois alarmes sonnent en même temps. Personne panique : c'est elle qui tient le volant. Elle relie Force Flow, le Watchdog pis les déploiements pour trouver la vraie cause racine au lieu de toute redémarrer en priant. [Dossier complet (EN) →](/agents/mothma/)
@@ -64,14 +65,16 @@ Un vrai conseil sépare les cerveaux autant que les chaises. Voici celui de notr
 | :--- | :--- | :--- | :--- |
 | **Tommy** | Patrouille météo d'aube pis de brunante | Cron pur (0 outil) | Uptime infini |
 | **Wizard** | Décisions physiques, Touch ID, fils | Biologie humaine | Caféine requise |
-| **Yoda** | Coordination pis escalades | Claude Opus (clé API via `proxyd` local) | Dragon local `Qwen3.8-27B` |
-| **Windu** | Périmètre réseau pis Firewalla | Gemini Pro (clé API via `proxyd` local) | `Ornith-1.5-9B` local |
-| **Qui-Gon** | Infra, code pis chasse aux fuites | `Ornith-1.5-9B` (local mTLS) | Dragon local `Qwen3.8-27B` |
-| **Cilghal** | Santé, sommeil, biométrie | `Qwen3.8-27B` (local strict) | Jamais de sortie cloud |
-| **Ki-Adi-Mundi** | Finance pis dealflow | Grok (clé API via `proxyd` local, questions envoyées telles quelles) | Dragon local `Qwen3.8-27B` |
-| **Jocasta** | CRM, contacts pis archives | Dragon local `Qwen3.8-27B` | 100 % su Apple Silicon |
-| **Mon Mothma** | Ops, runbooks pis triage | Claude Opus (clé API via `proxyd` local) | Outillée pour l'ops |
+| **Yoda** | Coordination pis escalades | Claude (abonnement, via `proxyd` local) | Les autres abonnements, pis les modèles locaux |
+| **Windu** | Périmètre réseau pis Firewalla | Gemini (abonnement, via `proxyd` local) | Les autres abonnements, pis les modèles locaux |
+| **Qui-Gon** | Infra, code pis chasse aux fuites | Siège de code local (<Fact name="haus.code_seat" />) | Claude, pis le Dragon local |
+| **Cilghal** | Santé, sommeil, biométrie | Dragon local (strict) | Jamais de sortie cloud |
+| **Ki-Adi-Mundi** | Finance pis dealflow | Voir le [tableau du Conseil](/architecture/agents/) | Dragon local |
+| **Jocasta** | CRM, contacts pis archives | Dragon local | 100 % su Apple Silicon |
+| **Mon Mothma** | Ops, runbooks pis triage | Claude (abonnement, via `proxyd` local) | Outillée pour l'ops |
 | **Ahsoka** | Avant-poste du chalet | Modèle local 9B (16 Go) | Autonome hors ligne |
+
+Le Dragon, c'est <Fact name="haus.brain" />, le cerveau qui roule su le Mini. Le tableau à jour, avec le modèle exact de chaque siège, vit dans [le Conseil au complet](/architecture/agents/) (en anglais).
 
 Toute la doctrine derrière ce choix vit dans [(Neuro)diversity is Paramount](/architecture/neurodiversity-doctrine/) (en anglais).
 

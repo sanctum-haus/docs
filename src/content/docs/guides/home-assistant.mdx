@@ -9,6 +9,10 @@ Home Assistant is Sanctum's haus automation hub. Since 2026-06-28 it runs on a d
 
 ![The robot butler — your haus automation concierge](./images/pool-robot-butler.png)
 
+<Aside type="note" title="What a new install does">
+  This page describes the haus where we build Sanctum. To pair the Green in yours, read [Home Assistant Green Setup](/getting-started/ha-green-setup/). The Sonos Bridge is not in the download yet.
+</Aside>
+
 <Aside type="note">
   Much of what follows is the engineering record of the retired Docker-on-Mini deployment, decommissioned 2026-07-06 — see [the twin that would not die](/operations/2026-07-06-the-twin-that-would-not-die/). Do-not-resurrect; the lessons stay because they were expensive.
 </Aside>
@@ -35,7 +39,7 @@ The retired Docker-on-Mini layout, preserved for the record:
 │  ┌──────────────────────────────────────────┐  │
 │  │ Sonos Bridge (native, port 1969)         │  │
 │  │  SoCo → SSDP → the Sonos speakers        │  │
-│  │  Chatterbox → port 8008 → Yoda voice     │  │
+│  │  TTS server → port 8008 → Yoda voice     │  │
 │  └────────────┬─────────────────────────────┘  │
 │               │ REST (host.docker.internal)    │
 │  ┌────────────▼─────────────────────────────┐  │
@@ -111,7 +115,7 @@ Sanctum manages the Sonos speakers across the haus, but **not** through HA's bui
 │  ┌───────────────────────────────────────┐  │
 │  │ Sonos Bridge (port 1969)              │  │
 │  │  SoCo → SSDP → 10 speakers on LAN     │  │
-│  │  Chatterbox → Yoda voice generation   │  │
+│  │  port 8008  → Yoda voice generation   │  │
 │  └──────────▲────────────────────────────┘  │
 │             │ REST API                      │
 │  ┌──────────┴────────────────────────────┐  │
@@ -150,7 +154,7 @@ Severity maps to volume: `low` (30%), `medium` (50%), `high` (80%), `critical` (
 
 ### Text-to-Speech
 
-The bridge generates speech through the sanctum-tts server on port 8008 — an OpenAI-compatible `/v1/audio/speech` endpoint with the Chatterbox `cbx-yoda` worker on port 8011 behind it today (XTTS-v2 retired 2026-04-19), resolved by model id so the backend can change without touching the bridge. It saves the WAV locally and tells Sonos to fetch it from `http://<mac-lan-ip>:1969/<id>.wav`. The voice is Yoda. There was a discussion. Yoda won.
+The bridge generates speech through the [sanctum-tts](/architecture/sanctum-tts/) server on port 8008 — an OpenAI-compatible `/v1/audio/speech` endpoint. The engine behind it can change without touching the bridge, and it has. It saves the WAV locally and tells Sonos to fetch it from `http://<mac-lan-ip>:1969/<id>.wav`. The voice is Yoda. There was a discussion. Yoda won.
 
 ### Bridge Management
 

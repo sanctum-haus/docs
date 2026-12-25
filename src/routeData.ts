@@ -4,22 +4,31 @@ import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 // architecture/ or operations/ describes the haus, so it says so in 1 quiet line at the top.
 // Without the line, a reader with a new Mac tries commands that only work in our haus.
 
-// These pages below architecture/ and operations/ are about the download or the project.
+// These pages below architecture/ and operations/ are about the download or the project, or the page
+// says itself which part is in the download.
 const ABOUT_THE_DOWNLOAD = [
 	'architecture/overview',
+	'architecture/sanctum-cli',
+	'architecture/wintermute-switchboard',
 	'operations/backup-restore',
 	'operations/beta-readiness',
-	'operations/feature-status-matrix',
 	'operations/naming',
 	'operations/privacy',
 	'operations/roadmap',
 	'operations/stability-window',
 	'operations/the-arcs',
+	'operations/troubleshooting',
 	'operations/upgrade-path',
 ];
 
-// These pages of the reference are about the haus.
+// These pages outside architecture/ and operations/ are about the haus.
 const ABOUT_THE_HAUS = [
+	'guides/autoresearch',
+	'guides/home-assistant',
+	'guides/memory-vault',
+	'guides/parent-unlock',
+	'guides/service-graph',
+	'guides/skills',
 	'reference/cli',
 	'reference/launchagents',
 	'reference/launchagents-audit',

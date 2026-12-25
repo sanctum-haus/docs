@@ -3,6 +3,8 @@ title: The Castellan
 description: A Rust LaunchDaemon that programs macOS's own memory arbiter — jetsam priority bands plus wired pins — so the kernel itself protects the Temple's kyber when the haus gets crowded. Codename Gollum.
 ---
 
+import Fact from '../../../components/Fact.astro';
+
 ![A pencil-sketch dark-slate composition. In the foreground a hooded keeper — the Castellan — holds a ring of iron keys and a marked ledger before an iron-bound oak strongroom whose lock glows teal. Off to one side, crouched on a parapet in deep shadow, a small Gollum-silhouette watches the strongroom with a single amber halo around its head.](./images/the-castellan.png)
 
 The Temple holds the kyber. The Council reaches for it through seven Jedi. But somebody has to keep the building — open its doors, ring its bell, and decide who eats first when the larder runs low. That officer is the **Castellan**.
@@ -11,7 +13,7 @@ His launchd label is `haus.sanctum.castellan`. His codename — used in the spec
 
 ## Why the haus hired him
 
-A 64 GB Mac Mini hosts the Temple's kyber — the `Qwen3.8-27B-4bit` council brain on `:1337`, ~21 GB resident in typical service. It also hosts the dedicated code seat — `Ornith-1.5-9B-MLX-4bit` on `:3301` (`haus.sanctum.mlx-coder`), capped at 12 GB Metal memory with 2 GB wired. Plus a Lima VM and the apps the operator actually uses. The arithmetic doesn't work unless somebody keeps watch.
+A 64 GB Mac Mini hosts the Temple's kyber — the council brain on `:1337` (<Fact name="haus.brain" />), about 20 GB resident in typical service. It also hosts the dedicated code seat, <Fact name="haus.code_seat" /> on `:3301` (`haus.sanctum.quigon-seat`), which holds about 18 GB while it works and gives it back after 90 quiet seconds. Plus a Lima VM and the apps the operator actually uses. The arithmetic doesn't work unless somebody keeps watch.
 
 For four months that watch was a trio — `sanctum-admit`, `sanctum-pressure-valve`, and `ram-sentinel`. They all measured the wrong metric. RSS reported Cilghal as 45 megabytes. They argued with each other. The pressure-valve shed; the admit-controller admitted; the sentinel restarted a desktop app because it had the highest RSS in the table. None of them could see what was actually using the box.
 
@@ -21,10 +23,12 @@ The Castellan was hired to replace all three with one keeper who measures the re
 
 macOS exposes the truth through `libproc.proc_pid_rusage(RUSAGE_INFO_V6).ri_phys_footprint` — the same number jetsam itself consults when it decides what to terminate. RSS is a lie for any process whose memory lives in GPU or wired pages, which is to say every MLX process. The Castellan reads `phys_footprint` once every two seconds and on every memory-pressure event the kernel signals through libdispatch.
 
+These are the numbers of November 2026, with the models of that month:
+
 | Process | RSS | `phys_footprint` |
 |---|---|---|
-| Council brain (`haus.sanctum.mlx`, Qwen3.8-27B-4bit) | 45 MB | ~21 GB typical |
-| Coder seat (`haus.sanctum.mlx-coder`, Ornith-1.5-9B-MLX-4bit) | 17 MB | ~7–12 GB active |
+| Council brain (then Qwen3.8-27B-4bit) | 45 MB | ~21 GB typical |
+| Code seat (then Ornith-1.5-9B-MLX-4bit) | 17 MB | ~7–12 GB active |
 | Lima VM (`sanctum-vm`) | 2.4 GB | 2.4 GB |
 
 ## What he does — and what he does not
@@ -33,10 +37,10 @@ He does NOT arbitrate memory. The kernel already has an arbiter — compression 
 
 He runs as a root LaunchDaemon — `/Library/LaunchDaemons/haus.sanctum.castellan.plist`, executing a root-owned copy at `/usr/local/libexec/sanctum/castellan` — because programmatic cross-process jetsam adjustment is a privileged operation on macOS. From that vantage he uses two kernel-mediated levers:
 
-- **`memorystatus_control`** sets per-PID jetsam priority bands. The council brain goes to `CRITICAL` (190); the coder seat to `IDLE` (band 0, first to die); the Lima VM to `HOME`; the Castellan himself to `CRITICAL` so the keeper of the Temple cannot be the first thing the kernel kills.
-- **`metal-wired-limit-mb`** at each seat's launch — the council brain's 18 GB of weights are wired and unswappable; the coder seat's 2 GB are wired with the rest pageable, so its pages yield first under pressure.
+- **`memorystatus_control`** sets per-PID jetsam priority bands. Each service gets the band that its entry in `capacity.yaml` names, and the middle one when it names none. The Castellan himself goes to `CRITICAL` (190), so the keeper of the Temple cannot be the first thing the kernel kills.
+- **`metal-wired-limit-mb`** at each seat's launch keeps the weights of a working seat wired, so they cannot be swapped. The council brain stays resident. The code seat lets go of its weights when it falls asleep, so it yields long before there is pressure.
 
-Each seat's plist also carries a `JetsamPriority` integer — council brain `190`, coder seat `0` — so the band is correct from the moment `launchd` spawns the process, before the Castellan's first loop tick. The active loop re-asserts it every two seconds; the plist value is the birth floor.
+The council brain's plist also carries a `JetsamPriority` integer, `190`, so the brain is sheltered from the moment `launchd` spawns it, before the Castellan's first loop tick. The plist value is the birth floor.
 
 He then runs a quiet two-second loop: re-measure, consider idle-bootouts of the on-call seat, write a heartbeat that another small process will read in a moment.
 
@@ -48,7 +52,7 @@ He then runs a quiet two-second loop: re-measure, consider idle-bootouts of the 
 
 ## When the Castellan dies
 
-The protection lives in *kernel state*, not in his RAM. Jetsam bands set by `memorystatus_control` persist until reboot or explicit change. Wired Metal limits persist until the seat process exits. If the Castellan crashes, gets killed, or wedges, the bands hold, the wired pages hold, and jetsam continues to shelter the council brain and shed the coder seat correctly without him. `launchd` restarts him on `KeepAlive` and he rebuilds his view from `phys_footprint` on boot. He carries no state worth saving.
+The protection lives in *kernel state*, not in his RAM. Jetsam bands set by `memorystatus_control` persist until reboot or explicit change. Wired Metal limits persist until the seat process exits. If the Castellan crashes, gets killed, or wedges, the bands hold, the wired pages hold, and jetsam keeps the same priorities without him. `launchd` restarts him on `KeepAlive` and he rebuilds his view from `phys_footprint` on boot. He carries no state worth saving.
 
 Two hard rules make this real. First, the Cathedral's critical path never goes through him — Cilghal does not call him, proxyd's council-mlx route does not call him, and only the optional `council-code` ensure-loaded hook does, and on a non-200 it falls through to the next upstream rather than wedging the request. Second, every SIGSTOP is deadman-timed: a stopped process the Castellan never SIGCONTs is undone within ninety seconds — by the companion — without him.
 

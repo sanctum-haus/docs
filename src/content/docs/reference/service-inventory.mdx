@@ -1,6 +1,6 @@
 ---
-title: "Service inventory — every daemon and listening port"
-description: "The complete operational registry of Sanctum launchd jobs and listening TCP ports on manoir: what each one is, how often it runs, and who owns each port. Generated from running reality and reconciled against the docs-drift audit."
+title: "Service inventory: daemons and listening ports"
+description: "The registry of Sanctum's launchd jobs and listening TCP ports on our Mini: what each one is, how often it runs, and who owns each port. Checked against the running Mac, and counted by the weekly drift audit."
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -9,7 +9,9 @@ import { Aside } from '@astrojs/starlight/components';
 
 Every week the [drift audit](/operations/runtime-drift-audit/) walks the Mini, counts what is actually running, and holds it against what the docs claim. For months it kept surfacing the same quiet embarrassment: daemons alive and answering, ports open and listening, and not one line of documentation admitting they existed. A haus that watches everything, it turned out, could not account for itself.
 
-This page is the answer to that — the ground-truth registry of what runs on the Mini: every `haus.sanctum.*` launchd job and every listening TCP port, each with a one-line purpose. It is the canonical place a new daemon or port earns its row, and the audit now reads back from it. Nothing here runs anonymously anymore.
+This page is the answer to that: a registry of what runs on the Mini, 1 line for each job and 1 line for each port. It does not hold every job. Almost 300 jobs run on the Mini, 70 of them have a row here, and the audit counts the rest.
+
+It is the canonical place a new daemon or port earns its row, and the audit reads back from it.
 
 <Aside type="note">
 The audit reads this page every Sunday. It takes the ports from here and from [Port Summary](/architecture/port-summary/), and it leaves out the dynamic range (49152 and up), because those ports change at every start.
@@ -17,7 +19,7 @@ The audit reads this page every Sunday. It takes the ports from here and from [P
 
 ## Daemons (launchd jobs)
 
-We checked every row below against the Mini on December 25, 2026. Younger jobs may be missing here; the audit counts them. This is the fast index; the [LaunchAgent catalog](/reference/launchagents-catalog/) carries the per-job story and the incident that earned each one its keep. "Domain" is user-agent (`~/Library/LaunchAgents`) unless noted; "cadence" is how it is triggered — a long-running daemon, a fixed interval, a calendar schedule, or a one-shot at boot.
+We checked every row below against the Mini on December 25, 2026. This is the fast index; the [LaunchAgent catalog](/reference/launchagents-catalog/) carries the per-job story and the incident that earned each one its keep. "Domain" is user-agent (`~/Library/LaunchAgents`) or system-daemon (`/Library/LaunchDaemons`); "cadence" is how it is triggered — a long-running daemon, a fixed interval, a calendar schedule, or a one-shot at boot.
 
 | Label | Domain | Cadence | Purpose |
 |---|---|---|---|
@@ -29,35 +31,35 @@ We checked every row below against the Mini on December 25, 2026. Younger jobs m
 | `haus.sanctum.cathedral-restart-forensics` | user-agent | interval:60 | Every 60s compares the cathedral sanctum-mlx PID to last-known and, on a change, captures forensic context (etime, launchd events, SSH records, exit-handler timestamp) to JSONL. |
 | `haus.sanctum.cathedral-supervision-check` | user-agent | interval:60 | Every 60s alerts if the cathedral sanctum-mlx binary is unsupervised (orphaned/missing plist) or crash-looping. |
 | `haus.sanctum.cathedral-vision-canary` | user-agent | interval:60 | Every minute probes cathedral :1337 mTLS liveness plus a synthetic multimodal request, tracks memory/SLO, and flips vision_enabled=false on sustained breaches (fail-safe). |
-| `haus.sanctum.cathedral-weekly-restart` | user-agent | calendar:Sunday 04:00 | Sunday 04:00 perf-hygiene restart of sanctum-mlx to shed compile-cache/memory drift, validated with a 256-token probe. |
+| `haus.sanctum.cathedral-weekly-restart` | user-agent | calendar:Sunday 03:30 | Sunday 03:30 perf-hygiene restart of sanctum-mlx to shed compile-cache/memory drift, validated with a 256-token probe. |
 | `haus.sanctum.cert-expiry-sentinel` | user-agent | calendar:05:10 daily | Daily backstop that computes days-to-expiry for every Sanctum TLS cert and pages Force Flow (warn &lt;30d, red &lt;14d) without renewing. |
 | `haus.sanctum.chitti` | user-agent | daemon (KeepAlive/RunAtLoad) | Long-running sanctum-rs Rust daemon (sanctum-chitti) that surfaces stuck/crash-looping launchd jobs as a health sentinel. |
 | `haus.sanctum.ci-watcher` | user-agent | interval:300 | Every 5 minutes polls recent GitHub Actions runs across Holocron-gated repos and fires a Force Flow alert on transitions into CI failure. |
 | `haus.sanctum.claude-max-auth-keepalive` | user-agent | interval:1800 | Runs claude-max-auth-keepalive.py to invoke `claude auth status` on a timer, keeping the Claude Max OAuth access token refreshed so the :3456 proxy/proxyd/council never go dark (log-only, no alerting). |
-| `haus.sanctum.claude-max-proxy-content-flatten` | user-agent | calendar:daily 04:13 | Daily reapply of the flattenContent() patch to claude-max-api-proxy that fixes the `[object Object]` bug in OpenAI multimodal content arrays, so Yoda/council replies render as text not stringified objects. |
+| `haus.sanctum.claude-max-proxy-content-flatten` | user-agent | calendar:daily 03:50 | Daily reapply of the flattenContent() patch to claude-max-api-proxy that fixes the `[object Object]` bug in OpenAI multimodal content arrays, so Yoda/council replies render as text not stringified objects. |
 | `haus.sanctum.affinity-sync` | user-agent | calendar:daily 06:30 | Runs sanctum-crm intel/affinity-sync.py to sync the work CRM into the local database in one transaction. |
 | `haus.sanctum.crm-freshness` | user-agent | interval:3600 | Runs `sanctum-crm status --check` hourly to assert every ingest channel against its own freshness SLA, paging Force Flow once then daily per stale channel. The guard whose absence let email ingest sit dead for nine days. |
-| `haus.sanctum.crm.imessage-dump` | user-agent | interval:1800 | Runs the sanctum-messages-reader Swift binary to read recent iMessages for the CRM ingest pipeline. |
+| `haus.sanctum.crm.imessage-dump` | user-agent | interval:1800 | Runs sanctum-crm ingest/imessage-dump.py every 30 minutes to read recent iMessages through Sanctum Bridge, for the CRM. |
 | `haus.sanctum.crm.linkedin-sync` | user-agent | calendar:daily 08:40 | Runs linkedin-sync.sh for a daily light read-only LinkedIn DM pull imported into sanctum-crm. Alerts on session expiry rather than hammering. |
 | `haus.sanctum.jocasta-calendar-sync` | user-agent | interval:3600 | Runs sanctum-crm ingest/calendar-to-crm.py hourly to pull upcoming calendar events into the CRM timeline. Its freshness is checked on forward coverage, not recency — it holds future events, so its newest row is deliberately ahead of now. |
-| `haus.sanctum.jocasta-crm` | user-agent | keepalive | Serves the personal Jocasta Archives on `:3346` (loopback + tailnet) over the full workspace.duckdb, behind a token. |
-| `haus.sanctum.jocasta-crm-work` | user-agent | keepalive | Serves the partner-safe Archives on `:3347` with `CRM_SESSION=work`, reading the work graph only. Its own 0600 token, not interchangeable with `:3346`. Started for the first time on 2026-08-11, after auth landed. |
+| `haus.sanctum.jocasta-crm` | user-agent | keepalive | Serves the personal Jocasta Archives on `:6666` (loopback + tailnet) over the full workspace.duckdb, behind a token. |
+| `haus.sanctum.jocasta-crm-work` | user-agent | keepalive | Serves the partner-safe Archives on `:6667` with `CRM_SESSION=work`, reading the work graph only. Its own 0600 token, not interchangeable with `:6666`. Started for the first time on 2026-08-11, after auth landed. |
 | `haus.sanctum.jocasta-mail-sync` | user-agent | interval:3600 | Runs sanctum-crm ingest/mail-to-duckdb.py hourly. Reads the Apple Mail Envelope Index when Full Disk Access allows, otherwise falls back to a bounded JXA read of Mail.app; a *refused* read now raises and pages instead of returning an empty list. |
 | `haus.sanctum.jocasta-meeting-prep` | user-agent | interval:900 | Runs sanctum-crm intel/meeting-prep-agent.py every 15 minutes to prepare briefs for imminent meetings from the unified timeline. |
 | `haus.sanctum.jocasta-message-sync` | user-agent | interval:3600 | Runs sanctum-crm ingest/message-to-duckdb.py hourly for iMessage, SMS, Signal and WhatsApp. One reader for four channels, which is why the freshness sentinel judges them as a group: if any is fresh the reader is alive. |
 | `haus.sanctum.jocasta-telegram-sync` | user-agent | interval:3600 | Runs sanctum-crm ingest/telegram-to-duckdb.py hourly to pull Telegram DMs into the CRM timeline. |
 | `haus.sanctum.mundi-briefing` | user-agent | interval:1800 | Runs sanctum-crm intel/mundi-watch.py every 30 minutes, event-driven, and pages a short brief through Force Flow. Despite the label it does not run mundi-briefing.py. |
-| `haus.sanctum.deadman` | user-agent | interval:21600 | Runs sanctum-deadman.py, the operator dead-man's-switch that checks Bert's liveness beat and climbs a notify-only escalation ladder (read-only audit log) if he goes silent. |
+| `haus.sanctum.deadman` | system-daemon | interval:21600 | Runs sanctum-deadman.py, the operator dead-man's-switch that checks the operator's sign-off and climbs a notify-only escalation ladder (read-only audit log) when the beat stops. |
 | `haus.sanctum.doctrine-watch` | user-agent | interval:3600 | Runs sanctum-doctrine-watch.sh hourly to execute the doctrine-audit binary and page Force Flow on any new or increased doctrine-compliance violations. |
 | `haus.sanctum.drill-watch` | user-agent | calendar:Sunday 09:00 | Runs sanctum-drill-watch.sh weekly to enforce the quarterly reboot-drill cadence, alerting Force Flow when the most recent drill record is over 90 days old. |
 | `haus.sanctum.endocrine-gland` | user-agent | interval:120 | Runs `sanctum endocrine tick` every 2 minutes to read signals, step the hormone regulator, and broadcast the endocrine/creative-mode hormone panel for the council. |
 | `haus.sanctum.endocrine-gland-sentinel` | user-agent | interval:300 | Runs endocrine-gland-sentinel.py, an observe-only watcher that pages Force Flow only on pathological endocrine-gland states (gland down/stale panel or out-of-range hormone level). |
 | `haus.sanctum.endpoints-refresh` | user-agent | interval:600 | Runs `sanctum-endpoints generate` to dynamically re-resolve Sanctum host/service endpoints to live IPs (writing endpoints.json/.env), on a timer and on network-config changes. |
 | `haus.sanctum.firewalla-confgen` | user-agent | interval:1200 | Runs firewalla-confgen-sentinel.py to detect and auto-recover a wedged Firewalla DNS-policy conf-generator via a synthetic canary-MAC create-then-check-policy.conf probe. |
-| `haus.sanctum.firewalla-ssh-keycheck` | user-agent | calendar:08:15 and 20:15 daily | Runs firewalla-ssh-keycheck.sh twice daily to verify durable key-based SSH to the Firewalla box, repairing it or alerting Bert via Force Flow if the key was evicted. |
-| `haus.sanctum.firewalla-watch` | user-agent | interval:300 | Runs sanctum-firewalla-watch.sh to classify Firewalla-bridge degradation states (network-flap/API-stuck/auth-expired) from the bridge log and auto-recover (kickstart) or alert as appropriate. |
+| `haus.sanctum.firewalla-ssh-keycheck` | user-agent | calendar:08:15 and 20:15 daily | Runs firewalla-ssh-keycheck.sh twice daily to verify durable key-based SSH to the Firewalla box, repairing it or alerting the operator through Force Flow if the key was evicted. |
+| `haus.sanctum.firewalla-watch` | user-agent | interval:60 | Runs sanctum-firewalla-watch.sh to classify Firewalla-bridge degradation states (network-flap/API-stuck/auth-expired) from the bridge log and auto-recover (kickstart) or alert as appropriate. |
 | `haus.sanctum.force-flow-bridge-sentinel` | user-agent | interval:300 | Runs force-flow-bridge-sentinel.py with an authenticated canary against the Firewalla bridge (loopback:1984) to detect/auto-recover a 401 auth-drift or a Lima VM port-shadow of the Mac bridge. |
-| `haus.sanctum.force-flow-failsafe` | user-agent | interval:60 | Independent watchdog that probes Force Flow's :4077/health every 60s and, after 5 consecutive failures, sends a P0 iMessage directly via osascript - bypassing the down notifier. |
+| `haus.sanctum.force-flow-failsafe` | system-daemon | interval:60 | Independent watchdog that probes Force Flow's :4077/health every 60s. After 5 consecutive failures it pages without Force Flow: a push through Home Assistant first, then Signal, Notification Center and iMessage. |
 | `haus.sanctum.git-hygiene` | user-agent | interval:300 | Sentinel auditing every Mac-side and airgapped-VM Sanctum repo for cleanliness, computing a 0-100 score/tier written to state for the Holocron UI. |
 | `haus.sanctum.haus-ops-mcp` | user-agent | daemon (KeepAlive SuccessfulExit:false + RunAtLoad) | FastMCP server (uv-run) exposing audited haus operations to remote Claude clients. |
 | `haus.sanctum.haus-bible-sync` | user-agent | calendar:Sunday 10:30 | Weekly Python tool that keeps HAUS-BIBLE.md (master Manoir infrastructure reference) from drifting out of date. |
@@ -68,29 +70,29 @@ We checked every row below against the Mini on December 25, 2026. Younger jobs m
 | `haus.sanctum.macmon-sampler` | user-agent | daemon (KeepAlive:true + RunAtLoad) | Long-running macmon pipe (one JSON sample every 2s) writing atomic system-metric samples for the navigator sidecar to serve. |
 | `haus.sanctum.meeting-briefs-server` | user-agent | daemon (KeepAlive:true + RunAtLoad) | Renders pre-meeting briefs (~/.openclaw/workspace/meeting-prep/*.md) as mobile-readable HTML on dual-stack loopback + tailnet :2600 and serves signed, expiring links so Signal links open on any device (`403` on `/` or unsigned forwarded paths). Read-only, path-traversal-safe. |
 | `haus.sanctum.mini-wifi-reattach` | user-agent | one-shot (RunAtLoad, no interval) | Boot-time self-healing WiFi reattach for the headless WiFi-only Mini, retrying to join the home Wi-Fi until it gets a Firewalla LAN lease. |
-| `haus.sanctum.monthly-drills` | user-agent | calendar:Sunday 02:00 (third-Sunday gated) | Runs every Sunday but gated to the third Sunday (day-of-month 15-21) to execute all 10 reliability drills sequentially and post a tally to Force Flow. |
-| `haus.sanctum.mtls-cert-renew` | user-agent | calendar:daily 04:50 | Daily renewer that re-mints sanctum-mlx mTLS server/client certs in place (reusing existing keys) when within the expiry window so they never silently expire and 503 council/Yoda hops. |
+| `haus.sanctum.monthly-drills` | user-agent | calendar:Sunday 02:00 (third-Sunday gated) | Runs every Sunday but gated to the third Sunday (day-of-month 15-21) to execute all 12 reliability drills sequentially and post a tally to Force Flow. |
+| `haus.sanctum.mtls-cert-renew` | user-agent | calendar:daily 05:20 | Daily renewer that re-mints sanctum-mlx mTLS server/client certs in place (reusing existing keys) when within the expiry window so they never silently expire and 503 council/Yoda hops. |
 | `haus.sanctum.navigator-sidecar` | user-agent | daemon (KeepAlive/RunAtLoad) | Runs navigator-sidecar.js (the Holocron Bridge) which collects and reports project stability/health to The Holocron UI. |
 | `haus.sanctum.network-control` | user-agent | daemon (KeepAlive/RunAtLoad) | Runs network-control.sh which launches the Mini-hosted Network Control API (port 4007) bridging Orbi admin and the Firewalla bridge (:1984). |
-| `haus.sanctum.openrouter-audit` | user-agent | calendar:weekly Monday 04:15 | Runs audit-models.sh, a weekly availability audit pinging each OpenRouter model proxyd routes through and reporting catalog drift to chitti/Force Flow. |
+| `haus.sanctum.openrouter-audit` | user-agent | calendar:weekly Monday 03:35 | Runs audit-models.sh, a weekly availability audit pinging each OpenRouter model proxyd routes through and reporting catalog drift to chitti/Force Flow. |
 | `haus.sanctum.openrouter-autoheal-checkin` | user-agent | calendar:May 15 09:00 (one-shot, flag-gated) | Runs openrouter-autoheal-checkin.sh, a one-shot 14-day post-hoc audit of the 2026-05-01 OpenRouter autoheal, self-gated by a flag file. |
 | `haus.sanctum.power` | user-agent | daemon (KeepAlive/RunAtLoad) | Runs sanctum-power.py, a daemon polling the EcoFlow Delta 3 battery SoC/AC-input to model grid-vs-battery power state and perform a bounded graceful shutdown before depletion. |
-| `haus.sanctum.pq-terminator.1111` | user-agent | daemon (KeepAlive/RunAtLoad) | Runs the sanctum-pq-terminator post-quantum TLS terminating proxy listening on 0.0.0.0:1111 and forwarding to local backend unix://~/.sanctum/run/command-center.sock (le-manoir cert). |
-| `haus.sanctum.pq-terminator.4078` | user-agent | one-shot (RunAtLoad, KeepAlive false) | Runs the sanctum-pq-terminator PQ-TLS proxy on tailnet:4078 forwarding to local backend loopback:4077 (term cert). |
+| `haus.sanctum.pq-terminator.1111` | user-agent | daemon (KeepAlive/RunAtLoad) | Runs the sanctum-pq-terminator post-quantum TLS terminating proxy listening on tailnet:1111 and forwarding to local backend unix://~/.sanctum/run/command-center.sock (le-manoir cert). |
+| `haus.sanctum.pq-terminator.4078` | user-agent | daemon (KeepAlive/RunAtLoad) | Runs the sanctum-pq-terminator, a post-quantum TLS door in front of Force Flow (loopback:4077). |
 | `haus.sanctum.presidio-anonymizer` | user-agent | daemon (KeepAlive/RunAtLoad) | Runs `sanctum-presidio`, 1 Rust program for both halves of the PII scrub: it finds names and numbers on loopback:5002 and blacks them out on loopback:5001, before a request leaves for a cloud seat. |
-| `haus.sanctum.r2-breakglass` | user-agent | calendar:daily 04:20 | Runs sanctum-r2-breakglass which restic-backs up the irreplaceable core, encrypted, as a geo-redundant cold seed. |
+| `haus.sanctum.r2-breakglass` | user-agent | calendar:daily 04:55 | Runs sanctum-r2-breakglass which restic-backs up the irreplaceable core, encrypted, as a geo-redundant cold seed. |
 | `haus.sanctum.runtime-snapshot` | user-agent | calendar:weekly Sunday 11:00 | Runs runtime-snapshot.sh which syncs ~/.sanctum/scripts and plists into the sanctum-runtime repo and pushes on change. |
-| `haus.sanctum.security-posture-sentinel` | user-agent | interval:900 | Observe-only attestation that manoir hardening is still enforcing (passkey :1111 gate returns 401, :1337/:3301 refuse plaintext, :3301 mTLS serves, :6669 heretic rejects unauth), paging Force Flow only on a twice-confirmed regression. |
+| `haus.sanctum.security-posture-sentinel` | user-agent | interval:900 | Observe-only attestation that manoir hardening is still enforcing (passkey :1111 gate returns 401, :1337 refuses plaintext, :3301 and :6669 stay on loopback), paging Force Flow only on a twice-confirmed regression. |
 | `haus.sanctum.sharepoint-bridge-sentinel` | user-agent | interval:600 | End-to-end authenticated watch of the document bridge of the work lane proving the full auth+data path that every work skill depends on is alive, not just that the daemon answers. |
-| `haus.sanctum.signal-link-sentinel` | user-agent | interval:300 | Readiness probe and Mac-side self-heal for the 6-hop Yoda-Signal link (phone to signal-cli to socat bridge to VM consumer to openclaw), fail-closed and honest, kicking the VM doctor over SSH when the fault is VM-side. |
+| `haus.sanctum.signal-link-sentinel` | user-agent | interval:60 | Readiness probe and Mac-side self-heal for the 6-hop Yoda-Signal link (phone to signal-cli to relay to VM consumer to openclaw), fail-closed and honest, kicking the VM doctor over SSH when the fault is VM-side. |
 | `haus.sanctum.tailscale-skew-canary` | user-agent | interval:600 | Observe-only canary that catches a recurrence of the 2026-06-12 Tailscale version-skew/MagicDNS outage by comparing tailscale vs tailscaled versions, MagicDNS resolution, and the /etc/resolver entry, paging Force Flow on regression. |
 | `haus.sanctum.wan-sentinel` | user-agent | interval:60 | Probes independent external anchors (Cloudflare/Google/Quad9 + DNS resolve) to detect WAN-down vs LAN-down, debounced and fail-safe, paging Force Flow and (when armed) flipping the council to offline-mode via sanctum-offline. |
 | `haus.sanctum.world-model` | user-agent | interval:900 | HA Green z-score predictor. Owns a rolling history store, refuses to guess on a stale feed, posts surprises to Thalamus (`source=world-model`), writes top-3 to Tommy preflight data. Predicts only — ha-self-healer stays the diagnostician. |
 | `haus.sanctum.yoda-agent-watchdog` | user-agent | interval:300 | Self-heal for the LiveKit voice agent: detects when haus.sanctum.yoda-agent has no ESTABLISHED LiveKit connection (a dead _connection_task that KeepAlive cannot see) and kickstarts it with miss-threshold, cooldown, and escalate-only-after-N. |
 | `haus.sanctum.yoda-canary-internal` | user-agent | calendar:hourly at minute 0 | Hourly internal canary running a LiveKit SIP loopback call to validate Yoda's audio in+out and TTS chain end-to-end. |
 | `haus.sanctum.yoda-canary-pstn` | user-agent | calendar:weekly Wed 10:00 | Weekly PSTN canary verifying Yoda phone-path readiness from real voip.ms data (YODA_DID still routes to a SIP endpoint, plus answered-inbound-call evidence over 14 days), since voip.ms offers no call-origination test. |
-| `haus.sanctum.yoda-cert-monitor` | user-agent | calendar:daily 09:00 | Daily monitor that parses the council mTLS client cert (~/.sanctum/certs/clients/yoda.crt) notAfter via openssl and fires an iMessage alert when fewer than 30 days remain, so it can be rotated before council hops 503. |
-| `haus.sanctum.yoda-honor-probe` | user-agent | interval:86400 | Daily synthetic end-to-end probe of the Yoda warmth chain that invokes dispatch_signal_reply on the VM over SSH and verifies an outbound Signal message is sent with non-NO_REPLY (warmth-substituted) text. |
+| `haus.sanctum.yoda-cert-monitor` | user-agent | calendar:daily 09:00 | Daily monitor that parses the council mTLS client cert (~/.sanctum/certs/clients/yoda.crt) notAfter via openssl and sends an alert through Force Flow when fewer than 30 days remain, so it can be rotated before council hops 503. |
+| `haus.sanctum.yoda-honor-probe` | user-agent | calendar:daily 09:45 | Daily probe of the Yoda warmth chain: it runs dispatch_signal_reply on the VM over SSH and checks the reply text. It sends no message. |
 
 ## Listening TCP ports
 
@@ -108,13 +110,13 @@ Stable listeners only. The dynamic range (49152 and up) is left out, because Lim
 | `4444` | sanctum-service | SanctumBridge.app | SanctumBridge.app bridge server (calendar/EventKit + Jocasta MCP bridge), localhost |
 | `5001` | sanctum-service | sanctum-presidio (haus.sanctum.presidio-anonymizer) | PII scrub, second half: blacks out the marked spans before cloud egress, localhost |
 | `5002` | sanctum-service | sanctum-presidio (haus.sanctum.presidio-anonymizer) | PII scrub, first half: finds names and numbers for the proxy, localhost |
-| `5150` | third-party-service | limactl | Lima VM hostagent for the OpenClaw/Yoda sanctum-vm (Lima/vz), localhost |
+| `5150` | third-party-service | limactl | Lima VM port-forward of yoda-chat-proxy, the Signal address of the gateway in the VM, on loopback |
 | `6463` | third-party-service | Discord | Discord RPC/IPC local socket (standard Discord port 6463 for Rich Presence), localhost |
 | `6543` | sanctum-service | sanctum-agy-proxy (haus.sanctum.agy-proxy) | Local proxy for the Google coding agent, localhost |
-| `6669` | sanctum-service | sanctum-mlx (haus.sanctum.mlx) | The brain's second port, for ablation experiments, localhost + ::1 |
+| `6669` | sanctum-service | sanctum-mlx (haus.sanctum.mlx) | The brain's second port: the same model, ablated, for Cilghal's health questions. localhost + ::1 |
 | `7000` | third-party-service | AirPlay Receiver | macOS AirPlay Receiver (Control Center owns :7000 on modern macOS), all interfaces |
 | `7265` | third-party-service | Raycast | Raycast launcher app local control/extension port on loopback |
-| `7337` | sanctum-service | Python (haus.sanctum.yoda-token-minter) | Sanctum LiveKit token minter service (bound on Tailscale IP tailnet) |
+| `7337` | sanctum-service | Python (haus.sanctum.yoda-token-minter) | Sanctum LiveKit token minter service (bound on localhost and Tailscale tailnet) |
 | `7474` | third-party-service | limactl | Lima VM port-forward of Neo4j HTTP (7474 is the Neo4j default browser/HTTP port) on loopback |
 | `7583` | sanctum-service | signal-cli (haus.sanctum.signal-cli) and haus.sanctum.signal-tcp-bridge | signal-cli daemon, JSON-RPC over TCP on localhost, passed on to the VM by the bridge |
 | `7687` | third-party-service | limactl | Lima VM port-forward of Neo4j Bolt (7687 is the Neo4j default Bolt protocol port) on loopback |
@@ -125,8 +127,8 @@ Stable listeners only. The dynamic range (49152 and up) is left out, because Lim
 | `10101` | sanctum-service | ssh (haus.sanctum.health-tunnel) | SSH local-forward tunnel (sanctum-health-tunnel) for the health-ingester endpoint, bound on ::1 and loopback |
 | `18080` | sanctum-service | socat | Relay on the VM-bridge address |
 | `20241` | third-party-service | cloudflared (haus.sanctum.tunnel) | Cloudflare Tunnel daemon local metrics/management endpoint |
-| `1988` | sanctum-service | sanctum-thalamus (haus.sanctum.thalamus) | Sanctum Thalamus global-workspace arbiter (salience broadcast :1988 — Baars, *A Cognitive Theory of Consciousness*, 1988); bound loopback + VM-bridge IP vmnet-bridge, posture-aware via chitti :2188 |
-| `31416` | third-party-service | limactl | Lima VM (OpenClaw/Yoda) port-forward / control endpoint |
+| `1988` | sanctum-service | sanctum-thalamus (haus.sanctum.thalamus) | Sanctum Thalamus global-workspace arbiter (salience broadcast :1988 — Baars, *A Cognitive Theory of Consciousness*, 1988); bound on loopback only, posture-aware via chitti :2188 |
+| `31416` | third-party-service | limactl | Lima VM port-forward of Graphiti, the knowledge graph in the VM, on loopback |
 | `42069` | sanctum-service | sanctum-memory-vault | Sanctum Memory Vault service (cross-session coordination) |
 
 Two tables, one promise: a row here is true. The other direction is harder, because a haus grows faster than its papers. So the drift audit walks the machine every Sunday and counts what has no row yet. Fill the line before the audit does, and the haus keeps accounting for itself.

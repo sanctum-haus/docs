@@ -4,6 +4,7 @@ description: "Contact management, relationship intelligence, and the quiet art o
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![Jocasta in the archive — she already knows why you're here](./images/jocasta-archive-library.png)
 
@@ -13,7 +14,7 @@ Jocasta is Sanctum's answer to this. She manages contacts, tracks relationships,
 
 ## Role
 
-Jocasta is the CRM agent: contact management, relationship intelligence, and communication orchestration. She is the only agent running directly on the Mac host (via [Sanctum Bridge](/architecture/sanctum-bridge/) and [Sanctum CRM](/architecture/crm-architecture/)), physically separated from the five VM agents by a network boundary and a philosophical one. The VM agents reason about the world. Jocasta remembers who's in it.
+Jocasta is the CRM agent: contact management, relationship intelligence, and communication orchestration. She is the only agent running directly on the Mac host (via [Sanctum Bridge](/architecture/sanctum-bridge/) and [Sanctum CRM](/architecture/crm-architecture/)), physically separated from the six VM agents by a network boundary and a philosophical one. The VM agents reason about the world. Jocasta remembers who's in it.
 
 This separation is not architectural vanity. iMessage, Apple Contacts, Calendar, Signal's local database — these are Mac-native services that cannot be accessed from a Linux VM. Jocasta lives on the Mac because the relationships live on the Mac. She goes where the data is.
 
@@ -55,7 +56,7 @@ The Memory Vault and Council Bridge connect the two sides. Jocasta writes relati
 Jocasta (Mac · Sanctum Bridge :4444 / CRM :6666) <──SSH / Vault──> Yoda (VM :1977)
 ```
 
-She runs on the `council-crm` tier — the seat of the local 35B MoE (`council-mlx` on `:1337`), with the 27B dense (`council-local-think`) as fallback. This is not thrift; it is privacy. Jocasta reads from Signal's decrypted database, WhatsApp's ChatStore, iMessage, and Apple Contacts — Mac-native sources that must never leave the box. A cloud-primary tier like `council-brain` is, for her, disqualified regardless of capability. When the dense-27B champion campaign crowns, that adapter becomes her fallback and, if it proves the deeper thinker, her primary.
+She runs on the `council-crm` tier: <Fact name="haus.brain" />, the haus's own brain on `:1337`. Every fallback behind it is a model in the haus too. This is not thrift; it is privacy. Jocasta reads from Signal's decrypted database, WhatsApp's ChatStore, iMessage, and Apple Contacts — Mac-native sources that must never leave the haus. A cloud-primary tier like `council-brain` is, for her, disqualified regardless of capability.
 
 <Aside type="caution">
   Jocasta runs on the Mac because she must. Do not attempt to migrate her to the VM. iMessage does not run on Linux. Apple Contacts does not run on Linux. If you are the kind of person who thinks everything should run on Linux, Jocasta respects your conviction and invites you to send your iMessages via `curl`.
@@ -68,10 +69,10 @@ She runs on the `council-crm` tier — the seat of the local 35B MoE (`council-m
 | Agent type | `crm` |
 | Host | Mac (`Sanctum Bridge` `:4444` + `jocasta-crm` `:6666`) |
 | CRM UI port | 6666 (loopback + tailnet) |
-| Model tier | `council-crm` (`Qwen3.8-27B-4bit` local on `:1337` primary -> `Ornith-1.5-9B-MLX-4bit` on `:3301` fallback) |
+| Model tier | `council-crm` (the local brain on `:1337`; every fallback is local too) |
 | Storage | `~/.sanctum/crm/workspace.duckdb` + Memory Vault |
 | Skills | `apple-toolkit`, `sanctum-crm`, Affinity CRM, LinkedIn extension |
-| Plugins | sanctum-memory (local, :42069) + Jina Reranker |
+| Plugins | Memory vault (local, :42069) |
 | Bridge | Signed `Sanctum Bridge.app` (`haus.sanctum.bridge`, port `4444`) |
 | Sync cadence | Hourly 5-channel ingest + every 2 hours heartbeat |
 | Named after | Jocasta Nu, Chief Librarian of the Jedi Archives |
@@ -106,7 +107,7 @@ The CRM surface and TCC data door run as dedicated LaunchAgents on the Mac:
 ```
 
 <Aside type="note">
-  The gateway plist uses `/opt/homebrew/bin/node`, not a versioned Cellar path. This survived exactly one Homebrew upgrade before we learned this lesson. The scar tissue is load-bearing.
+  A plist here names `/opt/homebrew/bin/node`, never a versioned Cellar path. The Cellar path survived exactly one Homebrew upgrade before we learned this lesson. The scar tissue is load-bearing.
 </Aside>
 
 ## What She Does Not Do

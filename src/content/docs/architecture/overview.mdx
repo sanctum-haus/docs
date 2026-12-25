@@ -18,7 +18,7 @@ That is Sanctum working as intended. Thirty-eight services, two machines, one pr
 
 This page describes the haus where we build Sanctum. The download is a part of it, on 1 Mac, without the VM: [this table](/getting-started/what-is-sanctum/#what-you-get-today-and-what-we-run) says which part.
 
-Physically, our Sanctum is a Mac Mini M4 Pro and a Lima `vmType=vz` Ubuntu VM running on it, connected by a private `bridge100` interface on `10.10.10.0/24`. The Mac is where hardware lives: Apple Silicon inference, Sonos, Signal, HomeKit, anything that has to touch a USB port or a microphone. The VM is where the agent cluster lives: five specialized intelligences with no direct route to the internet, an air-gapped tenant with an indoor-plumbing privilege.
+Physically, our Sanctum is a Mac Mini M4 Pro and a Lima `vmType=vz` Ubuntu VM running on it, connected by a private `bridge100` interface on `10.10.10.0/24`. The Mac is where hardware lives: Apple Silicon inference, Sonos, Signal, HomeKit, anything that has to touch a USB port or a microphone. The VM is where the agent cluster lives: six specialized intelligences with no direct route to the internet, an air-gapped tenant with an indoor-plumbing privilege.
 
 <ZoomImage src={networkTopology.src} alt="Sanctum network topology: Mac Mini host and Ubuntu VM connected via bridge100, with Cloudflare Tunnel and Tailscale as the two external on-ramps" />
 
@@ -32,7 +32,7 @@ One more principle: **the Council is plural on purpose**. The current assignment
 
 The bones are written in Rust and live in the `sanctum-rs` workspace: the parts of the system that have stopped redesigning themselves. Once a service crosses into `sanctum-rs/services/` *and* is built and deployed as the running launchd unit, it becomes structural: a single deploy binary, compile-time guarantees on its interfaces, and a slot that either holds or doesn't.
 
-Three services meet that bar today:
+These three crossed first:
 
 | Bone | Port | What It Holds Up |
 |------|-----:|------------------|
@@ -50,15 +50,14 @@ Living Force is the doctrine; `sanctum-watchdog` is the vertebra. The system Lau
 
 ![The Flesh: a pencil-sketch anatomical plate of Sanctum's Python services drawn as musculature wrapped around the skeleton, a warm amber halo through the fibres showing active feature growth](./images/inline-sanctum-flesh.png)
 
-The flesh is Python: the messy evolutionary stage where we figure out what a service actually wants to be before pouring it into Rust concrete. Everything in `~/.sanctum/force-flow/` or the `sanctum-screen-time` repo lives here because its requirements refuse to hold still: new curfew loopholes, and a homework mode locked in a live arms race with every child who wants 5 more minutes.
+The flesh is Python: the messy evolutionary stage where we figure out what a service actually wants to be before pouring it into Rust concrete. Everything in the `sanctum-screen-time` repo lives here because its requirements refuse to hold still: new curfew loopholes, and a homework mode locked in a live arms race with every child who wants 5 more minutes.
 
 | Muscle | Port | What It's Still Figuring Out |
 |--------|-----:|------------------------------|
-| `force-flow` | 4077 | The unified notification hub. iPhone push, Sonos TTS, Signal via signal-cli daemon, dashboard banners, macOS Notification Center. The channel list keeps gaining members. |
 | `haus-control` | n/a | Curfew, wind-down, homework mode, credits, guests. Deployed alongside force-flow. The rules here change whenever somebody finds a loophole. |
-| `yoda-tts-worker` | 8011 | The Python voice backend (Chatterbox `cbx-yoda`) answering on `:8011` under the `haus.sanctum.yoda-tts-worker` unit, behind the live Rust `sanctum-tts` front door on `:8008`. |
+| `yoda-tts-worker` | 9632 | The Python voice backend (VoxCPM2) answering on loopback `:9632` under the `haus.sanctum.yoda-tts-worker` unit, behind the live Rust `sanctum-tts` front door on `:8008`. |
 
-Flesh hardens. The current `rust_readiness` readout puts `force-flow` alone in the `hardening` stage: feature velocity slowing, not zero. `haus-control` is still firmly `organic`, the busiest service on the chart with 42 commits in thirty days. It crosses when the guest-approval flow stabilises, and not a day before.
+Flesh hardens. `force-flow` was a muscle here once, and it is a Rust bone now. The `rust_readiness` registry has `screen-time` in the `hardening` stage: feature velocity slowing, not zero. It crosses when the guest-approval flow stabilises, and not a day before.
 
 ## The Nerves
 
@@ -70,12 +69,12 @@ Between bones and flesh runs a network of private pathways: `bridge100` on the M
  ├─ 1337   sanctum-mlx (mTLS)
  ├─ 1984   sanctum-firewalla (Rust + sidecar)
  ├─ 2187   sanctum-watchdog
- ├─ 3301   sanctum-mlx-coder (Ornith-1.5-9B)
+ ├─ 3301   the code seat (sanctum-mlx)
  ├─ 4040   proxyd
  ├─ 4077   force-flow
- ├─ 8008   sanctum-tts (→ cbx-yoda :8011)
+ ├─ 8008   sanctum-tts (→ yoda-tts-worker :9632)
  ├─ 8055   sanctum-server router (BOSS)
- └─ 42069  sanctum-memory
+ └─ 42069  memory-vault
          │
     bridge100  10.10.10.0/24
          │
@@ -126,7 +125,7 @@ One reading no organ owns is the energy itself: *is the haus's living energy bei
 
 What we have learned, building this: a living system cannot be rewritten all at once, nor frozen all at once. Rust is brittle if you reach for it too early; Python is expensive if you reach for it too late.
 
-The practical rule is this: **you cannot tell a service's maturity from its function, only from its velocity.** Force Flow is mission-critical and still Python because the channel list won't sit still; `memory-vault-mcp` is a medium-stakes archivist already one Rust binary because its six tools stopped arguing months ago. Where we're going, we don't need roads: we need launchd, age keys, and a watchdog that doesn't lie.
+The practical rule is this: **you cannot tell a service's maturity from its function, only from its velocity.** Force Flow is mission-critical, and it stayed Python until its channel list sat still; `memory-vault-mcp` is a medium-stakes archivist already one Rust binary because its six tools stopped arguing months ago. Where we're going, we don't need roads: we need launchd, age keys, and a watchdog that doesn't lie.
 
 ## Where To Go Next
 

@@ -44,7 +44,7 @@ lsof -nP -iTCP:1337 -sTCP:LISTEN
 
 More than 1 line is fine, because there is 1 line for each address. But every line must show the same PID.
 
-If there is a second PID, `launchctl list | grep <PID>` names its job. Stop the job with `launchctl bootout`, and not the program with `kill`: launchd starts a killed program again, faster than you can read this sentence.
+If there is a second PID, `launchctl list | grep <PID>` names its job, and `sudo launchctl list | grep <PID>` does it for a system job. Stop the job with `launchctl bootout`, and not the program with `kill`: launchd starts a killed program again, faster than you can read this sentence.
 
 <Aside type="caution">
   `launchctl disable` keeps a job off at the next start of the Mac. It does **not** stop the one that runs now. Use `bootout` first, then `disable`.
@@ -52,18 +52,20 @@ If there is a second PID, `launchctl list | grep <PID>` names its job. Stop the 
 
 ## The Proxy Runs Without Its Keys
 
-**Symptom:** The seats in the haus answer. Every seat in the cloud fails.
+**Symptom:** The seats in the haus answer. The seats that need a key, such as those over OpenRouter, fail.
 
 **Root cause:** Somebody started the program `proxyd` by hand. The keys are not in its settings, and not in its plist, because other programs can read both. In our haus a small launcher, `~/.sanctum/bin/proxyd-launch`, waits for the encrypted volume, reads the keys from there, and then starts the proxy. Without the launcher the proxy runs with no key at all.
 
-**Fix:** Always restart the job, never the program:
+**Fix:** Always restart the job, never the program. In our haus it is a LaunchDaemon, so that it runs before anybody logs in:
 
 ```bash
-# a new Mac: the job is a LaunchAgent
-launchctl kickstart -k gui/$(id -u)/haus.sanctum.proxyd
-
-# our haus: the job is a LaunchDaemon, so that it runs before anybody logs in
 sudo launchctl kickstart -k system/haus.sanctum.proxyd
+```
+
+A new Mac has no launcher, and its proxy holds no cloud key. `sanctum chat` takes your own key from the Keychain. There the job is a LaunchAgent:
+
+```bash
+launchctl kickstart -k gui/$(id -u)/haus.sanctum.proxyd
 ```
 
 ## Fallback Chain Dead End (council-heartbeat)

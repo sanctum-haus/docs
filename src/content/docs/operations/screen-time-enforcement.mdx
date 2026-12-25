@@ -152,7 +152,7 @@ Precedence is `study_mode > holiday > weekend > weekday` in
 `<= until`, the study curfew wins every other layer — weekday,
 weekend, and holiday alike. Set `enabled: false` (or delete the
 block) to revert; no daemon restart needed beyond the standard
-`launchctl kickstart -k gui/$UID/haus.sanctum.force-flow` after
+`sudo launchctl kickstart -k system/haus.sanctum.force-flow` after
 editing the yaml. Force Flow's `GET /screen/status` reports
 `schedule_type: study` while it's active so the Lovelace card and
 the morning briefing both surface the override.
@@ -263,9 +263,9 @@ Layer by layer. Each step is reversible in one command.
 
 ```bash
 # Revert the closed-loop code fix only (keep docs/tests)
-ssh neo@100.0.0.25 'cp /Users/neo/.sanctum/screen-time/screen_time.py.bak-20260418-152105 \
+ssh -t neo@100.0.0.25 'cp /Users/neo/.sanctum/screen-time/screen_time.py.bak-20260418-152105 \
                            /Users/neo/.sanctum/screen-time/screen_time.py && \
-                         launchctl kickstart -k gui/$(id -u)/haus.sanctum.force-flow'
+                         sudo launchctl kickstart -k system/haus.sanctum.force-flow'
 
 # Full restore from the weekly snapshot
 shasum -a 256 -c ~/Backups/sanctum-mini/sanctum-mini-20260418-*.tgz.sha256

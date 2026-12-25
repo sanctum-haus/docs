@@ -7,7 +7,11 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 
 ![A thumb pressing a small brass fingerprint reader on a door frame, its ring glowing amber, beside a tiny sand-timer running down in teal — and past them an inner door ajar with Tommy the Abyssinian watching from the warm light inside](./images/hero-parent-unlock.png)
 
-Parent unlock is the **second door** on haus controls. Passkey (or sitting at the Mini) gets you into Command Center; Touch ID or PIN opens writes for a short shared session.
+Parent unlock is the **second door** on haus controls. A passkey gets you into Command Center; Touch ID or PIN opens writes for a short shared session.
+
+<Aside type="note" title="Not in the download yet">
+This page describes the haus where we build Sanctum. A new install has no parent unlock.
+</Aside>
 
 | Surface | What is gated |
 |---------|----------------|
@@ -70,8 +74,7 @@ Parent unlock is **not** a firewall. Kids on Tailscale are limited by ACL (`tag:
 
 | Port | Role |
 |------|------|
-| **1701** | Command Center backend (NCC-1701 — loopback) |
-| **1111** | PQ terminator → Command Center on the tailnet |
+| **1111** | PQ terminator → Command Center, on the tailnet and on the Mini itself |
 | **4077** | Force Flow / screen-time API |
 
 ## Verify

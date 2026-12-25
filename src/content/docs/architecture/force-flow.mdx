@@ -194,10 +194,10 @@ The chalet runs Force Flow as well: the hub's exact build, byte for byte, which 
 
 | Property | Value |
 |----------|-------|
-| Port | 4077, on loopback only |
+| Port | 4077. The program listens on loopback only |
 | Job | `haus.sanctum.force-flow` |
 | Program | `~/.sanctum/bin/sanctum-force-flow`, in Rust |
-| Log | `~/.sanctum/logs/force-flow.log` |
+| Log | `~/.sanctum/logs/force-flow.log` on a new Mac, `~sanctum/logs/force-flow.stderr.log` in our own haus |
 | Database | `~/.sanctum/force-flow/notifications.db` |
 | After a crash | launchd starts it again |
 

@@ -24,7 +24,7 @@ Port 8080 does **not** serve REST endpoints. Hitting `/v1/about` or `/api/v1/acc
 
 ## signal-cli Native (Ports 8080 + 7583)
 
-The Homebrew-installed `signal-cli 0.14.4.1` binary running as a launchd daemon. This is OpenClaw's only Signal bridge — Yoda sends and receives through it.
+The Homebrew-installed `signal-cli` binary running as a launchd daemon. This is OpenClaw's only Signal bridge — Yoda sends and receives through it.
 
 **Process** (from the live cmdline):
 
@@ -35,7 +35,7 @@ signal-cli -a +15555550100 daemon \
   --no-receive-stdout
 ```
 
-Two listeners, one daemon: HTTP JSON-RPC on `8080` for local tooling, and raw-TCP JSON-RPC on `7583` for the VM. A `socat` bridge (`haus.sanctum.signal-tcp-bridge`) republishes `7583` on the Mac↔VM link (`10.10.10.1:7583`) so the VM's `yoda-chat-consumer` can read the same daemon without a second account. One identity, two transports, zero containers.
+Two listeners, one daemon: HTTP JSON-RPC on `8080` for local tooling, and raw-TCP JSON-RPC on `7583` for the VM. A small relay (`haus.sanctum.signal-tcp-bridge`) passes `7583` on to the Mac↔VM link (`10.10.10.1:7583`), so the VM's `yoda-chat-proxy` can speak to the same daemon without a second account. One identity, two transports, zero containers.
 
 ### HTTP Endpoints (Port 8080)
 
@@ -61,7 +61,7 @@ curl -s -X POST -H "Content-Type: application/json" \
 curl -s -X POST -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"version","id":2}' \
   http://127.0.0.1:8080/api/v1/rpc
-# Returns: {"jsonrpc":"2.0","result":{"version":"0.14.4.1"},"id":2}
+# Returns: {"jsonrpc":"2.0","result":{"version":"..."},"id":2}
 ```
 
 **List groups:**
@@ -86,32 +86,29 @@ Full method list: [signal-cli-jsonrpc(5) man page](https://github.com/AsamK/sign
 
 ## OpenClaw Integration
 
-OpenClaw reaches signal-cli over **HTTP JSON-RPC on port 8080** — not via the CLI binary, not via a socket the binary opens for it. The relevant config in `openclaw.json`:
+OpenClaw speaks **HTTP JSON-RPC** to Signal, not the CLI binary. The gateway lives in the VM, so it asks `yoda-chat-proxy` there, on port `5150`, and the proxy carries each call to `7583` on the Mac. The relevant config in `openclaw.json`, in short:
 
 ```json
 {
   "channels": {
     "signal": {
-      "accounts": {
-        "yoda": {
-          "name": "Yoda Signal",
-          "enabled": true,
-          "account": "+15555550100",
-          "httpUrl": "http://127.0.0.1:8080"
-        }
-      },
-      "enabled": true
+      "account": "+15555550100",
+      "enabled": true,
+      "transport": {
+        "kind": "external-native",
+        "url": "http://127.0.0.1:5150"
+      }
     }
   }
 }
 ```
 
-The `httpUrl` is load-bearing: if the daemon on `8080` is down, OpenClaw messaging is down. That is the trade for having exactly one transport instead of three — when the bridge breaks, you know precisely which one. The native daemon's `--http` HTTP server *is* the message flow, so health monitoring leans on it hard.
+That address is load-bearing: if the proxy, the relay or the daemon is down, OpenClaw messaging is down. That is the trade for having exactly one path instead of three: when it breaks, you know precisely which one. One daemon *is* the message flow, so health monitoring leans on it hard.
 
 ## Quick Diagnostic
 
 ```bash
-# Native JSON-RPC (should return version 0.14.4.1)
+# Native JSON-RPC (should return a version)
 curl -s -X POST -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","method":"version","id":1}' \
   http://127.0.0.1:8080/api/v1/rpc
@@ -152,14 +149,14 @@ The `signal-health.sh` script monitors the daemon and its consumer pipeline, wit
 
 Six checks, run in order — the port check first, because the rest depend on it. No Docker references anywhere; the containers are gone and the script knows it.
 
-| Check | What it verifies | Auto-Fix Action |
+| Check | What it verifies | What `--fix` does |
 |-------|------------------|-----------------|
-| `signal_port` | JSON-RPC `version` on `:8080` responds | `launchctl kickstart -k` the daemon, else direct relaunch |
-| `single_daemon` | Exactly one `signal-cli` Java process, and nothing squatting dead port `18081` | Kill the dead-port squatter; kill all + restart on duplicates |
-| `gateway_plugin` | force-flow `:4077` up AND a consumer holds an ESTABLISHED conn to `:8080` | Kickstart `haus.sanctum.force-flow` |
-| `forceflow_port` | `force_flow.py` still points at `:8080` (config-drift detector) | `sed`-patch the port and restart force-flow |
-| `websocket_health` | No Signal WebSocket connection-storm in the last 15 min | Report only |
-| `outbound_send` | A real outbound send succeeded recently | Report only |
+| `signal_port` | JSON-RPC `version` on `:8080` responds, and nothing squats dead port `18081` | `launchctl kickstart -k` the daemon, else direct relaunch; stop the squatter |
+| `single_daemon` | Exactly one `signal-cli` daemon of the haus | Keep the one that owns `:8080`, stop the others |
+| `gateway_plugin` | Force Flow is up on `:4077`, or another consumer holds a connection to `:8080` | Restart the system job `haus.sanctum.force-flow`, when both are missing |
+| `forceflow_port` | `force_flow.py` still points at `:8080` (config-drift detector) | `sed`-patch the port and restart the system job `haus.sanctum.force-flow` |
+| `websocket_health` | No connection storm, and no other client that takes the connection away | Quit Signal Desktop when it is the one that took it |
+| `outbound_send` | The JSON-RPC send path answers (it asks for the contact list, and sends no message) | Report only |
 
 <Aside type="caution" title="Port 18081 is a tripwire, not an endpoint">
 `18081` was the old `signal-cli-rest-api` Docker port. The health script treats it as a **dead port**: if anything is listening there, it kills the process and fires a Force Flow warning. So if you find yourself wanting to "bring 18081 back," the monitoring will fight you. That's the design.

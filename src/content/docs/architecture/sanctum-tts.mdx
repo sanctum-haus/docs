@@ -15,14 +15,14 @@ Every TTS engine brings its own Python environment, model format, and cloning qu
 
 `sanctum-tts` is the Rust dispatcher on `:8008`. Callers ask for a voice by name; the daemon hands the request to whichever adapter the registry declares. Python never enters the dispatcher's process — adapters are thin HTTP proxies, kept in their own venvs the way you'd keep two cats in separate rooms.
 
-<Aside type="note" title="Status: live on :8008 (post-quantum front door)">
-The dispatcher is deployed and listening on `:8008` (launchd `haus.sanctum.tts`), with post-quantum TLS in the crypto provider — hybrid X25519MLKEM768 key exchange, ML-DSA-aware, TLS1.3. It proxies via `QwenAdapter` to the Python voice engine on `:8011` (`haus.sanctum.yoda-tts-worker`, now the Chatterbox `cbx-yoda` MLX model, not Qwen3). It serves both `/speak` and an OpenAI-compatible `/v1/audio/speech` shim, so existing callers were not broken at the cutover.
+<Aside type="note" title="Status: live on :8008">
+The dispatcher is deployed and listening on loopback `:8008` (launchd `haus.sanctum.tts`), and it asks each caller for a token. The program can also speak post-quantum TLS 1.3, with a hybrid X25519MLKEM768 key exchange. Its `voxcpm2` adapter proxies to the Python voice engine on loopback `:9632` (`haus.sanctum.yoda-tts-worker`, the VoxCPM2 model, 48 kHz). It serves both `/speak` and an OpenAI-compatible `/v1/audio/speech` shim, so existing callers were not broken at the cutover.
 </Aside>
 
 ```
            ┌──────────────┐       ┌──────────────┐
-clients ──▶│ sanctum-tts  │──────▶│ cbx-yoda     │
- (mTLS)    │   :8008      │       │   :8011 (py) │
+clients ──▶│ sanctum-tts  │──────▶│ VoxCPM2      │
+ (loopback)│   :8008      │       │   :9632 (py) │
  Bearer ──▶│  dispatches  │──────▶│ openvoice    │
            │  by voice    │       │   :8009 (py) │ (planned)
            │  signs WAV   │       └──────────────┘
@@ -30,7 +30,7 @@ clients ──▶│ sanctum-tts  │──────▶│ cbx-yoda     │
            └──────────────┘
 ```
 
-The `:8009` slot is the *intended* home for the OpenVoice worker — but right now that port belongs to the speech-to-text server (`workers.stt_server`). Standing up OpenVoice means either evicting STT first or picking a free port; the adapter still answers `NotImplemented` either way, so nothing collides until the day we wire it.
+The `:8009` slot is the *intended* home for the OpenVoice worker. The speech-to-text server lived there once and moved out (it is on [`:3425`](/architecture/port-summary/) now), so the slot is free. The adapter still answers `NotImplemented`.
 
 ## The Five Layers
 
@@ -99,20 +99,20 @@ Add a voice with three YAML lines plus a pin:
 ```yaml
 voices:
   yoda:
-    adapter: qwen3
-    reference: yoda-do-or-do-not
+    adapter: voxcpm2
+    reference: yoda
     language: en
     reference_sha256: 8f2a...  # sanctum-tts-admin pin
 ```
 
-Adding Neo as a digital twin once OpenVoice v2 lands becomes two entries — `neo` (English) and `neo_fr` (Quebec French) — pointing at the same 2-3 min reference recording. The recipe is already written down; the only missing input is Neo standing still long enough to record it.
+Neo's digital twin is exactly that: entries for English, for Quebec French, and for the mix of the two that people in Montreal really speak. Each one has its own pinned reference, and all of them share Yoda's engine.
 
 ## What Shipped 2026-04-24
 
 - `sanctum-xtts` renamed → `sanctum-tts` (Coqui worker retired).
 - `TtsAdapter` trait + typed `TtsError`.
 - Dispatcher with `POST /speak`, `GET /voices`, `GET /voices/{id}`, `GET /health`.
-- `QwenAdapter` proxies to the Chatterbox `cbx-yoda` voice engine on `:8011` (the mlx-audio OpenAI-compatible server; replaced Qwen3-TTS).
+- `QwenAdapter`, the first adapter, for Qwen3-TTS. The haus speaks through the `voxcpm2` adapter today.
 - `OpenVoiceAdapter` stub + 5-step wiring checklist in README.
 - All five defense layers, toggle-by-toggle.
 - `sanctum-tts-admin` + `sanctum-tts-verify` CLIs.
@@ -120,14 +120,11 @@ Adding Neo as a digital twin once OpenVoice v2 lands becomes two entries — `ne
 
 ## Next
 
-- Record Neo's reference.
-- Stand up the OpenVoice worker — but find it a port first, since `:8009` is currently the STT server.
-- Flip `OpenVoiceAdapter` from `NotImplemented` to real proxy.
-- A/B blind-test Neo-English through Chatterbox vs OpenVoice.
-- Neo-in-French becomes a YAML line.
+- Stand up the OpenVoice worker on `:8009`, and flip `OpenVoiceAdapter` from `NotImplemented` to real proxy.
+- A/B blind-test Neo-English through VoxCPM2 vs OpenVoice.
 - Later: perceptual watermarking layer for re-encode robustness.
 
-Until the reference exists, the door holds one voice, signs every clip it speaks, and can prove it. A phone line to the outside world is a strange place to put someone you love — so we built the layer that makes sure that whoever answers, sanctum can prove it was really us.
+The door holds Yoda and Neo, signs every clip it speaks, and can prove it. A phone line to the outside world is a strange place to put someone you love — so we built the layer that makes sure that whoever answers, sanctum can prove it was really us.
 
 ## Related
 

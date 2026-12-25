@@ -37,7 +37,7 @@ HISTORY = {
     "architecture/port-summary.mdx": {"lmstudio-bridge"},
     "architecture/sanctum-mlx.mdx": {"coder-plain-bridge", "lmstudio-bridge", "mlx", "mlx-coder", "server-mlx"},
     "architecture/satellite-runtime.mdx": {"bootstrap", "heartbeat", "skills-sync", "upgrade-sentinel"},
-    "architecture/services.mdx": {"dench", "dench-proxy", "ha-tunnel", "lmstudio-bridge", "mlx-coder"},
+    "architecture/services.mdx": {"dench", "dench-proxy", "mlx-coder"},
     "guides/home-assistant.mdx": {"openclaw.docker-startup", "orbstack-engine-autostart"},
     "operations/naming.mdx": {"screenCalendarHours"},
     "reference/launchagents-catalog.mdx": {

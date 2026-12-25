@@ -54,8 +54,8 @@ def _strip_code(raw: str) -> str:
     no_fences = re.sub(r"```.*?```", "", raw, flags=re.DOTALL)
     no_inline = re.sub(r"`[^`\n]+`", "", no_fences)
     no_comments = re.sub(r"<!--.*?-->", "", no_inline, flags=re.DOTALL)
-    no_style = re.sub(r"<style\b[^>]*>.*?</style>", "", no_comments, flags=re.DOTALL | re.IGNORECASE)
-    no_script = re.sub(r"<script\b[^>]*>.*?</script>", "", no_style, flags=re.DOTALL | re.IGNORECASE)
+    no_style = re.sub(r"<style\b[^>]*>.*?</style\b[^>]*>", "", no_comments, flags=re.DOTALL | re.IGNORECASE)
+    no_script = re.sub(r"<script\b[^>]*>.*?</script\b[^>]*>", "", no_style, flags=re.DOTALL | re.IGNORECASE)
     lines = [
         ln
         for ln in no_script.splitlines()

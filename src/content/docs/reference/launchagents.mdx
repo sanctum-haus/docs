@@ -7,12 +7,12 @@ import { Aside } from '@astrojs/starlight/components';
 
 ![The template forge — where XML plists are stamped into existence with the precision of a bureaucracy that runs on cron](./images/launchagents-assembly.png)
 
-Sanctum manages a set of macOS LaunchAgents (user-level) and LaunchDaemons (root-level) that form the boot chain for the haus intelligence platform. On a new Mac, `sanctum haus install` writes the plists. In our own haus each plist is a file in git, and `~/Library/LaunchAgents/` holds a link to it.
+Sanctum manages a set of macOS LaunchAgents (user-level) and LaunchDaemons (root-level) that form the boot chain for the haus intelligence platform. On a new Mac, `sanctum haus install` writes the plists. In our own haus the plist of each LaunchAgent is a file in git, and `~/Library/LaunchAgents/` holds a link to it. The plist of a system daemon is a copy in `/Library/LaunchDaemons/` that belongs to root.
 
 You might wonder why these aren't written in a friendlier format. The answer is that Apple chose XML for process management configuration in 2005 and has been politely pretending that was fine ever since. The installer exists so you never have to touch raw plist XML. You're welcome.
 
 <Aside type="tip">
-Services with `KeepAlive: true` are automatically restarted by launchd if they exit. Services without KeepAlive run once at load and are not restarted. KeepAlive is the difference between "runs at boot" and "runs forever, whether it likes it or not."
+Services with `KeepAlive: true` are automatically restarted by launchd if they exit. Services without KeepAlive run once at load, or on a schedule, and are not restarted. KeepAlive is the difference between "runs at boot" and "runs forever, whether it likes it or not."
 </Aside>
 
 ## Boot Chain Overview
@@ -27,19 +27,21 @@ Every Sanctum-managed user-level agent worth knowing has its own
 paragraph in the [LaunchAgent Catalog](/reference/launchagents-catalog/)
 — grouped by role (Core Infrastructure, AI & Voice, Network & Tunnels,
 System & Maintenance), each with port, KeepAlive setting, purpose, and
-the specific 3 AM incident that earned the paragraph. Twenty-three
+the specific 3 AM incident that earned the paragraph. More than 20
 entries is a lot to scroll past on the way to a config tweak, so the
 catalog gets its own room.
 
-The catalogued labels all live in `~/Library/LaunchAgents/`, all
-follow the `haus.sanctum.*` namespace, and all load at user-session
-start via `launchctl bootstrap gui/$(id -u)`. The convention is the
+Most catalogued labels live in `~/Library/LaunchAgents/` and load at
+user-session start via `launchctl bootstrap gui/$(id -u)`. In our haus
+3 of them are system daemons: `firewalla-bridge-watchdog`,
+`memory-vault` and `watchdog`. All follow the `haus.sanctum.*`
+namespace. The convention is the
 only thing standing between the haus and a screenful of little XML
 islands all doing roughly the same thing slightly differently.
 
 ## LaunchDaemons
 
-Everything above runs as your user. Everything below runs in the `system/` domain. Sanctum runs a strict set of root/service-user daemons (`proxyd`, `force-flow`, `firewalla`, `castellan`, `watchdog-rust`, `vmnet`, `pfctl`, `bootstrap`), each documented on its own architecture page. The former plain-HTTP `:80` root reverse proxy was permanently retired on `2026-12-11` when every human-facing surface moved behind post-quantum TLS 1.3 (`X25519MLKEM768`), leaving zero listeners on port `80`.
+Everything above runs as your user. Everything below runs in the `system/` domain. Our haus runs a strict set of root/service-user daemons, among them `proxyd`, `force-flow`, `firewalla`, `castellan`, `memory-vault`, `watchdog`, `vmnet`, `pfctl` and `bootstrap`. The big ones have their own architecture page. The former plain-HTTP `:80` root reverse proxy was permanently retired on `2026-12-11` when every human-facing surface moved behind post-quantum TLS 1.3 (`X25519MLKEM768`), leaving zero listeners on port `80`.
 
 ---
 
@@ -48,7 +50,7 @@ Everything above runs as your user. Everything below runs in the `system/` domai
 | | Who writes it | Where the original is |
 |---|---|---|
 | **A new Mac** | `sanctum haus install`, for the services of the download | The installer |
-| **Our own haus** | A person, 1 file for each job, more than 250 of them | `~/.sanctum/launchagents/live/`, in git |
+| **Our own haus** | A person, 1 file for each LaunchAgent, more than 250 of them | `~/.sanctum/launchagents/live/`, in git |
 
 Until August 2026 a generator rendered these files from templates. It is retired: [Config System](/architecture/config-system/#the-generator-we-retired) says why.
 
@@ -62,13 +64,13 @@ Load or unload agents using `launchctl`:
 
 ```bash
 # Load an agent
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/haus.sanctum.memory-vault.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/haus.sanctum.mlx.plist
 
 # Unload an agent
-launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/haus.sanctum.memory-vault.plist
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/haus.sanctum.mlx.plist
 
 # Check if an agent is running
-launchctl print gui/$(id -u)/haus.sanctum.memory-vault
+launchctl print gui/$(id -u)/haus.sanctum.mlx
 ```
 
 <Aside type="caution">

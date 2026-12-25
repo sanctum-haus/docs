@@ -16,17 +16,19 @@ The council is the brain behind every agent in the haus. When it hangs, Yoda goe
 
 ## Who watches today
 
-Five watchers, and no 2 of them look the same way. Each one is there because something once got past the others.
+Seven watchers, and no 2 of them look the same way. Each one is there because something once got past the others.
 
 | Watcher | When | What it asks | When the answer is bad |
 |---|---|---|---|
-| **Guardian** `council-guardian` | Every 60 seconds | Does the server answer? | After 3 misses it restarts the job, at most 3 times in 5 minutes |
-| **Canary** `council-canary` | Every 10 minutes | "What is 2+2?" | After 2 misses the phone rings. It never restarts anything |
+| **Guardian** `council-guardian` | Every 60 seconds | Does the server answer? | After 3 misses it restarts the job, so at most 1 time in 3 minutes |
+| **Integrity** `council-integrity` | Every 5 minutes | Would the next start succeed? | A message goes to the phone. It never touches the brain |
+| **Serving** `council-serving-sentinel` | Every 5 minutes | Are real, long questions refused? | A message goes to the phone. It never restarts anything |
+| **Canary** `council-canary` | Every 10 minutes | "What is 2+2?" | After 2 misses a message goes to the phone. It never restarts anything |
 | **Outside canary** `council-canary-offbox` | Every 10 minutes | The same 2+2, from the MacBook | After 2 misses the MacBook says so on its own screen |
-| **Drift** `council-drift` | Every hour | Are the installed files the files from git? | The phone rings |
-| **Parity** `council-parity-smoke` | 03:00 | 10 questions with known answers | More than 1 wrong answer, and the phone rings |
+| **Drift** `council-drift` | Every hour | Are the 5 files of the guard the same as in git, and are its 3 jobs loaded? | A message by day, the dashboard at night |
+| **Parity** `council-parity-smoke` | 03:00 | 10 questions with known answers | More than 1 wrong answer, and a message waits on the phone |
 
-All 5 job names start with `haus.sanctum.`.
+All 7 job names start with `haus.sanctum.`.
 
 The guardian may restart, but it cannot judge an answer. The canary judges, but it may not touch anything. That split is on purpose: a watcher that can do both will one day restart a healthy brain in the middle of your question.
 
@@ -36,9 +38,9 @@ The outside canary exists for 1 case. When the hub dies, its own watchers die wi
 
 In December the outside canary got an old copy of its own script. The copy did not know the address of the hub, and it had no certificate. So it could not ask anything, and it reported the only thing it knew how to say: "council down".
 
-It said so 2,109 times in a row, for 2 weeks. The council was fine the whole time.
+It said so 2,109 times in a row, for 2 weeks. The council had a few short interruptions in that time. The rest of the 2 weeks it answered well.
 
-Now it tells 4 things apart: the council is down, the hub is away, the MacBook is offline, or **the watcher itself cannot see**. Only the first 2 count against the council, and the last one goes to the phone.
+Now it tells 4 things apart: the council is down, the hub is away, the MacBook is offline, or **the watcher itself cannot see**. Only the first 2 count against the council. The last one goes to Force Flow 1 time a day: to the phone by day, to the dashboard at night.
 
 <Aside type="tip">
   Ask this of every alarm you own: what does it say when its own eyes are closed? If the answer is "nothing" or "fire", it is not finished.
@@ -72,21 +74,21 @@ The third one is the guardian in the table above. It still runs, every minute.
 
 ### The fallback to Python, and why it is gone
 
-A plain restart loop is a trap when the thing being restarted will never succeed. That was the shape of a late-night outage on 2026-04-18: after a rebuild of `sanctum-mlx` left `mlx.metallib` un-colocated with the binary, every cold start hit `MLX error: Failed to load the default metallib` and died before binding `:1337`. The guardian dutifully kickstart-ed it. Three times. Then the rate limiter said "enough." The alert fired. Nothing served inference. The guardian was obedient; the architecture was dumb.
+A plain restart loop is a trap when the thing being restarted will never succeed. That was the shape of a late-night outage on 2026-04-18: after a rebuild of `sanctum-mlx` left `mlx.metallib` un-colocated with the binary, every cold start hit `MLX error: Failed to load the default metallib` and died before binding `:1337`. The guardian dutifully kickstart-ed it. Three times. Then the rate limiter said "enough." Nothing served inference. The guardian was obedient; the architecture was dumb.
 
 The answer was a fallback that read the log. Before its rate limit, the guardian looked for signs that *this binary cannot serve, however often you start it*. When it found one, it stopped the Rust server, started the Python one in its place, and left a lockfile so that it never went back and forth.
 
 It worked, and we took it out on April 25, 2026. The Python server speaks only plain HTTP, and since the [mTLS migration](/operations/mtls-migration/) the council answers nobody without a client certificate. A second route belongs 1 floor higher, in the Smart Router of `sanctum-server`.
 
-The signs outlived the fallback. When the guardian has restarted 3 times and gives up, start here:
+The signs outlived the fallback. When the guardian restarts the council again and again and it does not come back, start here:
 
 | Pattern | Usual cause | Fix |
 |---|---|---|
-| `Failed to load the default metallib` | `mlx.metallib` not colocated with the binary after rebuild | `cp target/release/build/mlx-sys-*/out/build/lib/mlx.metallib target/release/mlx.metallib` |
-| `manifest verification failed` / `signature invalid` | Weights modified or manifest stale | Re-run `tools/sign-manifest.sh` or re-download weights |
-| `address already in use` | Previous `sanctum-mlx` process didn't release port 1337 | `lsof -iTCP:1337 -sTCP:LISTEN` + `kill -9` the squatter |
+| `Failed to load the default metallib` | `mlx.metallib` does not lie next to the program | `~/.sanctum/scripts/deploy-sanctum-mlx.sh` installs the two together |
+| `manifest verification failed` / `signature invalid` | Weights modified or manifest stale | Sign the manifest again, or download the weights again |
+| `address already in use` | Previous `sanctum-mlx` process didn't release port 1337 | `lsof -nP -iTCP:1337 -sTCP:LISTEN` names the program. Stop its job with `launchctl bootout`, and use `kill` only when no job owns it |
 | `Out of memory` | Another process ate VRAM/RAM while MLX was starting | Free memory, kickstart |
-| `Segmentation fault` | Usually MLX bug or corrupt weights | Rollback `cargo` build; investigate |
+| `Segmentation fault` | Usually MLX bug or corrupt weights | `deploy-sanctum-mlx.sh --rollback` puts a kept copy back; investigate |
 
 ## The thread through all of it
 

@@ -4,6 +4,7 @@ description: How we split the brain between macOS and a Linux VM — keeping the
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![Hybrid Sidecar — a Mac Mini and a virtual server rack connected by a glowing data umbilical cord.](./images/hero-hybrid-sidecar.png)
 
@@ -21,7 +22,7 @@ Two planes, a strict division of labor.
 
 **The Host Plane (macOS Native)** is the Hardware Abstraction Layer. It drives the Apple Neural Engine via MLX, owns the macOS networking stack (firewall, DNS), runs the user-facing interfaces, and hosts the [Sanctum Proxy](/architecture/proxy/). Everything that needs Metal or native macOS TTY registration lives here — including `signal-cli`, which containerization breaks outright.
 
-**The Container Plane (Lima VM)** is the Logic Execution Engine. The OpenClaw core runs inside a Lima VM (`sanctum-vm`, Apple `vz` hypervisor, aarch64, 4 CPU / 8 GiB), reached from the host on `127.0.0.1:1977`. Outline and Matrix run **inside that guest**; the host only forwards `:3100` and `:6167` via `haus.sanctum.fwd-outline` / `fwd-matrix` to `10.10.10.10`. Home Assistant is the dedicated HA Green box at `10.0.0.3`. OrbStack was uninstalled 2026-08-19 ([field note](/operations/2026-08-19-the-engine-that-wasnt-there/)); Colima died 2026-04-27 ([The Vajrayogini Cut](/operations/2026-04-27-the-vajrayogini-cut/)). The VM is a sidecar: it doesn't replace the host, it augments it.
+**The Container Plane (Lima VM)** is the Logic Execution Engine. The OpenClaw core runs inside a Lima VM (`sanctum-vm`, Apple `vz` hypervisor, aarch64, 4 CPUs, 4 GiB of memory), reached from the host on `127.0.0.1:1977`. Outline and Matrix run **inside that guest**; the host only forwards `:3100` and `:6167` via `haus.sanctum.fwd-outline` / `fwd-matrix` to `10.10.10.10`. Home Assistant is the dedicated HA Green box at `10.0.0.3`. OrbStack was uninstalled 2026-08-19 ([field note](/operations/2026-08-19-the-engine-that-wasnt-there/)); Colima died 2026-04-27 ([The Vajrayogini Cut](/operations/2026-04-27-the-vajrayogini-cut/)). The VM is a sidecar: it doesn't replace the host, it augments it.
 
 The two planes talk over loopback TCP: `limactl hostagent` forwards the guest's `:1977` to the host's `127.0.0.1:1977` over the `bridge100` vmnet interface. The guest never touches a physical interface or hardware accelerator directly — it asks politely, over loopback, and the host decides whether to comply.
 
@@ -32,9 +33,9 @@ The Council decreed strict segregation of duties. Here's where everything lives.
 | Component | Plane | Port | Interface | Notes |
 |-----------|-------|------|-----------|-------|
 | `signal-cli` | Host | 8080 (HTTP), 7583 (TCP) | `127.0.0.1` | Native — containerization breaks TTY registration and device pairing |
-| Coder MLX (`haus.sanctum.mlx-coder`) | Host | 3301 | `127.0.0.1` + `10.10.10.1` | `Ornith-1.5-9B-MLX-4bit` + Qui-Gon LoRA, the CODER role; `rust+mlx-rs`, mTLS (`--no-plain`). Replaced the retired `socat`/LM-Studio coder bridge on 2026-06-07 (after Devstral and Muse-Glimmer). |
+| Code seat (`haus.sanctum.quigon-seat`) | Host | 3301 | `127.0.0.1` | <Fact name="haus.code_seat" />, the CODER role; `rust+mlx-rs`. It gives its memory back after 90 quiet seconds and wakes for the next question. |
 | Sanctum Proxy (`proxyd`) | Host | 4040 | `127.0.0.1` + `10.10.10.1` | Rust LLM-routing daemon — fans requests across OpenRouter / Gemini / local providers (`smart_route`). See [Sanctum Proxy](/architecture/proxy/). |
-| MLX Runtime (`sanctum-mlx`) | Host | 1337 (mTLS) | `127.0.0.1` + Tailscale | High-performance inference path via Metal; TLS cert + key per the `haus.sanctum.mlx` plist. See [Dynamic Model Routing](/architecture/dynamic-model-routing/). |
+| MLX Runtime (`sanctum-mlx`) | Host | 1337 (mTLS) | `127.0.0.1` + `10.10.10.1` + Tailscale | High-performance inference path via Metal; TLS cert + key per the `haus.sanctum.mlx` plist. See [Dynamic Model Routing](/architecture/dynamic-model-routing/). |
 | OpenClaw Core | VM | 1977 | `127.0.0.1` (forwarded) | Runs *inside* `sanctum-vm`; surfaced to host loopback by `limactl hostagent`. `/health` returns `{"ok":true,"status":"live"}`. |
 | Sanctum Bridge | Host | 8443 | `127.0.0.1` | Python `sanctum_bridge` — the Apple-side bridge (iMessage / Calendar / Contacts), loopback only. |
 | Outline / Matrix | VM | 3100 / 6167 | host loopback via socat | Served inside `sanctum-vm`; `haus.sanctum.fwd-outline` / `fwd-matrix` stitch host ports to `10.10.10.10`. |
@@ -49,11 +50,11 @@ There is no bespoke broker daemon between the planes — no TLV bytes to decode,
 
 <Steps>
 1. **Forward:** `limactl hostagent` (the process that actually holds `:1977` on the host) tunnels each configured guest port to a host loopback address over `bridge100` — the same SSH-backed forwarding Lima gives every guest, no custom code.
-2. **Route:** When OpenClaw needs inference it calls the host's MLX over loopback — `:1337` (mTLS) for the general path, `:3301` for the coder; for Signal, `signal-cli` on `:8080`. Plain HTTP/JSON, and the host answers. External LLM traffic skips OpenClaw entirely and routes through the Sanctum Proxy on `:4040` — a model router, not a reverse proxy into the VM.
+2. **Route:** When OpenClaw needs inference it calls the Sanctum Proxy on `:4040`, a model router on the host, over `bridge100`. The proxy sends the question to the local brain on `:1337` (mTLS), to the code seat on `:3301`, or to a cloud seat. Signal works the same way: the guest asks `signal-cli` on the host.
 </Steps>
 
 <Aside type="tip">
-The VM is a clean blast boundary. A compromised OpenClaw core is trapped in a Linux guest that can reach the host only through the loopback ports Lima chose to forward — paranoia that feels excessive until the one time it isn't.
+The VM is a clean blast boundary. A compromised OpenClaw core is trapped in a Linux guest that can reach the host only through the few ports we opened on `bridge100` — paranoia that feels excessive until the one time it isn't.
 </Aside>
 
 ## Startup Sequence
@@ -70,7 +71,7 @@ Outline and Matrix come up inside `sanctum-vm`. The host LaunchAgents `haus.sanc
 
 ### Phase three — privileged daemons
 
-The host's privileged set lives in `/Library/LaunchDaemons/`: `haus.sanctum.pfctl` (the `pf` driver), `haus.sanctum.vmnet` (the VM bridge), `haus.sanctum.castellan` plus `haus.sanctum.castellan-deadman` (the supervisor and its dead-man's switch), `haus.sanctum.watchdog-rust`, `haus.sanctum.force-flow`, `haus.sanctum.proxyd`, and the HA / Firewalla gateways. There is no `net-filter` or `hw-sync` daemon; those were never built.
+The host's privileged set lives in `/Library/LaunchDaemons/`: `haus.sanctum.pfctl` (the `pf` driver), `haus.sanctum.vmnet` (the VM bridge), `haus.sanctum.castellan` plus `haus.sanctum.castellan-deadman` (the supervisor and its dead-man's switch), `haus.sanctum.watchdog`, `haus.sanctum.force-flow`, `haus.sanctum.proxyd`, `haus.sanctum.memory-vault`, and the Firewalla bridge (`haus.sanctum.firewalla`). The HA gateway (`haus.sanctum.ha-gateway`) is a user LaunchAgent. There is no `net-filter` or `hw-sync` daemon; those were never built.
 
 ## Security Model
 
@@ -78,17 +79,17 @@ The Sanctum operates on Zero-Trust Isolation: no component is trusted by default
 
 ### Secrets Management
 
-Secrets live in the trifecta, not in plaintext on the host's disk: **1Password** (human source of truth) → **VM SOPS** (agents) → **Mini Keychain** (host tools). Shell loaders under `~/.sanctum/secrets/` (mode `600`, never committed) hand env vars to the services that need them — `proxyd` reads its provider keys this way. A scheduled `haus.sanctum.rotate-secrets` job mints fresh values and a drift sentinel reconciles the three stores. See [Secrets Trifecta](/architecture/secrets-trifecta/) and [Secret Rotation](/operations/secret-rotation/).
+Secrets live in the trifecta, not in plaintext on the host's disk: **VM SOPS** (source of truth, read by the agents) → **Mini Keychain** (cache for the host tools) → **1Password** (backup). Shell loaders under `~/.sanctum/secrets/` (mode `600`, never committed) hand env vars to the services that need them — `proxyd` reads its provider keys this way. A scheduled `haus.sanctum.rotate-secrets` job mints fresh values, and a daily check repairs the Keychain from SOPS. A person refreshes the 1Password backup. See [Secrets Trifecta](/architecture/secrets-trifecta/) and [Secret Rotation](/operations/secret-rotation/).
 
 <Aside type="danger">
-If the drift check finds the three stores out of sync and can't reconcile, it alerts via Force Flow rather than papering over it. This is not a bug — it's the system choosing an honest red flag over running on credentials it can't prove are current. Hoping for the best is not a strategy.
+If the daily check cannot repair the Keychain, it ends with an error and the glyph in the menu bar turns red. It never papers over the gap. This is not a bug. It's the system choosing an honest red flag over running on credentials it can't prove are current. Hoping for the best is not a strategy.
 </Aside>
 
 ### Network Isolation
 
-OpenClaw lives behind the `bridge100` vmnet interface inside the guest; nothing on the LAN routes to it. Host traffic is governed by `pf` (driven by `haus.sanctum.pfctl`), and every host service that matters binds to `127.0.0.1` — `signal-cli` (`:8080`), the coder MLX (`:3301`), the Sanctum Bridge (`:8443`). The mTLS MLX path on `:1337` is the one that also answers on Tailscale, and it validates certs first. If you don't have a valid cert, you don't get in. The bouncer doesn't care about your feelings.
+OpenClaw lives behind the `bridge100` vmnet interface inside the guest; nothing on the LAN routes to it. Host traffic is governed by `pf` (driven by `haus.sanctum.pfctl`), and most host services bind to `127.0.0.1`: `signal-cli` (`:8080`), the code seat (`:3301`), the Sanctum Bridge (`:8443`). Some also answer on Tailscale, over TLS. The MLX path on `:1337` is one of them, and it validates certs first. If you don't have a valid cert, you don't get in. The bouncer doesn't care about your feelings.
 
-The OpenClaw core is sandboxed by the VM boundary itself — a separate Linux kernel, its own filesystem, no Metal except through the loopback MLX ports. The host daemons run under `launchd` with the privilege each one needs and no more.
+The OpenClaw core is sandboxed by the VM boundary itself — a separate Linux kernel, its own filesystem, no Metal except through a question to the host. The host daemons run under `launchd` with the privilege each one needs and no more.
 
 ## Failure Modes and Self-Healing
 
@@ -99,7 +100,7 @@ The system degrades gracefully and recovers without human intervention. Most of 
 | Component | Failure Mode | Detection | Self-Healing Action |
 |-----------|-------------|-----------|-------------------|
 | Host daemons | Crash / non-zero exit | `launchd` `KeepAlive` | Immediate respawn; `castellan` supervises and `castellan-deadman` is the backstop if the supervisor itself dies |
-| `sanctum-vm` (OpenClaw) | VM stop / hang | Health poll on `:1977` | `haus.sanctum.vm-autostart` restarts the guest; sentinels alert if it stays down |
+| `sanctum-vm` (OpenClaw) | VM stop / hang | Health poll on `:1977` | `haus.sanctum.vm-autostart` starts the guest at login; after that, sentinels watch it and alert if it stays down |
 | Outline / Matrix forwards | socat down | `KeepAlive` on `haus.sanctum.fwd-outline` / `fwd-matrix` | Respawn the forward; guest docker is the VM's problem |
 | Stuck / crash-looping job | Job spins or wedges | `launchd-health-sentinel` (every 600s) | Surfaces to the chitti log; the [r2d2](/architecture/r2d2/) recipe layer auto-fixes known patterns |
 | Any red-tier condition | Live exposure / broken auto-immune | Sentinel fleet under `~/.sanctum/sentinels/` | Pages the operator via Force Flow; ambient state stays in logs |
@@ -112,7 +113,7 @@ This is deliberate. The system would rather fix the failure it understands and p
 
 ### Data Integrity
 
-Host logs rotate under `/var/log/sanctum/` and `~/.openclaw/logs/` via `haus.sanctum.log-rotate`. OpenClaw's application state lives inside the VM's disk image, which the host's restic backups capture. If a restore is ever needed, see [Backup & Restore](/operations/backup-restore/).
+Host logs under `~/.sanctum/logs/`, `~/.openclaw/logs/` and `~sanctum/logs/` rotate via `haus.sanctum.log-rotate`. OpenClaw's application state lives inside the VM's disk image, which the host's restic backups capture. If a restore is ever needed, see [Backup & Restore](/operations/backup-restore/).
 
 ---
 

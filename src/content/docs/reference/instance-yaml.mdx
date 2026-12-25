@@ -4,6 +4,7 @@ description: Complete configuration reference for the Sanctum instance configura
 ---
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![One YAML to rule them all — a single file radiating control to every service, the haus itself written down in one place](./images/instance-yaml-radiate.png)
 
@@ -163,12 +164,12 @@ The `enabled` flag is a fact, not a switch. It starts no job, and it stops none.
 |---------|-----|-----------------|-------------|
 | Agent Gateway | `openclaw_gateway` | `1977` | Isolated VM agent gateway (runs in the Ubuntu guest; reached on the host via Lima-forwarded `127.0.0.1:1977`) |
 | Home Assistant | `home_assistant` | `8123` | Home automation hub (dedicated HA Green box at `10.0.0.3`) |
-| Dashboard | `dashboard` | `3333`, `1111` | Command center web (`3333`) + API (`1111`); the Holocron UI on `3344` has since become the front door |
+| Dashboard | `dashboard` | `1111` | Command center, behind post-quantum TLS on the tailnet; the Holocron UI on `3344` has since become the front door |
 | Firewalla Bridge | `firewalla_bridge` | `1984` | Firewalla P2P bridge |
 | VM | `vm` | — | Ubuntu 24.04 guest under Lima |
 | Voice Agent | `voice_agent` | `1138` | Yoda voice interaction agent |
-| Sanctum TTS | `qwen3_tts` | `8008` | Text-to-speech dispatcher (Rust `sanctum-tts`, fronting the cbx-yoda engine on `8011`; XTTS-v2 retired 2026-04-19) |
-| Council MLX | `council_mlx` | `1337` | Council MLX model server (Qwen3.8-27B, mTLS) |
+| Sanctum TTS | `qwen3_tts` | `8008` | Text-to-speech dispatcher (Rust `sanctum-tts`, in front of the voice engine on `9632`) |
+| Council MLX | `council_mlx` | `1337` | Council MLX model server (<Fact name="haus.brain" />, mTLS) |
 | Cloudflare Tunnel | `cloudflare` | — | Cloudflare Zero Trust tunnel |
 | iCloud Filer | `icloud_filer` | — | Automatic iCloud filing daemon |
 | Health Center | `health_center` | `2222` | Health monitoring dashboard |
@@ -179,10 +180,10 @@ The `enabled` flag is a fact, not a switch. It starts no job, and it stops none.
 | Signal Proxy | `signal_proxy` | `5150` | Signal messaging bridge (host-forwarded from the VM) |
 | Outline | `outline` | `3100` | Self-hosted wiki |
 
-Seventeen of the services are shown above. The full catalogue is 28 keys under `services:`. On a Mac Mini. Under a desk. Running a haushold.
+Seventeen of the services are shown above. The full catalogue is more than 40 keys under `services:`. On a Mac Mini. Under a desk. Running a haushold.
 
 <Aside type="note">
-The LLM routing proxy (`proxyd`, live on `4040`) is *not* a `services:` entry — it's driven by the top-level `router:` block, which maps model names to backends (`council-secure` on `1337`, plus coder/cloud/spatial). Don't go looking for `services.proxy`; it was never there.
+The LLM routing proxy (`proxyd`, live on `4040`) has a `services:` entry for its port, but its routes live in a file of their own, `~/.sanctum/sanctum-proxy/config.yaml`. The top-level `router:` block belongs to `sanctum-server` on `8055`: it maps model names to backends (`council-secure` on `1337`, plus coder/cloud/spatial).
 </Aside>
 
 ### Full Example
@@ -197,8 +198,7 @@ services:
     homekit_port: 21063
 
   dashboard:
-    port: 3333
-    backend_port: 1111
+    port: 1111
 
   firewalla_bridge:
     enabled: true

@@ -4,10 +4,15 @@ description: "The honest ledger of the gap between 'Bert runs it unattended for 
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![A wide pencil sketch of a clipboard on a wooden pegboard — checkmarks fill the upper half of the list, the lower half is a mix of half-filled boxes and empty squares, Tommy the guardian spirit watches from the corner of the desk](./images/beta-readiness.png)
 
 Bert has run Sanctum unattended for months. Since 2026-05-20 the haus reboots itself, heals its own routing, and renews its own certs with nobody in the loop. That is not the same thing as handing it to a friend. A single technical friend with a Mac, one free week, and no operator sitting behind them is a different contract entirely — and this page is the honest ledger of the gap between the two.
+
+<Aside type="note">
+The first table speaks of today. Everything after it is the record of the road to version 1.0, which got its tag on November 23, 2026. [Installation](/getting-started/installation/) says how to install it now.
+</Aside>
 
 ## What's already solid (operator unattended)
 
@@ -15,14 +20,14 @@ The unattended layer is the part that already earned its keep. Everything in thi
 
 | Layer | Status | Notes |
 |---|---|---|
-| Power-cycle recovery | live | `autorestart=1`, `womp=1`; 14 system-domain LaunchDaemons + all cathedrals `KeepAlive=true` |
-| Cathedrals (Dragon 27B :1337 + Coder :3301) | live | mTLS-only on `:1337`, plain-bridges for proxyd; smoke-tested HTTP 200 in 15ms |
-| proxyd routing + autoheal | live | OpenRouter rotate-key + dual-mgmt-key failover, SOPS drift heal at 09:30 daily, model audit weekly |
+| Power-cycle recovery | live | `autorestart=1`, `womp=1`; the system jobs start before anybody logs in, and launchd starts both model servers again when they stop |
+| Model servers: the brain (`:1337`) and the code seat (`:3301`) | live | The brain is <Fact name="haus.brain" />, and it answers only clients with a certificate (mTLS). The code seat is <Fact name="haus.code_seat" />, on loopback only. |
+| proxyd routing + autoheal | live | 1 command renews the OpenRouter key and proves the new one first; the Keychain is repaired from SOPS at 09:30 daily; model audit weekly |
 | R2D2 v0.5+ supervisor | live | 11-layer safety stack, cycle bookends, chitti heartbeat, Force Flow escalation, audit log rotates at 50 MB. Active self-healing live. |
-| TLS certs | live | 9 mTLS certs expire 2027 (yoda) / 2031 (rest) — years of headroom |
-| TCC permission stability | live | 7 brew formulas pinned (node, python@3.{11,12,14}, uv, restic, lima) so versioned-path re-prompts stop |
+| TLS certs | live | A job looks at the mTLS certificates every day at 05:20, and renews each one 60 days before its end |
+| TCC permission stability | live | The brew formulas that hold a permission are pinned (node, Python, uv, restic, Lima), so versioned-path re-prompts stop |
 | SSH unattended path | live | `~/.ssh/sanctum_automation_ed25519` + `restrict` constraint + `Host manoir-automation` alias |
-| Log bounded growth | live | `sanctum-log-rotate.sh` daily 04:30, .1.gz cascade with 3-deep retention |
+| Log bounded growth | live | `sanctum-log-rotate.sh` daily 04:53, compressed, the last 3 copies of each log are kept |
 | Audit trails | live | r2d2-audit.jsonl, chitti samskara, force-flow notifications.db, secret-rotator drift logs |
 | Cross-session vault | live | Memory Vault on Mini, `to: all` broadcast, `vault.sh ack` flow |
 | Daily VM↔GitHub sync | live | 03:00 ET cron, ff skip on dirty tree with Force Flow alert |

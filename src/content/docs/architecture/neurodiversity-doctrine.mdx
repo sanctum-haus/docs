@@ -7,6 +7,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 import CouncilRoster from '../../../components/CouncilRoster.astro';
 import ZoomImage from '../../../components/ZoomImage.astro';
 import neurodiversityDiagram from './images/neurodiversity-signal-vs-mirror.png';
+import Fact from '../../../components/Fact.astro';
 
 ![Five Council members lit by five different colors of light, leaning over a single table — pencil sketch on dark paper, each seat wrapped in its own teal or amber halo.](./images/hero-neurodiversity-doctrine.png)
 
@@ -14,7 +15,7 @@ For most of the Council's life, the five Jedi shared one mind. They had distinct
 
 **Date:** 2026-04-28 · **Status:** Doctrine
 
-This is the doctrine that ended that. **(Neuro)diversity is Paramount.** Every seat runs a different model family, with different training data, different blind spots, and different ways of being wrong. We chose this on purpose. The cost — operational complexity, four upstream APIs to monitor, four sets of latency tails — is the price of getting answers that aren't four flavors of the same answer.
+This is the doctrine that ended that. **(Neuro)diversity is Paramount.** The seats run on several model families, with different training data, different blind spots, and different ways of being wrong. We chose this on purpose. The cost — operational complexity, four upstream APIs to monitor, four sets of latency tails — is the price of getting answers that aren't four flavors of the same answer.
 
 ## The bug under the bug
 
@@ -26,13 +27,13 @@ A second-opinion layer that always agrees is not a second-opinion layer. It is a
 
 ## What changed
 
-The five reasoning seats route to four distinct model families. The current assignment is rendered live from `src/data/council-roster.json`, regenerated from the Mini's `openclaw.json` + `sanctum-proxy/config.yaml` whenever the lineup shifts:
+The seats route to distinct model families. The current assignment is rendered from `src/data/council-roster-unified.json`, regenerated from the Mini's `openclaw.json` + `sanctum-proxy/config.yaml` whenever the lineup shifts:
 
 <CouncilRoster />
 
 This page is the **doctrine**. [The Council page](/architecture/agents/) is the **single source-of-truth** for the roster — the same component renders there and anywhere else in the docs that needs to say "who runs on what." When a champion changes (new Claude model, local-tier upgrade, training run promoted), run `pnpm refresh:council` once and every page reflects the new assignment on the next deploy. No prose to hunt down, no tables to keep in sync.
 
-Fallback for every Jedi is the local brain, Qwen3.8-27B since August (omitted from the table above for compactness). The roster data behind that table was generated on 2026-08-09 and predates later changes, this one included: it still names the retired Qwen3.6-35B as the fallback until the next refresh from the Mini. Cloud paths can fail; the local model is always there, on the loopback, behind the same mTLS we use for everything else.
+Every Jedi on a cloud model has the local brain, <Fact name="haus.brain" />, in the fallback list (omitted from the table above for compactness). Cloud paths can fail; the local model is always there, on the loopback, behind the same mTLS we use for everything else.
 
 <Aside type="note">
 The local Qwen used as fallback is the same family that used to be the entire Council. It's still excellent — just no longer the only voice in the room.
@@ -44,19 +45,19 @@ The local Qwen used as fallback is the same family that used to be the entire Co
 
 <Card title="Distinct Failure Modes" icon="puzzle">
 
-When the Anthropic seat, the Google seat, the French code model, and the local Qwen converge anyway, four architectures failed in four different directions and still agreed. When they disagree, the disagreement itself is the data.
+When the Anthropic seat, the Google seat, the code model, and the local Qwen converge anyway, four architectures failed in four different directions and still agreed. When they disagree, the disagreement itself is the data.
 
 </Card>
 
 <Card title="Subscription-First Cost ($0)" icon="approve-check">
 
-Yoda and Mundi route through the Claude Max subscription bridge (`<MINI>:3456`), while Gemini seats ride AI Ultra. Routine Council deliberation consumes zero metered API credits.
+The Claude seats route through the Claude Max subscription bridge (`<MINI>:3456`), while Gemini seats ride AI Ultra. Routine Council deliberation consumes zero metered API credits.
 
 </Card>
 
 <Card title="Privacy by Destination" icon="seti:lock">
 
-Cilghal's health workflow never leaves the haus. Protected data stays on local Apple Silicon behind haus-signed mTLS certificates.
+Cilghal's health workflow never leaves the haus. Protected data stays on local Apple Silicon.
 
 </Card>
 
@@ -77,10 +78,10 @@ The interfaces don't change either. `openclaw agent --agent main --message "…"
 ## How to verify
 
 ```bash
-~/Documents/Claude_Code/tools/test-council-routing.sh
+~/Projects/Claude_Code/tools/test-council-routing.sh
 ```
 
-The script SSH-chains to the VM, invokes each agent, parses the embedded execution trace for the resolved model, and asserts each Jedi reached their assigned model. Five passes means the Council is heterogeneous and routing is healthy. One fail means a backend is down, a key has expired, or a config has drifted — and the script tells you which.
+The script reaches into the VM, invokes each agent, parses the embedded execution trace for the resolved model, and asserts each Jedi reached their assigned model. A pass for every agent means the Council is heterogeneous and routing is healthy. One fail means a backend is down, a key has expired, or a config has drifted — and the script tells you which.
 
 <Aside type="caution">
 Run the smoke test about once a week. Cloud paths fail quietly — a rate limit, a billing flip, a preview model deprecated overnight — and a quiet failure on a second-opinion layer is the worst kind, because the wrong answers keep arriving on schedule. The script catches the drift before the morning briefing does, and the morning briefing reports it the only way it knows how: "Yoda sounds different today."

@@ -7,15 +7,15 @@ import { Aside, Card, CardGrid, Tabs, TabItem } from '@astrojs/starlight/compone
 
 ![TurboQuant KV compression — a cathedral memory vault where token-cards collapse into hexagonal cells, each labeled with a fractional inscription, Apple-Silicon silhouettes embossed on the back wall.](./images/hero-turboquant-kv.png)
 
-The KV cache is where long conversations go to eat memory. Every token a model generates leaves behind a pair of tensors — the keys and values from every attention head. On a Mac Mini that also runs `haus.sanctum.mlx-coder`, the Home Assistant gateway, Sanctum TTS, and a dozen other services, that cache decides whether you get to have a conversation at all.
+The KV cache is where long conversations go to eat memory. Every token a model generates leaves behind a pair of tensors — the keys and values from every attention head. On a Mac Mini that also runs a code seat, a voice, a dashboard and a dozen other services, that cache decides whether you get to have a conversation at all.
 
-The production model, Qwen3.6-35B-A3B-4bit, is mercifully hybrid: only 10 of its 40 layers run full attention (the other 30 are linear-attention and hold no standard KV cache), but each of those 10 hoards keys and values at 256-dim heads. **TurboQuant** is how we shrink that. The idea isn't ours — [Google's ICLR 2026 paper (arXiv 2504.19874)](https://arxiv.org/abs/2504.19874), layered on [KVQuant](https://arxiv.org/abs/2401.18079) and [QJL](https://arxiv.org/abs/2310.19536). Our job: implement it cleanly in `sanctum-mlx`, wire it into Apple's MLX runtime, and prove quality holds when the bits come down.
+The production model of that spring, Qwen3.6-35B-A3B-4bit, was mercifully hybrid: only 10 of its 40 layers ran full attention (the other 30 were linear-attention and held no standard KV cache), but each of those 10 hoarded keys and values at 256-dim heads. **TurboQuant** is how we shrank that. The idea isn't ours — [Google's ICLR 2026 paper (arXiv 2504.19874)](https://arxiv.org/abs/2504.19874), layered on [KVQuant](https://arxiv.org/abs/2401.18079) and [QJL](https://arxiv.org/abs/2310.19536). Our job: implement it cleanly in `sanctum-mlx`, wire it into Apple's MLX runtime, and prove quality holds when the bits come down.
 
-<Aside type="tip" title="2026-04-24 — production architecture is now Slice 4a-final">
-  The shipping `CompressedKVCache` does **not** compress keys. Measured, the Lloyd-Max + FWHT + QJL key path was pure throughput tax (a CPU round-trip every step) for a negligible win — ~4 MB per attention layer at T=2048, nothing on a 64 GB Mini. Keys now live as a plain on-device Array; values stay 4-bit group-affine compressed; a custom Metal kernel (`sdpa_dequant_v`) fuses dequant + attention so V never materializes. The Slice 1 algorithm and protocol below are the *measurement scaffolding* that got us here — the storage changed, the discipline didn't. See [Slice 4 Scoping](/architecture/turboquant-slice-4-scoping/) for the pivot.
+<Aside type="tip" title="2026-04-24: the architecture became Slice 4a-final">
+  The `CompressedKVCache` in the code does **not** compress keys. Measured, the Lloyd-Max + FWHT + QJL key path was pure throughput tax (a CPU round-trip every step) for a negligible win — ~4 MB per attention layer at T=2048, nothing on a 64 GB Mini. Keys now live as a plain on-device Array; values stay 4-bit group-affine compressed; a custom Metal kernel (`sdpa_dequant_v`) fuses dequant + attention so V never materializes. The Slice 1 algorithm and protocol below are the *measurement scaffolding* that got us here — the storage changed, the discipline didn't. See [Slice 4 Scoping](/architecture/turboquant-slice-4-scoping/) for the pivot.
 </Aside>
 
-## What ships today (Slice 4a-final)
+## What is in the code (Slice 4a-final)
 
 ```
 incoming K,V tensor  [1, H_kv, L, D]
@@ -34,7 +34,9 @@ incoming K,V tensor  [1, H_kv, L, D]
 
 Both halves live in `sanctum-rs` `services/sanctum-mlx/src/turboquant/` and hand off to a `CompressedKVCache` implementing `mlx_lm::cache::KeyValueCache` — a drop-in for stock `ConcatKeyValueCache`, routed via the `KeyValueCache::fused_attention` trait method.
 
-The production `haus.sanctum.mlx` LaunchAgent passes `--turboquant` against Qwen3.6-35B-A3B-4bit, and the server log emits a `turboquant ... ratio=1.32x` line for each of the 10 full-attention layers (3, 7, 11, … 39) on every request.
+Until 2026-07-26 the brain's LaunchAgent passed `--turboquant` against Qwen3.6-35B-A3B-4bit, and the server log emitted a `turboquant ... ratio=1.32x` line for each of the 10 full-attention layers (3, 7, 11, … 39) on every request.
+
+The flag is still in the program, and no seat uses it today. With it on, the server keeps no saved prompts between requests, and a prompt that is already read turned out to be worth more than a smaller cache.
 
 <Aside type="note" title="Why keys stopped being compressed">
   The paper's full recipe (Hadamard rotate → Lloyd-Max → QJL) shipped in Slice 1 and was deleted in commit `37853d8` (2026-04-25). The whole `TurboQuantizer` + `codebook.rs` + `rotation.rs` machinery went with it; `key_bits` and `use_qjl` survive only as vestigial config fields. Receipts live in `project_turboquant.md` in agent memory.
@@ -125,7 +127,7 @@ The **text SHA** is the comparability key — different text means a different r
 Never change two variables between runs. The harness reads the five `SANCTUM_TQ_*` knobs (see reference below) into a `OnceLock` before the model loads — no recompile between runs. The shell driver `services/sanctum-mlx/bench/tune.sh` orchestrates the staircase; individual stages (`ablation`, `key`, `value`, `group`, `qjl`) run in isolation.
 
 <Aside type="caution" title="This harness lives on a branch">
-  The full `SANCTUM_TQ_*` knob harness, `tune.sh`, the `bench/` tree, and the `BypassMode` short-circuits below live on the `feat/turboquant-kv-slice-1` branch — the measurement scaffold. After the Slice 4a-final pivot deleted the CPU key path, `main` kept only the trimmed `turboquant_ppl` regression test, which reads just `SANCTUM_MLX_TEST_MODEL` (and optionally `SANCTUM_MLX_TEST_TEXT_FILE`). Check out that branch to reproduce the sweep commands.
+  The `SANCTUM_TQ_*` knobs and the `BypassMode` short-circuits below live on the `feat/turboquant-kv-slice-1` branch — the measurement scaffold. After the Slice 4a-final pivot deleted the CPU key path, `main` kept the `bench/` folder with `tune.sh` and the results, and the trimmed `turboquant_ppl` regression test, which reads just `SANCTUM_MLX_TEST_MODEL` (and optionally `SANCTUM_MLX_TEST_TEXT_FILE`). Check out that branch to reproduce the sweep commands.
 </Aside>
 
 ### 5. Early stop
@@ -192,7 +194,7 @@ Metal memory ceilings (orthogonal to TurboQuant, but relevant to the *why*):
 
 | Flag | Env | Effect |
 |------|-----|--------|
-| `--metal-cache-limit-mb` | `SANCTUM_MLX_CACHE_LIMIT_MB` | Cap MLX's reusable buffer cache. Stops `haus.sanctum.mlx` from fighting `haus.sanctum.mlx-coder` for the Metal heap. |
+| `--metal-cache-limit-mb` | `SANCTUM_MLX_CACHE_LIMIT_MB` | Cap MLX's reusable buffer cache. Stops the brain from fighting the code seat for the Metal heap. |
 | `--metal-memory-limit-mb` | `SANCTUM_MLX_MEMORY_LIMIT_MB` | Hard cap total MLX device memory. |
 | `--metal-wired-limit-mb` | `SANCTUM_MLX_WIRED_LIMIT_MB` | Cap non-swappable memory — keep hot tensors resident without starving the rest of the system. |
 
@@ -306,19 +308,19 @@ Both decisively inside the 0.3 abs / 5% rel budgets. The wider sample firmed up 
 
 `TurboQuantConfig::default()` on `main` is still `key_bits=3, value_bits=4, use_qjl=true` — the scaffold had the right intent; the protocol made it **evidence**. Slice 4 then made the fused `sdpa_dequant_v` kernel the production path, retiring the O(T²) CPU round-trip that had justified the opt-in caution. The flag flipped; only `value_bits` and `value_group_size` steer storage now.
 
-What stays narrow is **model coverage**: only the 35B and the original Qwen3.5-27B are validated. Qwen2.5-Coder, Gemma4-31B, and the rest still need their own protocol run — see Slice 1c for the wall we hit trying.
+What stays narrow is **model coverage**: only the 35B and the original Qwen3.5-27B are validated. Qwen2.5-Coder, Gemma4-31B, and every model that came later would need their own protocol run — see Slice 1c for the wall we hit trying.
 
 ## Slice 1c — cross-architecture de-risk (ecosystem wall + a finding)
 
 We tried to validate the Bold default on a non-Qwen3.5 architecture before committing to Gemma-4 Rust work. It hit an **ecosystem wall** — and produced a finding anyway.
 
-Python `mlx-lm` 0.29.1 (latest on Python 3.9) supports `qwen2`, `qwen3`, `gemma3`, `llama4`, and more — but **not** `qwen3_5` (our validated model) and **not** `gemma4` (the fine-tune target). Our Rust `mlx-lm` fork has the inverse: `qwen3_5` and `qwen3`, but not `qwen2` or any `gemma`.
+Python `mlx-lm` 0.29.1 (latest on Python 3.9) supports `qwen2`, `qwen3`, `gemma3`, `llama4`, and more — but **not** `qwen3_5` (our validated model) and **not** `gemma4` (the fine-tune target). Our Rust `mlx-lm` fork had the inverse that spring: `qwen3_5` and `qwen3`, but not `qwen2` or any `gemma`.
 
 ```
 Python  ∩  Rust  = { }
 ```
 
-No model type loads in both stacks. Cross-validation means either porting TurboQuant to Python as a custom `KVCache` subclass (~2–3 hr) or adding an architecture to the Rust fork (~4–6 hr Qwen2, ~8–16 hr Gemma-4). Neither is a quick de-risk.
+No model type loaded in both stacks. Cross-validation meant either porting TurboQuant to Python as a custom `KVCache` subclass (~2–3 hr) or adding an architecture to the Rust fork (~4–6 hr Qwen2, ~8–16 hr Gemma-4). Neither was a quick de-risk.
 
 We ran Python mlx-lm's **built-in** `QuantizedKVCache` (plain affine per-group quant, *not* TurboQuant's rotation path) on **Qwen2.5-Coder-7B** (`head_dim=128`, 7:1 GQA), same 1238-token eval:
 
@@ -333,10 +335,10 @@ We ran Python mlx-lm's **built-in** `QuantizedKVCache` (plain affine per-group q
 A PPL of 339,210 on a ~152k-vocab model is **worse than uniform random** — not a quality gradient, a cliff. Stock 4-bit affine quant isn't losing information, it's poisoning state.
 
 <Aside type="note" title="This argues FOR TurboQuant, not against it">
-  Hadamard rotation exists to flatten non-Gaussian coordinate distributions before quantization — exactly where stock affine quant falls off a cliff. The Qwen2.5-Coder result is the failure mode TurboQuant was built to prevent, demonstrated on an architecture our Rust stack can't yet run the fix on.
+  Hadamard rotation exists to flatten non-Gaussian coordinate distributions before quantization — exactly where stock affine quant falls off a cliff. The Qwen2.5-Coder result is the failure mode TurboQuant was built to prevent, demonstrated on an architecture our Rust stack could not run at the time.
 </Aside>
 
-That sets the forward slices:
+That set the forward slices of the plan:
 
 | Slice | What | Gate |
 |---|---|---|
@@ -353,7 +355,7 @@ Two things carry forward:
 1. **Any MLX Array read via `as_slice` after a transpose must flatten first.** Documented in `cache.rs`; future backends follow suit or justify skipping.
 2. **The value pathway is the quality floor, not the key pathway.** Any compression plan should prioritize better value quantization (rotation? learned group scales?) over squeezing key bits.
 
-Neither was visible from the perplexity number alone; both fell out of ablating before sweeping. The compression is invisible now — a `ratio=1.32x` line in a log nobody reads. The best infrastructure is the kind you get to forget.
+Neither was visible from the perplexity number alone; both fell out of ablating before sweeping. While it ran, the compression was invisible: a `ratio=1.32x` line in a log nobody read. The best infrastructure is the kind you get to forget.
 
 ## See also
 

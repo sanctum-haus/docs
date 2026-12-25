@@ -5,8 +5,9 @@ description: Multi-agent architecture with specialized roles, model fallback cha
 
 import { Aside, Steps, Tabs, TabItem, Card, CardGrid } from '@astrojs/starlight/components';
 import CouncilRoster from '../../../components/CouncilRoster.astro';
+import Fact from '../../../components/Fact.astro';
 
-Somewhere around the third agent, this stopped being a haus automation project. It became a personnel management problem. Sanctum runs a multi-agent AI system split across two platforms — five specialized agents on the VM, one on the Mac — each with a defined role, shared skills, and the quiet confidence of software that doesn't know it's running on consumer hardware in a closet.
+Somewhere around the third agent, this stopped being a haus automation project. It became a personnel management problem. Sanctum runs a multi-agent AI system split across two platforms — six specialized agents on the VM, one on the Mac — each with a defined role, shared skills, and the quiet confidence of software that doesn't know it's running on consumer hardware in a closet.
 
 ![AI Agent System — six holographic minds gathered around a council table, projecting a unified network.](./images/hero-guides-agents.png)
 
@@ -14,7 +15,7 @@ Somewhere around the third agent, this stopped being a haus automation project. 
 
 ### VM Agents
 
-The VM hosts five agents. Yes, five. Each is named after a Star Wars Jedi, because if you're going to build a council of AI minds inside a Mac Mini, you might as well commit to the bit.
+The VM hosts six agents. Yes, six. Each is named after a Star Wars Jedi, because if you're going to build a council of AI minds inside a Mac Mini, you might as well commit to the bit.
 
 | Agent      | Role        | Responsibilities                                           |
 |------------|-------------|------------------------------------------------------------|
@@ -23,8 +24,9 @@ The VM hosts five agents. Yes, five. Each is named after a Star Wars Jedi, becau
 | **Qui-Gon**| Efficiency  | Resource optimization, automation suggestions, cost analysis|
 | **Cilghal**| Health      | Wearable and scale data, trend detection, daily health briefings |
 | **Mundi**  | Finance     | Financial tracking, budget analysis, investment monitoring  |
+| **Mothma** | Operations  | Incident response, deployments, runbooks, backups           |
 
-All VM agents run through the OpenClaw gateway as a systemd user service. The gateway manages agent lifecycle, message routing, and plugin access. It is, effectively, the Jedi Temple — if the Jedi Temple ran on 12 gigs of RAM and needed its secrets decrypted from a YAML file.
+All VM agents run through the OpenClaw gateway as a systemd user service. The gateway manages agent lifecycle, message routing, and plugin access. It is, effectively, the Jedi Temple — if the Jedi Temple ran in a small Linux VM and needed its secrets decrypted from a YAML file.
 
 ### Mac Agent
 
@@ -46,7 +48,7 @@ The mapping below is generated from the live Mini config — not hand-maintained
 
 <CouncilRoster variant="tiered" />
 
-The constant across every row is the last fallback: when the cloud is rate-limited or dark, each Jedi cascades down to the local Qwen tier and keeps answering. The chain exists so the lights stay on even when OpenRouter is having a day.
+When the cloud is rate-limited or dark, each Jedi cascades down to the local brain and keeps answering. The chain exists so the lights stay on even when OpenRouter is having a day.
 
 <Aside type="caution" title="The privacy filter covers 1 path only">
   The filter works on a request that goes out through OpenRouter. It replaces the personal data that it recognizes, and the router refuses the request when the filter does not answer. A request to Claude or Gemini goes to that company as you wrote it, without the filter. [Privacy](/operations/privacy/) has the full list.
@@ -56,18 +58,22 @@ The constant across every row is the last fallback: when the cloud is rate-limit
 
 | Model | Port | Use Case |
 |-------|------|----------|
-| Ornith-1.5-9B-MLX-4bit | 3301 (sanctum-mlx, mTLS) | Local coding tier (`council-code`) |
-| Qwen3.8-27B 4-bit | 1337 (sanctum-mlx, mTLS) | Local council brain — primary and last-resort fallback |
+| <Fact name="haus.code_seat" /> | 3301 (`sanctum-mlx`, loopback only) | The code seat (`council-code`) |
+| <Fact name="haus.brain" /> | 1337 (`sanctum-mlx`, mTLS) | The local brain: private questions, and the local fallback for every seat |
 
-Both are served by the `sanctum-mlx` cathedral binary (`sanctum-rs-cathedral`), not LM Studio. Both seats are mTLS-only (`--no-plain`) with signed weight manifests, serving `Qwen3.8-27B-4bit` on `:1337` and `Ornith-1.5-9B-MLX-4bit` (with Qui-Gon's LoRA adapter) on `:3301`.
+Both run the same program, [`sanctum-mlx`](/architecture/sanctum-mlx/), built from `~/Projects/sanctum-rs`. The brain carries an adapter that we trained in the haus, and it asks each caller for a certificate.
+
+The code seat runs without an adapter, on loopback only. It gives its memory back after 90 quiet seconds, and it is awake again about 4 seconds after the next question.
+
+These are the models of our own haus. A new install runs [others](/getting-started/requirements/), chosen by the memory of your Mac.
 
 `council-code` is intentionally not a prompt trick. The proxy owns that routing decision. When the request is clearly about code, tests, shell, or config surgery, the infrastructure routes it to the code seat on `:3301` and logs the handoff like any other policy decision.
 
 The current local serving split, once you stop lying to yourself about it:
-- `:3301` is Ornith-1.5-9B-MLX-4bit — the coding specialist (`council-code`, mTLS).
-- `:1337` is Qwen3.8-27B-4bit — the local council brain and everyone's final fallback (mTLS).
+- `:3301` is the coding specialist (`council-code`).
+- `:1337` is the local brain, and everyone's local fallback.
 
-One model for code, one for everything else. LM Studio and the old `:1234` lane are retired; the `socat` bridge that fronted it went with them (retired 2026-06-07), so nothing answers on `:1234` at all. Fewer onions.
+One model for code, one for everything else. Fewer onions.
 
 ### Sanctum Proxy
 
@@ -77,7 +83,7 @@ See the [Services](/architecture/services/) page for the full 7-step request pip
 
 ## Gateway Architecture
 
-Each platform runs its own gateway instance:
+The OpenClaw gateway lives only in the VM. The Mac has two front doors of its own:
 
 | Platform | Surface | Port | Bind | Config / Bundle |
 |----------|---------|------|------|-----------------|
@@ -90,7 +96,7 @@ Mac-native data never passes through an unprivileged host gateway: `Sanctum Brid
 
 ## Council Bridge
 
-The Council Bridge enables communication between Jocasta (Mac) and Yoda (VM). Since gateways block plaintext WebSocket connections to non-loopback IPs, all cross-instance communication routes through SSH. Because nothing says "cutting-edge AI" like shelling out to a protocol from 1995.
+The Council Bridge carries a message from the Mac to an agent in the VM. Since the gateway blocks plaintext WebSocket connections to non-loopback IPs, the message goes through SSH. Because nothing says "cutting-edge AI" like shelling out to a protocol from 1995.
 
 ### Mac to VM
 
@@ -99,18 +105,9 @@ Jocasta → SSH to ubuntu@10.10.10.10 →
   openclaw agent --agent main --message "..."
 ```
 
-### VM to Mac
+### Agent to Agent
 
-```
-Yoda → SSH to neo@10.10.10.1 →
-  PATH=<node path> openclaw agent --agent main --message "..."
-```
-
-<Aside type="caution">
-  VM-to-Mac SSH requires an explicit PATH prefix because the fnm-managed Node.js installation is not in the default SSH PATH. The bridge handles this automatically, but if you're debugging manually, you'll need to know this or you'll stare at "command not found" wondering if the machines have finally turned on you.
-</Aside>
-
-The bridge skill maintains a heartbeat every 2 hours to confirm bidirectional connectivity. If the heartbeat fails, an alert is raised through the watchdog system. Silence is itself a signal.
+Inside the VM, one agent writes to another with the `council-router` skill. It looks up where the agent lives and puts a header with sender, type and priority on the message. A satellite takes no part in this: the router refuses a message to or from it.
 
 ## Plugins
 

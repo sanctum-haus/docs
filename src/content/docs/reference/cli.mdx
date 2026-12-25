@@ -3,14 +3,14 @@ title: CLI Reference
 description: Command-line tools and scripts for managing a Sanctum instance. Everything you need, nothing you don't.
 ---
 
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Aside } from '@astrojs/starlight/components';
 
 ![The command line — where every keystroke is a conversation with a system that remembers everything](./images/cli-terminal.png)
 
 This page documents the command-line tools used to manage, monitor, and maintain a Sanctum instance. Every command here has been typed in anger at least once during a production incident. They work.
 
 <Aside type="caution">
-**Beta tester? You want the `sanctum` binary, not this page.** This reference covers `sanctumctl` and the raw scripts, which only exist in the checked-out source tree. A brew-installed Sanctum does not ship them. If you installed Sanctum the normal way (`brew install`), the command you have is `sanctum`, documented at [the Sanctum CLI reference](/reference/sanctum-cli/). The page below is scoped to operators running from the source tree, typically because they're hacking on the renderer or running the release gate.
+**Beta tester? You want the `sanctum` binary, not this page.** This reference covers `sanctumctl` and the raw scripts, which only exist in the checked-out source tree. A brew-installed Sanctum does not ship them. If you installed Sanctum the normal way (`brew install`), the command you have is `sanctum`, documented at [the Sanctum CLI reference](/reference/sanctum-cli/). The page below is scoped to operators running from the source tree, typically because they work on Sanctum itself or run the release gate.
 </Aside>
 
 ---
@@ -20,7 +20,7 @@ This page documents the command-line tools used to manage, monitor, and maintain
 `sanctumctl` is the checked-in operator surface for bootstrapping, rendering, verifying, and doctoring a Sanctum instance. Use it first. Drop to the raw scripts only when you are debugging a specific subsystem.
 
 ```bash
-python3 tools/sanctumctl.py <subcommand>
+python3 ~/.sanctum/scripts/sanctumctl.py <subcommand>
 ```
 
 ### bootstrap
@@ -29,10 +29,10 @@ Creates the local `~/.sanctum` scaffold from the checked-in example configuratio
 
 ```bash
 # Preview only
-python3 tools/sanctumctl.py bootstrap
+python3 ~/.sanctum/scripts/sanctumctl.py bootstrap
 
 # Write the scaffold
-python3 tools/sanctumctl.py bootstrap --write
+python3 ~/.sanctum/scripts/sanctumctl.py bootstrap --write
 ```
 
 | Flag | Description |
@@ -51,7 +51,7 @@ Checks or syncs the canonical generated artifacts:
 
 ```bash
 # Verify generated surfaces are current
-python3 tools/sanctumctl.py render --check
+python3 ~/.sanctum/scripts/sanctumctl.py render --check
 ```
 
 ### verify
@@ -59,10 +59,10 @@ python3 tools/sanctumctl.py render --check
 Runs the audited Sanctum proof wall.
 
 ```bash
-python3 tools/sanctumctl.py verify
+python3 ~/.sanctum/scripts/sanctumctl.py verify
 
 # Print the exact audit plan without executing it
-python3 tools/sanctumctl.py verify --dry-run
+python3 ~/.sanctum/scripts/sanctumctl.py verify --dry-run
 ```
 
 Today that executes the workspace audit, runtime audit, and system end-to-end suites directly, so the operator entry point and the test wall stay coupled.
@@ -73,10 +73,10 @@ Runs render checks, the feature matrix audit, and optionally the full verificati
 
 ```bash
 # Fast local confidence check
-python3 tools/sanctumctl.py doctor --quick
+python3 ~/.sanctum/scripts/sanctumctl.py doctor --quick
 
 # Full doctor pass
-python3 tools/sanctumctl.py doctor
+python3 ~/.sanctum/scripts/sanctumctl.py doctor
 ```
 
 The quick pass now includes:
@@ -95,10 +95,10 @@ Installs the local helper, pushes canonical markdown and helper scripts, then au
 
 ```bash
 # Apply the full sync and audit pass
-python3 tools/sanctumctl.py sync-agents
+python3 ~/.sanctum/scripts/sanctumctl.py sync-agents
 
 # Preview the exact steps first
-python3 tools/sanctumctl.py sync-agents --dry-run
+python3 ~/.sanctum/scripts/sanctumctl.py sync-agents --dry-run
 ```
 
 The sync writes machine-readable state to:
@@ -115,13 +115,13 @@ Manages the one-week soak gate before Phase 2 resumes.
 
 ```bash
 # Start the seven-day stabilization window
-python3 tools/sanctumctl.py stability start
+python3 ~/.sanctum/scripts/sanctumctl.py stability start
 
 # Check how much time is left
-python3 tools/sanctumctl.py stability status
+python3 ~/.sanctum/scripts/sanctumctl.py stability status
 
 # Run the final exit gate after the window matures
-python3 tools/sanctumctl.py stability check
+python3 ~/.sanctum/scripts/sanctumctl.py stability check
 ```
 
 The policy is checked into `Claude_Code` `sanctum/stability_window.yaml` and currently requires:
@@ -134,48 +134,35 @@ The policy is checked into `Claude_Code` `sanctum/stability_window.yaml` and cur
 
 ## Gateway Management
 
-The OpenClaw gateway is the core agent runtime — the brain stem of the whole operation. Always use the `openclaw` CLI to manage it. Never use raw `launchctl` commands for the gateway.
+The OpenClaw gateway is the core agent runtime — the brain stem of the whole operation. It lives inside the VM, as the systemd user service `openclaw-gateway.service`, on port `1977`. The Mac has no launchd job for it, so `launchctl` cannot help you here.
 
-<Aside type="danger">
-Seriously. Raw `launchctl` skips state cleanup and port lock management. Use `openclaw gateway start/stop`. This is not a suggestion. This is the voice of experience, and experience has scars.
-</Aside>
+You run these commands on the hub. `openclaw` is the SSH name of the VM.
 
 ### Start the Gateway
 
 ```bash
-openclaw gateway start
+ssh openclaw 'systemctl --user start openclaw-gateway'
 ```
 
-Loads the gateway LaunchAgent and starts the agent runtime on the configured port (default `1977`).
+The service has `Restart=always`: if the gateway falls over, systemd picks it up again before you have found the terminal.
 
 ### Stop the Gateway
 
 ```bash
-openclaw gateway stop
+ssh openclaw 'systemctl --user stop openclaw-gateway'
 ```
 
-Gracefully shuts down the gateway, cleans up state files and port locks, then unloads the LaunchAgent.
+It stays down until you start it. Yoda goes quiet on Signal for that time, and people notice.
 
-<Aside type="caution">
-On the VM, use systemd instead:
+### Restart and Status
 
 ```bash
-systemctl --user restart openclaw-gateway.service
+# Restart
+ssh openclaw 'systemctl --user restart openclaw-gateway'
+
+# Does it run, and since when?
+ssh openclaw 'systemctl --user status openclaw-gateway --no-pager'
 ```
-</Aside>
-
-### Restart Pattern
-
-```bash
-# Mac
-openclaw gateway stop
-openclaw gateway start
-
-# VM
-systemctl --user restart openclaw-gateway.service
-```
-
-There is no restart wrapper on purpose. Stop, then start — two commands so you always know which half failed.
 
 ---
 
@@ -183,13 +170,15 @@ There is no restart wrapper on purpose. Stop, then start — two commands so you
 
 ### Send a Message to an Agent
 
+The agents live in the VM, next to the gateway, so this command runs there too:
+
 ```bash
 openclaw agent --agent <agent_name> --message "<message>"
 ```
 
 | Flag | Description |
 |------|-------------|
-| `--agent` | Agent identifier: `main` (Yoda), `windu`, `quigon`, `cilghal`, or `mundi`. Jocasta is not an OpenClaw agent — she runs on the Mac host via Claude Code; the full seven-seat council bench (including Mothma) lives in `sanctum council` on the beta CLI. |
+| `--agent` | Agent identifier: `main` (Yoda), `windu`, `quigon`, `cilghal`, `mundi` or `mothma`. Jocasta is not an OpenClaw agent: she runs on the Mac host via Claude Code. The full seven-seat council bench lives in `sanctum council`. |
 | `--message` | The message to deliver to the agent |
 
 ```bash
@@ -202,28 +191,17 @@ openclaw agent --agent windu --message "Generate the weekly security report"
 
 Yes, you're sending text messages to named AI agents running on a Mac Mini. This is your life now.
 
-### Cross-Node Agent Messaging
+### From the Mac
 
-For sending messages between Mac and VM agents, use the council bridge SSH pattern:
+From the hub, send the same command over SSH, with the full path of the program:
 
-<Tabs>
-<TabItem label="Mac to VM">
 ```bash
-ssh ubuntu@10.10.10.10 \
-  '/home/ubuntu/.npm-global/bin/openclaw agent --agent main --message "Hello from Jocasta"'
+ssh openclaw \
+  '~/.npm-global/bin/openclaw agent --agent main --message "Hello from Jocasta"'
 ```
-</TabItem>
-<TabItem label="VM to Mac">
-```bash
-ssh neo@10.10.10.1 \
-  'PATH=/Users/neo/.local/share/fnm/node-versions/v22.22.0/installation/bin:/opt/homebrew/bin:$PATH \
-   openclaw agent --agent main --message "Hello from Yoda"'
-```
-</TabItem>
-</Tabs>
 
 <Aside type="note">
-The VM-to-Mac path requires a PATH prefix because `fnm`-managed Node.js is not in the default SSH `PATH`. This is the kind of thing that takes two hours to debug and two seconds to fix. The PATH prefix is the two-second fix.
+The full path is there because a command over SSH does not read your login profile, so `openclaw` alone is not in its `PATH`. This is the kind of thing that takes two hours to debug and two seconds to fix.
 </Aside>
 
 ---
@@ -280,13 +258,14 @@ sudo launchctl bootout system /Library/LaunchDaemons/<label>.plist
 
 Until August 2026 a script rendered the plists from templates. It is retired: [Config System](/architecture/config-system/#the-generator-we-retired) says why.
 
-On a new Mac, `sanctum haus install` writes the plists and loads them. In our own haus a new plist is a file in git, with a link to it:
+On a new Mac, `sanctum haus install` writes the plists and loads them. In our own haus a new plist is a file in git, with a link to it. The last line puts the file into git:
 
 ```bash
 L=haus.sanctum.service-name
 cp $L.plist ~/.sanctum/launchagents/live/
 ln -s ~/.sanctum/launchagents/live/$L.plist ~/Library/LaunchAgents/
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/$L.plist
+cd ~/.sanctum && gitsync -m "new job: $L" launchagents/live/$L.plist
 ```
 
 ---
@@ -299,7 +278,7 @@ The master test runner. It does not probe ports itself — it runs every other s
 ~/.sanctum/tests/run-all.sh [--quiet]
 ```
 
-It runs five families of suites, in order:
+These are the main families of suites, in order:
 
 | Family | What it covers |
 |--------|----------------|
@@ -308,6 +287,9 @@ It runs five families of suites, in order:
 | Connections | HA (localhost / LAN / Tailscale / Cloudflare), VM SSH, health ingester, tunnel, keychain |
 | Skills | per-skill test scripts under `openclaw-skills/` |
 | Dashboards | Command Center and Health Center `vitest` suites |
+| Shell | every `bats` file it finds |
+| Self-healing | R2D2, Qui-Gon and the secrets, in `pytest` |
+| Voice and sound | the LiveKit token minter, the voice tools and the Sonos bridge |
 
 Bash suites and `vitest` suites get their pass/fail/skip counts parsed and rolled up into one summary:
 
@@ -331,13 +313,13 @@ That one failed suite is usually Connections, and it is usually the external dri
 
 ## Watchdog
 
-The watchdog is no longer a shell script on a timer — it is a long-running Rust daemon (`sanctum-watchdog`, built into the unified `sanctumd` binary) managed by the `haus.sanctum.watchdog` LaunchAgent with `KeepAlive`, so launchd respawns it if it ever dies. It monitors all enabled services and attempts auto-healing via `service-doctor`. It's the night shift security guard of your infrastructure — mostly bored, occasionally essential, and now on the payroll full-time instead of clocking in every ten minutes.
+The watchdog is no longer a shell script on a timer — it is a long-running Rust daemon (`sanctum-watchdog`, built into the unified `sanctumd` binary) managed by the job `haus.sanctum.watchdog` with `KeepAlive`, a system LaunchDaemon in our haus and a LaunchAgent on a new Mac, so launchd respawns it if it ever dies. It monitors every service that has a manifest and attempts auto-healing via `service-doctor`. It's the night shift security guard of your infrastructure — mostly bored, occasionally essential, and now on the payroll full-time instead of clocking in every ten minutes.
 
 It exposes a status API on `127.0.0.1:2187` and logs to `~/.openclaw/logs/watchdog-rust.log`.
 
 ### Behavior
 
-1. Iterates through all services with `enabled: true` in `instance.yaml`
+1. Every 10 minutes, reads the service manifests in `~/.sanctum/services/`
 2. Checks each service's health (port check, process check, or custom probe)
 3. If a service is unhealthy, invokes `service-doctor` to attempt recovery
 4. Logs all results to `~/.openclaw/logs/watchdog-rust.log`
@@ -365,40 +347,38 @@ It writes to two `restic` repositories, both encrypted with a passphrase stored 
 
 | Repo | Role |
 |------|------|
-| `/Volumes/Backup/sanctum-restic` | Primary — fast local disk, full history |
+| `/Volumes/Ark/sanctum-restic` | Primary — fast local disk, full history |
 | `rclone:gdrive-sanctum:sanctum-restic` | Cloud — offsite, encrypted before it leaves the Mac |
 
 Each run only ships *changed blocks* (typical delta: tens of MB), then enforces GFS retention with `restic forget --prune` (7 daily / 4 weekly / 12 monthly). On full success it beats an off-box dead-man's-switch on GitHub, so an overdue backup pages even if this Mac, launchd, and Force Flow are all dead. There is no `--destination` flag — the two repos are the design, not a default to override.
 
-The full operational playbook lives in [Backup & Restore](/operations/backup-restore/).
+The backup of the download is another one, `sanctum backup`: [Backup & Restore](/operations/backup-restore/) is about that.
 
 ---
 
-## sanctum-restore.sh
+## Get Files Back
 
-The undo button for your entire haus infrastructure.
-
-```bash
-~/Backups/sanctum-restore.sh [YYYY-MM-DD]
-```
-
-| Argument | Description |
-|----------|-------------|
-| `YYYY-MM-DD` | Which dated snapshot to restore. Omit it to take the latest. |
+The undo button for your entire haus infrastructure is `restic` itself. It reads the same repositories, with the passphrase from the Keychain:
 
 ```bash
-# Restore the most recent snapshot
-~/Backups/sanctum-restore.sh
+export RESTIC_PASSWORD_COMMAND="security find-generic-password \
+  -a sanctum-backup -s sanctum-backup-key -w"
+R=/Volumes/Ark/sanctum-restic
 
-# Restore a specific day
-~/Backups/sanctum-restore.sh 2026-03-19
+# List the snapshots
+restic -r $R snapshots
+
+# Restore the newest one into an empty folder
+restic -r $R restore latest --target ~/restored
 ```
 
-The script previews the source, prompts before it overwrites anything, then restores the configs in place.
+Your current files stay as they are. Look into `~/restored`, and take what you need. For an older day, write the ID from the list in place of `latest`.
 
 <Aside type="caution">
-Restore does not automatically reload LaunchAgents. After a restore, you should either reboot or manually reload affected services via `launchctl`. The restore script puts everything in place. Getting macOS to acknowledge the new files is a separate negotiation.
+Restored plists do not load themselves. After you put them back, reboot or load the affected services via `launchctl`. Getting macOS to acknowledge the new files is a separate negotiation.
 </Aside>
+
+On an installed Sanctum, `sanctum backup restore` does the same job: see [Backup & Restore](/operations/backup-restore/#get-your-files-back).
 
 ---
 
@@ -406,16 +386,19 @@ Restore does not automatically reload LaunchAgents. After a restore, you should 
 
 | Command | Purpose |
 |---------|---------|
-| `openclaw gateway start` | Start the Mac gateway |
-| `openclaw gateway stop` | Stop the Mac gateway |
-| `openclaw agent --agent main --message "..."` | Send a message to an agent |
-| `sanctum haus install` | Write and load the jobs of the download, on a new Mac |
-| `sanctum haus status` | Show each service, and name the one that is missing |
+| `ssh openclaw 'systemctl --user restart openclaw-gateway'` | Restart the gateway in the VM |
+| `openclaw agent --agent main --message "..."` | Send a message to an agent (inside the VM) |
 | `~/.sanctum/tests/run-all.sh` | Run the full test suite |
 | `curl -s http://127.0.0.1:2187/health` | Query the watchdog daemon's health |
 | `~/Backups/sanctum-backup.sh` | Run the restic backup |
-| `~/Backups/sanctum-restore.sh [YYYY-MM-DD]` | Restore from a dated snapshot |
+| `restic -r /Volumes/Ark/sanctum-restic snapshots` | List the snapshots |
 | `launchctl bootstrap gui/$(id -u) <plist>` | Load a LaunchAgent |
 | `launchctl bootout gui/$(id -u) <plist>` | Unload a LaunchAgent |
 | `launchctl print gui/$(id -u)/<label>` | Check agent status |
-| `systemctl --user restart openclaw-gateway.service` | Restart VM gateway |
+
+### With the Download
+
+| Command | Purpose |
+|---------|---------|
+| `sanctum haus install` | Write and load the jobs of the download, on a new Mac |
+| `sanctum haus status` | Show the 12 core services, and on a new Mac name each job that does not run |
