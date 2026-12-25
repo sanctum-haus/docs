@@ -13,7 +13,7 @@ recall once it is indexed.
 **Do not open a public GitHub issue.** Use either:
 
 - **GitHub Security Advisories** — preferred. Draft one at
-  <https://github.com/sanctum-haus/sanctum-docs/security/advisories/new>.
+  <https://github.com/sanctum-haus/docs/security/advisories/new>.
 - **Email** — `security@sanctum.run`.
 
 ## Especially welcome

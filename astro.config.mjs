@@ -23,6 +23,7 @@ export default defineConfig({
 				{ icon: 'x.com', label: 'Follow @LeSanctum', href: 'https://x.com/LeSanctum' },
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/sanctum-haus' },
 			],
+			editLink: { baseUrl: 'https://github.com/sanctum-haus/docs/edit/main/' },
 			customCss: [
 				'@fontsource-variable/bricolage-grotesque/standard.css',
 				'@fontsource-variable/instrument-sans',
