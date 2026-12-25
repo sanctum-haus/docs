@@ -30,7 +30,7 @@ floor:                        # the least that runs the whole thing, Dragon incl
   memory_gb: 32
 
 cli:                          # the download
-  checked: "1.0.25"           # the user pages were read against the code of this version
+  checked: "1.0.26"           # the user pages were read against the code of this version
   backup_at: "02:00"          # the daily backup starts then; `sanctum backup schedule --on --at` changes it
   keep_daily: 7               # what the daily backup keeps: the setup writes these 3 numbers
   keep_weekly: 4              #   into cli.cloud_backup.retention

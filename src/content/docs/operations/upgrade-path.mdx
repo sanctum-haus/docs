@@ -113,7 +113,7 @@ This is for the engine only. The command line has no way back with 1 command, so
 An update does not touch your configuration in `~/.sanctum/instance.yaml`, your keys in the Keychain, or your notes in `~/.sanctum/memory`.
 
 <Aside type="note" title="The certificates of the local engine renew themselves">
-The parts of the engine know each other by certificates that `sanctum haus install` made on this Mac. They last 1 year. Your Mac makes new ones 30 days before the end, between 02:00 and 05:00, and starts the services again. In the last 14 days it does not wait for the night. `sanctum haus status` shows the date.
+The parts of the engine know each other by certificates that `sanctum haus install` made on this Mac. They last 1 year. Your Mac makes new ones 30 days before the end, between 02:00 and 05:00, and starts the services again. In the last 14 days it does not wait for the night. `sanctum haus status` shows the date. After `sanctum service-user install`, only you can restart the proxy: the same command shows you how.
 </Aside>
 
 ## Remove it
