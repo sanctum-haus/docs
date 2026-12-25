@@ -1,0 +1,80 @@
+---
+title: "2026-12-25: The Key Nobody Can Cut Twice"
+description: "What should a backup program say when the key is gone, and the copy of the key too? Ours had the right sentence, and then it handed you a text editor. Version 1.0.26 says the hard part, offers a new start, and touches nothing of the old store."
+heroImage: "./images/hero-2026-12-25-the-key-nobody-can-cut-twice.png"
+heroPrompt: "The front view of a wooden key board in an old locksmith's workshop: rows of small iron hooks, each hook holds one old key, and exactly one hook in the middle is empty. On this empty hook hangs only the thin glowing teal outline of a missing key. Below the board, half in the shadow, stands a heavy iron strongbox with a closed round lock. Wide horizontal technical pencil sketch, dark background, clean lines, teal localized accent light on the outline of the missing key only, no people, no text, no letters, no numbers."
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+![Pencil sketch of a wooden board full of old keys on hooks, where one key is only a glowing teal outline, above a locked strongbox](./images/hero-2026-12-25-the-key-nobody-can-cut-twice.png)
+
+The old Mac is gone, and the only key to its backup went with it. What should the program on the new Mac say now?
+
+No backup program likes the honest answer: we cannot open it either. Ours always said it. It was the next sentence that needed work.
+
+## A right answer, and a text editor
+
+Picture a slow disaster. In spring, somebody uninstalls Sanctum. The uninstall takes the keys out of the Keychain, as it should, and leaves the settings. In autumn they come back. The setup reads the settings, finds the store in the cloud, and has no key for it.
+
+There was a copy of the key, in a file. The file was on the desktop of the old Mac.
+
+Up to version 1.0.25, our setup told the truth here: nobody can open this store without its own key. Then it gave the person an errand. Open a hidden settings file, find the right part, delete it by hand, and start again.
+
+So on the day when you learn that your backup is gone for good, we asked you to edit YAML.
+
+## Bad news first, then a hand
+
+The files are encrypted on your Mac before they leave it. The company that stores them cannot read them. We cannot read them. There is no second key in a drawer, because a second key in a drawer is exactly what you want a lock to prevent.
+
+That is a promise on a good day, and it is the same promise on this one. What we can change is the order, and who does the work:
+
+<Steps>
+
+1. The setup names the store, and says that nobody can open it without its key.
+2. It asks if you have the key file. With the file, 1 command brings the key back, and this story ends well.
+3. Without it, the setup offers a new store with a new key, and waits for your yes.
+
+</Steps>
+
+After the yes, it changes the settings itself, and it keeps a copy of the old ones.
+
+The old store stays exactly where it is. We do not tidy it up, because people find things: a USB stick in a winter coat, a printout in a folder named "misc". If the key turns up in March, the files are still there.
+
+A script gets no such offer. Without a person at the keyboard, the setup stops and changes nothing. A new start is a decision, and a pipe cannot make one.
+
+## Twelve ways to celebrate too early
+
+Then we gave the repair to a reader who is hired for doubts, and asked for everything that was still wrong. The list had 12 points. We are fond of these 3:
+
+| # | What happens | What our program made of it |
+|---|---|---|
+| 1 | The setup writes a small test file into the new store | `sanctum status` counted it, and said that 1 backup is there |
+| 2 | The daily job remembers how yesterday went | It gave the good health of the old store to the new, empty one |
+| 3 | The wrong key is in the Keychain, the right one is in the file | The restore kept the wrong one, and blamed something else |
+
+Look at the first line again. A person has just lost a year of files, starts over, and the program reports a backup. It was our own test, waving from an empty room.
+
+All 12 are repaired, with tests that fail as soon as somebody takes the repair away.
+
+<Aside type="tip">
+Do you have 5 minutes today? Run `sanctum keys backup ~/Desktop/sanctum-keys.enc`, and move the file to something that does not live inside your Mac. Keep the passphrase in a different place. Then forget about this page.
+</Aside>
+
+## Also in the box
+
+Version 1.0.26 brings more. You may notice these 3:
+
+- **The Python Dragon installs again.** Our update feed had asked for a version of a package that does not exist. Nothing complained, because nothing had checked. Now the program brings its own list, with checksums.
+- **An outage no longer costs you the question.** When Claude or Gemini is away, the model on your Mac answers, and 1 line says so.
+- **Both AI keys take 1 button.** The setup page tries both, keeps the one that works, and says what is wrong with the other.
+
+`sanctum update` gets it.
+
+## Lineage
+
+- [Backup and restore](/operations/backup-restore/): the key file, the first backup, and the way back on a new Mac
+- [The Lock We Try to Pick Every Morning](/operations/2026-12-25-the-lock-we-try-to-pick-every-morning/): the other half of the story, where the key is there and must not work
+- [All changes in version 1.0.26](https://github.com/sanctum-haus/sanctum-cli/blob/main/CHANGELOG.md)
+
+If you lose the key, we will tell you the truth, and then we will help you start again. We would still prefer the 5 minutes.

@@ -39,7 +39,7 @@ You never have to know any of that. Sanctum's `ha-green-toolkit` already does. I
 
 4. **Mint the owner token.** In Home Assistant, go to your profile, then Security, then Long-Lived Access Tokens, and create one. That single token is the key Sanctum uses for everything.
 
-5. **Pair it.** Run `sanctum onboard`. Its last chapter finds the Green, asks for the token and tests it. Then it asks which phone gets the alerts. The token stays on this Mac, in `~/.sanctum/secrets/ha-token` (mode 600).
+5. **Pair it.** Run `sanctum onboard`. Its last chapter finds the Green, asks for the token and tests it. Then it asks which phone gets the alerts. `sanctum setup` asks the same in your browser. The token stays on this Mac, in `~/.sanctum/secrets/ha-token` (mode 600).
 
    Your Green has another address? Give it: `HA_GREEN_URL=http://address:8123 sanctum onboard`.
 

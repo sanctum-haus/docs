@@ -18,7 +18,7 @@ sanctum <command> [args]
 Most commands read `~/.sanctum/instance.yaml` and fail blunt when it's missing or invalid; [`sanctum init`](#sanctum-init) writes a minimal one. The errors are deliberately curt: Sanctum is for technical-friend hausholds, and we trust you with the real line.
 
 <Aside type="note">
-No global `--verbose`; the few commands that need it take `--traceback`. Past what `sanctum doctor` and `sanctum logs <service>` give you, the source is one short Python file per command under `sanctum_cli/commands/`.
+There is no `--verbose`. When a command fails, `sanctum --traceback COMMAND` shows the Python error behind it. Past what `sanctum doctor` and `sanctum logs <service>` give you, the source is one short Python file per command under `sanctum_cli/commands/`.
 </Aside>
 
 ---
@@ -298,7 +298,7 @@ If a step does not work, the last lines name it, and the command exits `1`.
 `~/.sanctum/` gets the name `~/.sanctum.purged-YYYY-MM-DD-HHMMSS` rather than an `rm -rf`, so a fat-fingered purge has a way back. The rest of the list stays where it is.
 
 <Aside type="caution">
-Uninstall revokes your Keychain credentials. Run `sanctum keys backup` first, or you'll re-mint every key by hand on the next install.
+Uninstall revokes your Keychain credentials. Run `sanctum keys backup` first, or you'll re-mint every key by hand on the next install. `sanctum onboard` and `sanctum setup` then ask for the new keys of your backup store.
 </Aside>
 
 ---
@@ -603,7 +603,7 @@ Global options; everything else routes to the command.
 | Option | Behavior |
 |--------|----------|
 | `--version` | Print the CLI version and exit `0` |
-| `--traceback` | Print a full traceback on an uncaught exception (otherwise you get the curt line) |
+| `--traceback` | Show the Python error behind a failure, for a bug report. It stands before the command. Read the text before you send it |
 | `-h`, `--help` | Print the usage banner and exit `0` |
 
 ```bash
@@ -621,7 +621,7 @@ sanctum --help       # → command roster
 | `1` | User error: bad input. Also a check the command ran that failed: `self-test` with a failing probe, `backup schedule` with a problem, `service-user check` with wave-1 expected and unhealthy, `update` when Homebrew is missing, `brew` fails, a part stays old or the self-test gate fails; and `init` when it cannot read or safely edit the file |
 | `2` | Provider error: a rate limit, a rejected key, a model that is unavailable. Typer's usage errors (an unknown command, a missing argument or subcommand) also exit `2` |
 | `3` | Network error: a DNS lookup or a connection that fails |
-| `4` | Local error: Keychain, disk, a tool or helper script the command needs and cannot find (`restic` for `sanctum backup`, the tailnet-toolkit scripts for `sanctum node ha-check` and `apply-names-local`; `update` without Homebrew exits `1`), or a `sanctum` binary on a world-writable path |
+| `4` | Local error: Keychain, disk, a tool or helper script the command needs and cannot find (`restic` for `sanctum backup`, the tailnet-toolkit scripts for `sanctum node ha-check` and `apply-names-local`; `update` without Homebrew exits `1`), a `sanctum` binary on a world-writable path, or `sanctum net heal --install` with a `sanctum` that root does not own, such as the one from Homebrew |
 | `5` | Configuration error: an `instance.yaml` that is missing, cannot be read or fails the schema, or `sanctum service-user install` on a satellite or on a Mac without its programs |
 
 ---
@@ -648,7 +648,7 @@ sanctum --help       # → command roster
 | `sanctum backup schedule` | The daily backup: show it, or switch it `--on` or `--off` |
 | `sanctum backup restore <snapshot> <folder>` | Bring your files back; `--include PATH` takes 1 file or 1 folder |
 | `sanctum keys backup <path>` | Encrypt your Keychain credentials to a portable bundle |
-| `sanctum council` / `sanctum ui` | Talk to the local model, in the terminal or in the browser |
+| `sanctum council` / `sanctum ui` | Talk to the local model, in the terminal or in the browser. `cat notes.txt \| sanctum council "What is missing?"` sends a text with the question |
 | `sanctum chat` | 1 question to the local model, or to Claude or Gemini after you gave that key. `sanctum chat -f notes.txt "Sum this up"` sends a text with it |
 | `sanctum code` / `sanctum vision` | Talk to Claude (`code`) or Gemini (`vision`) with your own key. Your words go there [as you wrote them](/operations/privacy/) |
 | `sanctum onboard` | One-shot first-run: recipe → cloud → copy of the key → first backup → canary → daily backup |

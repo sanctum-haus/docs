@@ -38,7 +38,7 @@ Onboarding offers to do step 1 with you, right after it makes the key. That file
 
 </Steps>
 
-Did you make such a file with version 1.0.22 or older? Make a new one, because the old file does not hold the address of the backup.
+Did you make such a file with version 1.0.22 or older? Make a new one, because the old file does not hold the address of the backup. Does the address of your store have a password in it? Then a file from version 1.0.25 or older does not hold it either.
 
 Do you want to see the key itself, for example to write it on paper? This command prints it on your screen:
 
@@ -160,6 +160,8 @@ The sign-in to Google is not in the key file. After step 2, run `sanctum cloud s
 </Steps>
 
 After that, `sanctum onboard` sets up the new Mac, and it goes on with the same store. It cannot make the old key again, so the key file always comes first.
+
+Is the key file lost too? Then nobody can open the old store, and we cannot either. `sanctum onboard` offers a new one, and your old files stay where they are.
 
 Is your file from version 1.0.22 or older? It does not hold the address. Put your copy of `instance.yaml` into the folder `~/.sanctum` before step 2. Without that copy, run `sanctum onboard` after step 2: it finds the old store in your cloud account and asks to use it again. Then restore your old backup by its name, because `latest` is a new one by then.
 

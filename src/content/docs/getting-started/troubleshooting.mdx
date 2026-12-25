@@ -71,7 +71,27 @@ sanctum backup run --recipe family
 
 ### `both cloud_backup.primary and .secondary already configured`
 
-Each run of `sanctum cloud setup` fills the next free place, and there are 2 places. Your backup still works. To change it, open `~/.sanctum/instance.yaml` and remove 1 of the 2 blocks.
+Each run of `sanctum cloud setup` fills the next free place, and there are 2 places. Only a store whose key is lost gives its place to a new one, after your yes. Your backup still works. To change it, open `~/.sanctum/instance.yaml` and remove 1 of the 2 blocks.
+
+### `this Mac has restic ..., and Sanctum needs 0.17.1 or newer`
+
+The backup uses the program `restic`, and yours is too old to say that a key is wrong. This command updates it:
+
+```bash
+brew upgrade restic
+```
+
+Then run `sanctum cloud setup` again. A daily backup that works goes on in the meantime.
+
+### `the key of your backup store is not on this Mac`
+
+The key file from `sanctum keys backup` brings it back:
+
+```bash
+sanctum keys restore FILE
+```
+
+Is that file lost too? The message names the command that offers a new store. Did you make the store yourself? Then its key is the password that you gave it, and the message says how to type it again.
 
 ### The backup is saved `without` some files
 
@@ -132,7 +152,7 @@ The engine needs macOS <Fact name="brain.macos" /> or later. You do not need a F
 
 ### `claude call failed`
 
-`sanctum code` always goes to Claude. `sanctum chat` goes there when `sanctum status` names `claude` as the default provider. Both need your own [Anthropic API key](https://platform.claude.com/settings/keys) and a working connection. Run `sanctum onboard` again to give a new key. It tries the key first, so a typo does not cost you the old one. This line asks the model on your Mac, with no key:
+`sanctum code` always goes to Claude. `sanctum chat` goes there when `sanctum status` names `claude` as the default provider. Both need your own [Anthropic API key](https://platform.claude.com/settings/keys) and a working connection. Run `sanctum onboard` again to give a new key. It tries the key first, so a typo does not cost you the old one. In an outage, `sanctum chat` asks the model on your Mac by itself, unless you named Claude for that question. This line asks the model on your Mac, with no key:
 
 ```bash
 sanctum chat --provider mlx_local "hello"

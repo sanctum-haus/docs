@@ -65,18 +65,13 @@ Which model seat answers by default, and the rules that override it. `routing.ru
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
-| `default_provider` | `claude \| gemini \| mlx_local` | `claude` | Provider used when no rule matches and `routing.fallback` is not set. `sanctum onboard` writes it after it tested your key. |
+| `default_provider` | `claude \| gemini \| mlx_local` | `claude` | Provider used when no rule matches and `routing.fallback` is not set. `sanctum onboard` and `sanctum setup` write it after they tested your key. They change `routing.fallback` too, when it is there. |
 | `routing.rules` | `list` | `[]` | Ordered `when`/`then` rules. First match wins. |
-| `routing.fallback` | `claude \| gemini \| mlx_local` | `claude` | Provider used when no rule matches. If you set it, it wins over `default_provider`. |
+| `routing.fallback` | `claude \| gemini \| mlx_local` | `claude` | Provider used when no rule matches. If you set it, it wins over `default_provider`, so you need only 1 of the 2. `sanctum status` says when they differ. |
 
 ```yaml
 cli:
   default_provider: claude
-  routing:
-    rules:
-      - when: { offline: true }
-        then: mlx_local
-    fallback: claude
 ```
 
 A `then:` value names a *seat* — `claude`, `gemini`, or `mlx_local` — not a specific model. Which model sits behind each seat lives in the provider block below, so you can swap the model without rewriting every rule. It is the same seat vocabulary the [Smart Router](/architecture/dynamic-model-routing/) speaks one layer up.
