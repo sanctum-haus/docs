@@ -3,6 +3,12 @@
 # would otherwise route through the Astro 404 handler. Documented at:
 # https://developers.cloudflare.com/pages/configuration/headers/
 
+# Our own scripts only. The host puts a visitor counter into each page by
+# itself; with this line no browser runs it. 'unsafe-inline' and
+# 'wasm-unsafe-eval' are for our own pages and their search.
+/*
+  Content-Security-Policy: script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'
+
 /install.sh.sha256
   content-type: text/plain; charset=utf-8
 

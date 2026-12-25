@@ -1,0 +1,83 @@
+---
+title: "2026-12-25: At Noon the Clock Thinks About Tomorrow"
+description: "On the last day of a holiday, screen time closed the consoles at noon, as if school had started 1 day early. How 1 pair of hours answered 2 different questions, and why the repair is not allowed to be generous."
+heroImage: "./images/hero-2026-12-25-at-noon-the-clock-thinks-about-tomorrow.png"
+heroPrompt: "A small mechanical gatekeeper made of brass clockwork lowers a wooden barrier at the foot of a snowy sledding hill in full daylight, one day too early, while a lonely wooden sled leans on the barrier and waits. Wide horizontal technical pencil sketch, dark background, clean lines, amber localized accent light on the gatekeeper's lantern only, no text, no letters, no numbers."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Pencil sketch of a brass clockwork gatekeeper who turns a crank and lowers a striped barrier across a snowy sledding hill, while a wooden sled leans on it](./images/hero-2026-12-25-at-noon-the-clock-thinks-about-tomorrow.png)
+
+Imagine the last day of the Christmas holidays. There is snow, there is hot chocolate, and Alex has one more race to win. At noon the screen goes dark.
+
+Nobody had done anything wrong. The clock had simply started to think about tomorrow.
+
+## Two questions in one coat
+
+[Screen time](/operations/screen-time-enforcement/) asks a small question every 30 seconds: may this screen be open? To answer it, the engine needs to know what kind of day it is. A school day, a Friday, a weekend and a holiday each have 2 hours of their own. One says when the screens wake up. The other says when they go to bed.
+
+Here is the clever part. Bedtime has nothing to do with today. It depends on tomorrow, as every parent knows who has tried a late movie on a Sunday. So at noon the engine takes the hours that fit tomorrow. That works beautifully, and it has worked for months.
+
+But the hours travel as a pair. With the early bedtime of a school day comes the wake-up hour of a school day, which is 3:30 PM, because that is when a child comes home.
+
+| # | On the last day off | What Alex sees | What the engine thinks |
+|---|---|---|---|
+| 1 | 8:00 AM | Open | A holiday. How nice |
+| 2 | 11:59 AM | Open | Still a holiday |
+| 3 | 12:00 PM | Dark | School tomorrow, so this is a school day. We open at 3:30 |
+| 4 | 3:30 PM | Open | Welcome home from school |
+| 5 | 8:30 PM | Dark | School tomorrow. Good night |
+
+Rows 1, 2 and 5 are right. Rows 3 and 4 were written by somebody who thinks ahead.
+
+## Why nobody had noticed
+
+A holiday has to end between Monday and Friday for this to happen. When it ends on a Sunday, the Sunday has hours of its own, and they win. So it is a matter of a few afternoons per year, and on those afternoons a child who says "but it is still a holiday" sounds like every child on every other afternoon.
+
+The tests were green, all of them. They knew the holidays well. No test had ever stood in the living room at half past noon on the last day.
+
+We found it with the next of these afternoons only a few days away. That is the nicest thing you can say about a fault.
+
+## A repair that may not be generous
+
+The easy repair says: on a day off, everything is open. It is also wrong. The bedtime would move too, and the first morning of school would be a very quiet one, in the bad sense.
+
+So the 2 questions now go to 2 different people:
+
+- **Today** says when the screens wake up. A day off opens at the holiday hour and stays open, also the last one.
+- **Tomorrow** says when they go to bed. That did not change at all.
+- **After bedtime** the morning belongs to tomorrow again. Otherwise a console would open at 8:00 AM on a school day, and it would be right.
+
+There is a fourth rule, for the file in which a parent writes the hours. If the engine cannot read an hour there, the stricter one stays. A typing mistake must never open a screen, because within a week somebody in the haus would be very good at typing mistakes.
+
+Then we let the old engine and the new one walk through the same calendar, side by side. They disagree on the last days off, from noon to the school hour. They agree on everything else. That is precisely how much they should disagree.
+
+<Aside type="tip">
+When a rule holds 2 times, ask of each one which day it belongs to. The morning belongs to today. The evening belongs to tomorrow. If one line of code answers for both, it will be right for 11 months.
+</Aside>
+
+## The phone that said "iPhone"
+
+While we had the hood open, a second thing looked at us. A phone had been on the Wi-Fi during bedtime, and the engine had said nothing about it. Our own page promised that a new device is paused at night.
+
+It is, if its name says nothing. This one said "iPhone". That is a name, technically. It is the name of about a billion things, and one of them is always in somebody's bed.
+
+Now a parent gets 1 message without a sound, 15 minutes after a phone, a tablet or a computer that is on nobody's list shows up during bedtime. The same device is mentioned at most once a week. The engine does not pause it by itself, because your own new phone is also called "iPhone", and the person who pays for the Wi-Fi should not be the first one to learn that it works.
+
+If you want the pause anyway, it is 1 line in `devices.yaml`:
+
+```yaml
+guest_rules:
+  pause_phones_and_computers: true
+```
+
+Then your visitors are paused too. We mention it here so that you can choose which conversation you prefer to have.
+
+## Lineage
+
+- [Screen time enforcement](/operations/screen-time-enforcement/): what the engine can stop, and how it checks that it did
+- [Opening the Sanctum Haus organization](/operations/2026-12-21-sanctum-haus-org-and-screen-time/): how the engine left the haus
+- [sanctum-screen-time on GitHub](https://github.com/sanctum-haus/sanctum-screen-time): the code, the tests, and the last day off
+
+The last day of the holidays is a holiday again, right up to bedtime. After that it is a school night, and no clock in the haus wants to talk about it.
