@@ -39,13 +39,16 @@ If a service doesn't need to talk to the LAN, it doesn't get to: it listens on `
 
 ## Secret Rotation
 
-Three LaunchAgents, one doctrine: **scan and notify daily, auto-rotate only where the provider has a real management API, paste-and-propagate everywhere else.** Mechanism, audit log shape, and per-secret schedules live in [Secret Rotation](/operations/secret-rotation/).
+SOPS is the source of truth. The Keychain is a cache that is rebuilt from it, and 1Password is the backup.
 
-| Schedule | Agent | Behavior |
+One doctrine: **look every day, renew by itself what the haus makes itself and the 1 key of Google that has a safe interface, and tell a human about the rest.** Mechanism, audit log shape, and per-secret schedules live in [Secret Rotation](/operations/secret-rotation/).
+
+| Schedule | Job | Behavior |
 |---|---|---|
-| 06:00 ET daily | `com.sanctum.secret-rotation-scan` | Greps git remotes + files for exposed token patterns. Detect-only. |
-| 06:15 ET daily | `com.sanctum.secret-age-check` | Alerts via Force Flow when any tracked secret is past its `rotation_max_age_days`. |
-| 06:30 ET daily | `com.sanctum.openrouter-auto-rotate` | Mints + propagates + revokes via OpenRouter's management API once past 85 days. No human. |
+| Daily 09:15 | `haus.sanctum.haus-watch` | Scans every repository and its history for exposed keys, and compares the age of each key with its limit. Detect-only. |
+| Daily 09:30 | `haus.sanctum.secrets-sync-drift-check` | Repairs the Keychain from SOPS when they differ, and notes on the dashboard when the 1Password backup is behind. |
+| Daily 03:15 | `haus.sanctum.gemini-rotate` | Renews the key of Google when it is 90 days old. No human. |
+| 1st of the month, 03:30 | `haus.sanctum.rotate-secrets` | Renews the tokens that the haus makes for itself. No human. |
 
 ## SSH Hardening
 
@@ -67,9 +70,9 @@ This means a compromised VM can't phone haus, can't exfiltrate data, can't join 
 
 | Location | Purpose |
 |----------|---------|
-| macOS Keychain | Runtime token access |
+| macOS Keychain | Runtime token access, rebuilt from SOPS |
 | Password manager | Backup copies |
-| VM & Git SOPS (`age1pq1`) + encrypted `SanctumVault` | Post-quantum `ML-KEM-768 + X25519` encrypted secrets |
+| VM & Git SOPS (`age1pq1`) + encrypted `SanctumVault` | The source of truth, encrypted with post-quantum `ML-KEM-768 + X25519` |
 
 Secrets are **never** stored in config files, git repos, or environment variables on disk. Every SOPS store is encrypted exclusively to a post-quantum `age1pq1` (`ML-KEM-768 + X25519`) recipient with zero classical `age1` recipient stanzas remaining. Root CA private keys never reside in plaintext on active runtime filesystems — once leaf certificates are minted, the CA keys go into encrypted cold storage. Runtime HTTP probes and Keychain writers pass credentials strictly over standard input (`-H @-` via `sanctum_pq_curl` and `security -i`), backed by a monotonic CI ratchet, so credentials never appear in a local `ps` listing.
 
@@ -131,7 +134,7 @@ Mathematical breakthroughs rarely wait for industry migration schedules. Sanctum
 | Scenario | Threat | Sanctum Defense |
 |---|---|---|
 | **S1 — RSA broken** | Shor / factoring breakthrough | **Zero RSA anywhere** — all active certificates are ECDSA (`P-256` / `P-384`) or `ML-DSA-65`; `sanctum haus` mints ECDSA `P-384` (365-day leaves). |
-| **S2 — ECC broken** | Discrete-log breakthrough (P-256 / Curve25519) | Strict **`SANCTUM_TLS_KX=hybrid-only`** **`X25519MLKEM768`** TLS 1.3 (`rustls` + `aws-lc-rs`, classical-only handshakes refused at TCP/TLS accept) across **all five Sanctum TLS listeners** (`:1111`, `:4078`, `:4040`, `:1337`, and satellite `:6502`), post-quantum-only Cloudflare QUIC origin tunnel (`TUNNEL_POST_QUANTUM=true`) + TLS 1.3 edge floor, post-quantum **`age1pq1`** (`ML-KEM-768 + X25519`) SOPS secret stores at rest, hybrid WireGuard across every Tailscale 1.106+ node, and zero-fallback **`mlkem768x25519-sha256` / `sntrup761x25519-sha512@openssh.com`** SSH KEX + hybrid **`ssh-mldsa44-ed25519`** auth. |
+| **S2 — ECC broken** | Discrete-log breakthrough (P-256 / Curve25519) | Strict **`SANCTUM_TLS_KX=hybrid-only`** **`X25519MLKEM768`** TLS 1.3 (`rustls` + `aws-lc-rs`, classical-only handshakes refused at TCP/TLS accept) across **the Sanctum TLS listeners** (`:1111`, `:4078`, `:4040`, `:1337`, and satellite `:6502`), post-quantum-only Cloudflare QUIC origin tunnel (`TUNNEL_POST_QUANTUM=true`) + TLS 1.3 edge floor, post-quantum **`age1pq1`** (`ML-KEM-768 + X25519`) SOPS secret stores at rest, hybrid WireGuard across every Tailscale 1.106+ node, and zero-fallback **`mlkem768x25519-sha256` / `sntrup761x25519-sha512@openssh.com`** SSH KEX + hybrid **`ssh-mldsa44-ed25519`** auth. |
 | **S3 — Lattices broken** | Structural break of ML-KEM / ML-DSA | Hybrid combiners retain full classical + symmetric security; **NIST FIPS 205 `SLH-DSA-SHA2-128s`** stateless hash-based composite signatures in `sanctum-vault` (`ed25519+slh-dsa-sha2-128s`) and the `sanctum-cli` mesh signer (`CompositeSlhDsaEd25519Signer`). |
 | **S4 — Crypto Apocalypse** | Simultaneous RSA + ECC + Lattice collapse | Pure symmetric & information-theoretic layers: **`sanctum-pq-terminator --psk-file`** (256-bit out-of-band PSK `AES-256-GCM` + `HMAC-SHA256` outer tunnel), **`sanctum-vault-armor` v2** (information-theoretic `GF(256)` Shamir symmetric witness layer alongside TOPRF + ML-KEM-768), **`sanctum-vault` `X-Wing-S4-v2`** triple-family combiner + `RecoveryContainerV2` (independent per-recipient KEKs + offline 256-bit device mix key), and AES-256-GCM + Argon2id backups. |
 

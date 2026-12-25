@@ -63,7 +63,7 @@ Known-noise zones (expected to contain divergent-basename files, skipped):
 | Artefact | Path |
 |---|---|
 | Script | `/Users/neo/.sanctum/scripts/drift-sentinel.sh` |
-| LaunchAgent | `/Users/neo/Library/LaunchAgents/com.sanctum.drift-sentinel.plist` |
+| LaunchDaemon | `/Library/LaunchDaemons/haus.sanctum.drift-sentinel.plist` |
 | State (read by morning briefing) | `/Users/neo/.sanctum/state/drift-sentinel.json` |
 | Structured log | `/Users/neo/.openclaw/logs/drift-sentinel.log` |
 | Alert pipe | `POST http://127.0.0.1:4077/notify` (Force Flow, 30-min cooldown) |
@@ -101,10 +101,10 @@ The screen-time stack is already safe — the ARP fallback in `_poll_presence`
 compensates. What needs clearing is the SDK state, and the bridge wants a bounce:
 
 ```bash
-launchctl kickstart -k gui/$(id -u)/com.sanctum.firewalla
+sudo launchctl kickstart -k system/haus.sanctum.firewalla
 ```
 
-If Firewalla drifts twice in one day, read `/Users/neo/.openclaw/logs/firewalla-bridge.stderr`
+If Firewalla drifts twice in one day, read `/Users/neo/.openclaw/logs/firewalla-bridge.log`
 for an upstream SDK upgrade hint.
 
 **stale-import drift.**
@@ -116,7 +116,7 @@ mv /Users/neo/.sanctum/force-flow/screen_time.py \
    /Users/neo/.sanctum/force-flow/screen_time.py.stale-$(date +%Y%m%d-%H%M%S)
 ln -s /Users/neo/.sanctum/screen-time/screen_time.py \
       /Users/neo/.sanctum/force-flow/screen_time.py
-launchctl kickstart -k gui/$(id -u)/com.sanctum.force-flow
+sudo launchctl kickstart -k system/haus.sanctum.force-flow
 ```
 
 **file drift, generic.**
@@ -164,8 +164,8 @@ One command, fully reversible — it is purely observational, so removing it can
 break nothing downstream:
 
 ```bash
-launchctl unload -w ~/Library/LaunchAgents/com.sanctum.drift-sentinel.plist
-rm ~/Library/LaunchAgents/com.sanctum.drift-sentinel.plist
+sudo launchctl bootout system/haus.sanctum.drift-sentinel
+sudo rm /Library/LaunchDaemons/haus.sanctum.drift-sentinel.plist
 rm ~/.sanctum/scripts/drift-sentinel.sh
 rm ~/.sanctum/state/drift-sentinel.json ~/.openclaw/logs/drift-sentinel.*
 ```

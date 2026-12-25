@@ -77,11 +77,11 @@ Mundi is a monitoring agent, not a financial advisor. His output is informationa
 | Agent type | `specialist` |
 | Host | VM (Ubuntu 24.04, systemd user service) |
 | Model seat | `council-finance` (via `proxyd` `:4040`) |
-| Primary model | Grok (`grok-best` → `grok-4.7`) via local `sanctum-grok-proxy` (`:4200`, xAI OAuth subscription, `$0` metered) |
-| Fallback ladder | `grok-latest-metered` (OpenRouter) → `glm-53` → `deepseek-v3` → `council-brain` → `council-mlx` (local) |
+| Model | On [the roster](/architecture/agents/), with every other seat |
+| Fallback | The chain of the seat includes a model in the haus, so the books stay open when the internet does not |
 | Workspace | `~/.openclaw/workspace-mundi/` |
 | Skills | Finance toolkit |
-| Plugins | sanctum-memory (local, :42069) + Jina Reranker |
+| Plugins | Memory vault (local, :42069) |
 | Report schedule | 1st of month (monthly), Mondays (weekly summary) |
 | Data sources | Sanctum Proxy logs, utility estimates, hardware manifest |
 
@@ -115,7 +115,7 @@ mundi:
 The daily rollup runs at 23:00 because Mundi believes in closing the books before midnight. The weekly runs Monday morning because bad news pairs well with coffee.
 
 <Aside type="note">
-Mundi's `council-finance` seat rides the local Rust `sanctum-grok-proxy` (`http://127.0.0.1:4200`, xAI Grok OAuth subscription, `$0` per-token), matching the subscription-first proxy architecture used for Claude Max (`:3456`) and Gemini AGY (`:6543`). If the subscription hits a cap, `proxyd` fails over cleanly to `grok-latest-metered` and down to local `council-mlx` (`Qwen3.8-27B-4bit`).
+`council-finance` is a seat, not a model. Who answers for it is on [the roster](/architecture/agents/). When the first choice does not answer, `proxyd` walks down the seat's fallback chain, and the local brain stands in that chain.
 </Aside>
 
 ## Sample Monthly Report

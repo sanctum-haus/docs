@@ -24,10 +24,10 @@ Affinity ─▶ v_deal ─▶ prep ─▶ Mundi ─▶ Signal
 
 | Stage | Script | What it does |
 |---|---|---|
-| Sync | `affinity-sync.py` | Pulls the deal lists from the Affinity **v2** REST API into `workspace.duckdb` (the `v_deal` view). Daily, `com.sanctum.affinity-sync`. On success, re-seeds the [work graph](/architecture/crm-architecture/) so partner sessions stay current. It fetches both lists into memory *before* it takes the write lock — an earlier version connected first and held the whole archive through two paginated API calls. |
+| Sync | `affinity-sync.py` | Pulls the deal lists from the Affinity **v2** REST API into `workspace.duckdb` (the `v_deal` view). Daily, `haus.sanctum.affinity-sync`. On success, re-seeds the [work graph](/architecture/crm-architecture/) so partner sessions stay current. It fetches both lists into memory *before* it takes the write lock — an earlier version connected first and held the whole archive through two paginated API calls. |
 | Enrich | `dealflow-meeting-prep.py` | Reads the **active** pipeline from `v_deal`, fetches each deal's real meeting/email recency, and buckets it. |
-| Brief | `mundi-watch.py` | Every 30 minutes under `com.sanctum.mundi-briefing`, event-driven: it fires only on a deal-related email or a due Affinity reminder, folds the enrichment into a terse brief, and pages it through [Force Flow](/architecture/force-flow/) to Signal. |
-| Push | `affinity-push.py` | Daily under `com.sanctum.crm.linkedin-sync`, the one path that **writes** to the fund's system of record — see below. |
+| Brief | `mundi-watch.py` | Every 30 minutes under `haus.sanctum.mundi-briefing`, event-driven: it fires only on a deal-related email or a due Affinity reminder, folds the enrichment into a terse brief, and pages it through [Force Flow](/architecture/force-flow/) to Signal. |
+| Push | `affinity-push.py` | Daily under `haus.sanctum.crm.linkedin-sync`, the one path that **writes** to the fund's system of record — see below. |
 
 The active pipeline is the deals in a decision status: *Meeting Pending, To be Reviewed, 2nd/3rd Meeting, Due Diligence, Term Sheet, Refer to LP*. It is not the whole history of the list.
 
@@ -68,10 +68,10 @@ The knobs, for when you need them:
 
 ```yaml
 # Cadence (launchd)
-com.sanctum.affinity-sync:      daily 06:30      # Affinity -> v_deal
-com.sanctum.mundi-briefing:     every 30 min     # mundi-watch.py, event-driven
-com.sanctum.crm.linkedin-sync:  daily 08:40      # import, then affinity-push
-com.sanctum.crm-freshness:      hourly           # every channel vs its SLA
+haus.sanctum.affinity-sync:      daily 06:30      # Affinity -> v_deal
+haus.sanctum.mundi-briefing:     every 30 min     # mundi-watch.py, event-driven
+haus.sanctum.crm.linkedin-sync:  daily 08:40      # import, then affinity-push
+haus.sanctum.crm-freshness:      hourly           # every channel vs its SLA
 
 # Tunables (in-script constants)
 ACTIVE_STATUSES:  decision-stage statuses only

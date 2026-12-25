@@ -48,18 +48,16 @@ chmod 600 /opt/sanctum/keys/age.key
 # 3. Verify decryption round-trips
 SOPS_AGE_KEY_FILE=/opt/sanctum/keys/age.key sops -d secrets.yaml | head -3
 
-# 4. Install launchd jobs
+# 4. Install launchd jobs: copy the 4 plists from the launchd/ folder.
+#    1 is the daemon, a system job. The other 3 are user jobs.
+cp launchd/sanctum-bridge-rotate launchd/sanctum-bridge-canary ~/.sanctum/bin/
 sudo install -m 644 -o root -g wheel \
-    launchd/haus.sanctum.bridge.plist /Library/LaunchDaemons/
-sudo launchctl load -w /Library/LaunchDaemons/haus.sanctum.bridge.plist
-cp launchd/sanctum-bridge-rotate ~/.sanctum/bin/
-cp launchd/sanctum-bridge-canary ~/.sanctum/bin/
-cp launchd/com.sanctum.bridge-rotate.plist ~/Library/LaunchAgents/
-cp launchd/com.sanctum.bridge-canary.plist ~/Library/LaunchAgents/
-cp launchd/com.sanctum.bridge-manifest-sync.plist ~/Library/LaunchAgents/
-launchctl load ~/Library/LaunchAgents/com.sanctum.bridge-rotate.plist
-launchctl load ~/Library/LaunchAgents/com.sanctum.bridge-canary.plist
-launchctl load ~/Library/LaunchAgents/com.sanctum.bridge-manifest-sync.plist
+    launchd/*sanctum-bridge.plist /Library/LaunchDaemons/
+sudo launchctl load -w /Library/LaunchDaemons/*sanctum-bridge.plist
+for p in launchd/*.bridge-*.plist; do
+  cp "$p" ~/Library/LaunchAgents/
+  launchctl load ~/Library/LaunchAgents/"$(basename "$p")"
+done
 
 # 5. Newsyslog rotation
 sudo install -m 644 -o root -g wheel \
@@ -117,7 +115,7 @@ specifically.
 
 ### CF Access service token
 
-Automatic via `com.sanctum.bridge-rotate`, daily 09:00 local. Gates on
+Automatic via `haus.sanctum.bridge-rotate`, daily 09:00 local. Gates on
 the current token's `expires_at`; fires when ≤ 7 days remain. Two-token
 cutover policy means a verify failure during rotation rolls back to
 old-only, with the bridge still serving on the old token. A successful
@@ -153,7 +151,8 @@ security add-generic-password -s sanctum-bridge-sp-client-secret \
     -a client_secret -w '<new value>' -U
 op item edit "$SHAREPOINT_APP_ITEM_ID" \
     "credential[concealed]=<new value>"
-sudo launchctl kickstart -k system/haus.sanctum.bridge
+job=$(sudo launchctl list | awk '/sanctum-bridge/ {print $3}')
+sudo launchctl kickstart -k "system/$job"
 ```
 
 ### Age master key
@@ -178,7 +177,8 @@ sudo launchctl list | grep sanctum-bridge   # PID column should be a number
 tail -50 /var/log/sanctum/bridge.err.log
 
 # 3. Bounce
-sudo launchctl kickstart -k system/haus.sanctum.bridge
+job=$(sudo launchctl list | awk '/sanctum-bridge/ {print $3}')
+sudo launchctl kickstart -k "system/$job"
 sleep 5
 sanctum bridge doctor
 ```
@@ -187,7 +187,7 @@ If the daemon's log shows a SOPS decrypt failure, the age key got moved
 or its mode changed. `chmod 600 /opt/sanctum/keys/age.key` and bounce.
 
 If the daemon refuses to bootstrap (`launchctl bootstrap` returns EIO),
-fall back to `sudo launchctl load -w /Library/LaunchDaemons/haus.sanctum.bridge.plist`
+fall back to `sudo launchctl load -w /Library/LaunchDaemons/*sanctum-bridge.plist`
 — the legacy load path works around a launchd domain transition issue.
 
 ## Tunnel debugging

@@ -1,6 +1,6 @@
 ---
 title: Yoda Signal Chat Bridge
-description: How a Signal message from an iPhone reaches a 35B-parameter model on a Mac Mini and comes back with a Yoda-style reply, and how the path stays alive.
+description: How a Signal message from an iPhone reaches the haus's own language model on a Mac Mini and comes back with a Yoda-style reply, and how the path stays alive.
 ---
 
 import { Card, CardGrid, Aside, Steps } from '@astrojs/starlight/components';
@@ -8,10 +8,10 @@ import { Card, CardGrid, Aside, Steps } from '@astrojs/starlight/components';
 ![A pencil-sketch holographic Jedi Holocron projecting seven concentric arcs of code, rimmed by a single teal accent halo.](./images/hero-yoda-chat.jpg)
 
 <Aside type="note" title="For your own Mac, there is 1 command">
-The haus where we build Sanctum does it like this, with a virtual machine and a 35B model. They are not in the download. On your own Mac, run `sanctum yoda setup`: it installs `signal-cli` and OpenClaw, and it pairs a Signal number for Yoda.
+The haus where we build Sanctum does it like this, with a virtual machine and a language model of its own. They are not in the download. On your own Mac, run `sanctum yoda setup`: it installs `signal-cli` and OpenClaw, and it pairs a Signal number for Yoda.
 </Aside>
 
-The best interface in Sanctum is the one Bert uses without thinking. He opens Signal, texts a thread named "Yoda," and gets a reply in the Jedi Master's cadence — same UX as texting a friend. Behind that thread sits a 35B-parameter Qwen running locally on the Mac Mini via [sanctum-mlx](/architecture/sanctum-mlx/), an openclaw agent with the persona, and seven hops between the two.
+The best interface in Sanctum is the one Bert uses without thinking. He opens Signal, texts a thread named "Yoda," and gets a reply in the Jedi Master's cadence — same UX as texting a friend. Behind that thread sits the haus's own language model, running locally on the Mac Mini via [sanctum-mlx](/architecture/sanctum-mlx/), an openclaw agent with the persona, and seven hops between the two.
 
 When the chat is healthy, none of that is visible. When it isn't, the silence is deafening — and we learned the hard way that silence has many causes.
 
@@ -48,7 +48,7 @@ The Holocron Bridge is the system that keeps the chat alive: the transport, the 
                                    │
                                    ▼
                   council-local provider via TLS bridge
-                  http://10.10.10.1:1339 → :1337
+                  https://10.10.10.1:4040 → :1337
                                    │
                                    ▼
                       sanctum-mlx (Mac, 64 GiB)
@@ -89,7 +89,7 @@ with green health. Goldens + R2D2 `SSE-CONTRACT-BROKEN` guard this.
     Every hop has a structured log. Every envelope is classified — data / receipt / typing / sync / other. Receipts and typing indicators are visibly logged so silence in the log reflects an actual silence, not a misparse. The `Connection closed unexpectedly` line that used to look terrifying is now a footnote — it's signal-cli's normal long-poll cycle.
   </Card>
   <Card title="Self-heal on two sides of the airgap" icon="shield">
-    **VM:** `yoda-chat-doctor.timer` every 10 min (workspaces, poisoned sessions, `yoda-chat-proxy` restart). **Mac:** launchd KeepAlive for signal-cli/bridge, plus `com.sanctum.signal-link-sentinel` readiness every ~5 min and an [R2D2](/architecture/r2d2/) recipe `heal-yoda-signal-link` every 10 min — including channel-disabled, SSE-contract-broken, and gateway-down (the 2026-07-16 class). Tracked goldens under `~/.sanctum/yoda-chat/`.
+    **VM:** `yoda-chat-doctor.timer` every 10 min (workspaces, poisoned sessions, `yoda-chat-proxy` restart). **Mac:** launchd KeepAlive for signal-cli/bridge, plus `haus.sanctum.signal-link-sentinel` readiness every minute and an [R2D2](/architecture/r2d2/) recipe `heal-yoda-signal-link` every 10 min — including channel-disabled, SSE-contract-broken, and gateway-down (the 2026-07-16 class). Tracked goldens under `~/.sanctum/yoda-chat/`.
   </Card>
 </CardGrid>
 
@@ -101,7 +101,7 @@ The Holocron Bridge — OK
 
   ✓  signal-cli TCP 10.10.10.1:7583          27ms  v0.14.4.1
   ✓  signal-proxy :5150                       12ms  healthy
-  ✓  mlx bridge http://10.10.10.1:1339       24ms  1 model(s)
+  ✓  mlx bridge https://10.10.10.1:4040      24ms  1 model(s)
   ✓  yoda-chat consumer log                    0ms  active (7s ago)
   ✓  Yoda session                              4ms  session d73c1c95, 4 turns
   ✓  Workspace bootstrap state                 0ms  all workspaces stamped complete
@@ -170,11 +170,11 @@ The Holocron Bridge — OK
 
 2. **If it's all green but no reply lands:** check the **session** row. If turns is high and `Last out:` starts with "Bootstrap is still pending", the session is poisoned. `yoda-chat doctor` archives it.
 
-3. **If `signal-cli TCP` is red:** the Mac daemon is down or the bridge is broken. On Mac: `launchctl list | grep com.sanctum.signal` should show `com.sanctum.signal-cli` and `com.sanctum.signal-tcp-bridge`. Kickstart with `launchctl kickstart -k gui/$(id -u)/com.sanctum.signal-cli`.
+3. **If `signal-cli TCP` is red:** the Mac daemon is down or the bridge is broken. On Mac: `launchctl list | grep haus.sanctum.signal` should show `haus.sanctum.signal-cli` and `haus.sanctum.signal-tcp-bridge`. Kickstart with `launchctl kickstart -k gui/$(id -u)/haus.sanctum.signal-cli`.
 
 4. **If `signal-proxy` is red but `signal-cli TCP` is green:** the VM proxy is down. `ssh ubuntu@10.10.10.10 systemctl --user restart yoda-chat-proxy`. The doctor timer will catch this within 10 min anyway.
 
-5. **If `mlx bridge` is red:** sanctum-mlx is down or the TLS-termination bridge isn't running. The bridge is `com.sanctum.yoda-plain-bridge` (it terminates TLS at `:1339` onto sanctum-mlx at `:1337`); launchd `KeepAlive` usually respawns it, but if it's wedged, manual: `launchctl kickstart -k gui/$(id -u)/com.sanctum.yoda-plain-bridge`.
+5. **If `mlx bridge` is red:** the proxy does not answer the VM. The row asks `https://10.10.10.1:4040`, and the job `haus.sanctum.council-vmnet-bridge` carries that address to the proxy on the Mac. launchd starts the job again by itself; by hand it is `launchctl kickstart -k gui/$(id -u)/haus.sanctum.council-vmnet-bridge`. If the row stays red, [Service Troubleshooting](/operations/service-troubleshooting/) goes on from here.
 
 6. **If everything is green and you still feel something is off:** run `yoda-chat e2e`. It will send two test messages to the operator's Signal — proof of **outbound** life. Then run the **inbound** probe: `ssh yoda 'python3 ~/.openclaw/yoda-chat/scripts/inbound-readiness.py'` — all five fields must be `true`. If `sse_contract_ok` is false, re-apply goldens: `~/.sanctum/yoda-chat/apply-inbound-goldens.sh`. Full story: [2026-07-16 silent inbound](/operations/2026-07-16-yoda-signal-silent-inbound/).
 

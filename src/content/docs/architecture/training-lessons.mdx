@@ -4,6 +4,7 @@ description: How we trained our best coding model into one that forgot what port
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![Training Lessons — a dojo where five robotic apprentices sit their final exam; three lie cracked and bandaged, two meditate with eyes lit teal.](./images/hero-training-lessons.png)
 
@@ -79,7 +80,7 @@ The Qwen and Gemma models started weak and improved with training. Coder-14B sta
 The [Model Tournament](/architecture/model-tournament/) exists because "it feels better" is not a metric. Every training run gets a Carmack v2 before and after. If the after is worse, the adapters get deleted, not promoted. We learned that the hard way, once, with the numbers above.
 
 <Aside type="tip">
-The nightly pipeline now includes a promotion gate — four ordered thresholds, each *derived* from the current champion's own measured score rather than set by hand, documented in [The Champion Gate Stack](/operations/2026-06-08-the-champion-gate-stack/). A candidate that regresses gets refused with a breadcrumb naming the cell that killed it. The gate saved us this time: the 0.252 model never reached a port anyone could call. A derived bar is only as good as the file it reads, though: on 2026-10-02 a later promotion script was found deriving its floor from an older model's score file, and promotion now refuses unless candidate and base are the same model on the same cases, or an operator forces it.
+The nightly pipeline of that spring got a promotion gate — four ordered thresholds, each *derived* from the current champion's own measured score rather than set by hand, documented in [The Champion Gate Stack](/operations/2026-06-08-the-champion-gate-stack/). A candidate that regresses gets refused with a breadcrumb naming the cell that killed it. The gate saved us this time: the 0.252 model never reached a port anyone could call. A derived bar is only as good as the file it reads, though: on 2026-10-02 a later promotion script was found deriving its floor from an older model's score file, and promotion now refuses unless candidate and base are the same model on the same cases, or an operator forces it.
 </Aside>
 
 ## The Enriched System Prompt Breakthrough
@@ -111,7 +112,7 @@ The cost? A YAML file. The benefit? A model that's better than any fine-tuned ve
 
 ## Nightly Pipeline — Bugs We Caught
 
-The first promotion pipeline — a since-retired shell script, not the current `sanctum-model-scout` + `benchmark.py` pair — ran for 4 consecutive nights (Apr 9-12) without ever promoting a candidate. Not because the candidates were bad. Because the benchmarking had two bugs:
+The first promotion pipeline — a since-retired shell script — ran for 4 consecutive nights (Apr 9-12) without ever promoting a candidate. Not because the candidates were bad. Because the benchmarking had two bugs:
 
 1. **The score function always returned 0** — a `pipefail` + SIGPIPE interaction where `ls | head -1` triggered a broken-pipe exit code, which `set -euo pipefail` silently swallowed
 2. **Missing `pkill` between V1 and candidate benchmarks** — the V1 server was never killed before starting the candidate, so both benchmarks tested the same model on the same port
@@ -124,12 +125,12 @@ The promotion gate correctly prevented bad models from deploying — but it also
 
 ## Current Best Configuration
 
-The deployed config has rolled forward since these experiments — Coder-14B was retired 2026-06-07 once a denser model won the local seat — but the lesson it taught is load-bearing in every row:
+The deployed config has rolled forward since these experiments — Coder-14B was retired 2026-06-07 once a denser model won the local seat — but the lesson it taught still decides every row:
 
 | Seat | Model | Training | Why |
 |------|-------|----------|-----|
-| Cloud heavy-reasoning | Opus 4.7 | None | Best overall, prompt-only |
-| Local council (`:1337`, mTLS) | Qwen3.8-27B-4bit | **Enriched prompts**, no adapter since 2026-10-02 | Prompts carry the domain; an adapter must beat this base on its own exam first |
-| On-call code (`:3301`, mTLS) | `Ornith-1.5-9B-MLX-4bit` | **Qui-Gon LoRA (`quigon-ornith-9b-v8-svd-r16`)** | Beat Muse-Glimmer-30B on `dev_exam_v1` (`0.8181` vs `0.8156`) in a 9B footprint |
+| Cloud heavy-reasoning | Claude, over the Max bridge | None | Best overall, prompt-only |
+| Local brain (`:1337`, mTLS) | <Fact name="haus.brain" /> | **Enriched prompts**, and a small adapter for the voice of the council | Prompts carry the domain. The adapter had to do as well as its own base in a blind exam before it could serve |
+| Code seat (`:3301`, loopback only) | <Fact name="haus.code_seat" /> | None | Strong base, rich prompts |
 
-The pattern survived the model churn intact: the strongest local model is still the one whose weights we leave alone and whose context we obsess over. Sometimes the most sophisticated engineering decision is knowing when to stop engineering.
+The pattern survived the model churn: context first, and weights only when an adapter stands up to its own base in a blind exam. [Dragon-4](/operations/2026-12-04-dragon4-the-fourth-stream-and-twin-brains/) passed that test: it gave the brain the voice of the council, and in the blind exam it did as well as its base. Sometimes the most sophisticated engineering decision is knowing when to stop engineering.

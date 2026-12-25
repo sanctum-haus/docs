@@ -59,8 +59,8 @@ The watchdog is not a periodic LaunchAgent — it's a continuously-running daemo
 
 | Property         | Value                                              |
 |------------------|----------------------------------------------------|
-| Label            | `com.sanctum.watchdog`                             |
-| Plist            | `/Library/LaunchDaemons/com.sanctum.watchdog-rust.plist` |
+| Label            | `haus.sanctum.watchdog`                             |
+| Plist            | `/Library/LaunchDaemons/haus.sanctum.watchdog-rust.plist` |
 | Program          | `sanctumd` (sanctum-rs release build)              |
 | KeepAlive        | true (relaunched immediately if it ever exits)     |
 | Check interval   | `WATCHDOG_CHECK_INTERVAL`, default 600 (seconds)   |
@@ -118,7 +118,7 @@ The watchdog delivers alerts through three channels, routed by severity in `~/.s
 | `ambient`  |       |           |        | Log + chitti samskara only                        |
 | `warn`     | yes   | yes       |        | `osascript` Notification Center + dashboard banner |
 | `error`    | yes   | yes       | yes    | Full fan-out                                       |
-| `critical` | yes   | yes       | yes    | Full fan-out (memory kills land here)              |
+| `critical` | yes   | yes       | yes    | Full fan-out                                       |
 
 The dashboard banner appends to `~/.sanctum/alerts.json`, which the command center polls. Signal goes to a configured group via the apple-toolkit skill, reserved for `error` and `critical` — and nothing quite says good evening like a Signal from your haus at midnight telling you a service is down.
 
@@ -153,79 +153,54 @@ Probes return pass/fail, latency, and a diagnostic message; the graph follows `r
 
 On April 23, 2026, a runaway session pushed the 64 GB Mac Mini into OOM until WindowServer missed its watchdog checkin and the kernel panicked — twice in one evening. The service graph kept checking ports while the system asphyxiated — a service being up means nothing with no RAM to run it.
 
-The memory sentinel exists because of that night. It runs *before* the service graph — which itself spawns Python, threads, and SSH connections, all of which cost memory the starved machine may not have.
+The memory sentinel exists because of that night. It is a job of its own, so it waits for nobody: `haus.sanctum.swap-sentinel` looks at the memory every 2 minutes, and it calls `memory-sentinel.sh` when some of it has to come back.
 
 ### How It Works
 
-The sentinel doesn't reason about whole-system free memory, but about *Sanctum's own services*, one at a time: it enumerates every running `com.sanctum.*` job, reads each PID's RSS via `ps -o rss=`, and compares it to a **per-service limit in megabytes**. Limits are tuned per service — `mlx-builtin` gets 20 GB because it holds a model in RAM; a tunnel gets 64 MB, anything over is a leak. Override any limit under `services.<key>.memory_limit_mb`. The worst grades set the overall status:
+The sentinel answers one question: who holds the swap? For each process it reads the footprint and the pages that sit in the swap files, straight from the kernel. The usual number, resident memory, lies here. A model can look tiny in it while all its weights lie on the disk.
 
-| Level | Trigger | Action |
-|-------|---------|--------|
-| OK | Every service under 80% of its limit | Exit 0, all clear |
-| Warning | At least one service at or above 80% | Exit 0, log only |
-| Critical | At least one service over 100% of its limit | Exit 1, kill the worst offender |
-| Emergency | Three or more services over their limits | Exit 1, kill the worst offender |
+| Level | Trigger | What happens |
+|-------|---------|--------------|
+| Normal | Kernel pressure 1, and at most 24 GiB of swap | Nothing |
+| Warn | Kernel pressure 2, or more than 24 GiB of swap | A line in the log, and a message if it is more than our own idle models. Relief when the swap is above 24 GiB, or when the warn lasts 30 minutes |
+| Critical | 32 swap files, or kernel pressure 4 in 3 readings, or a compressor that is 70 % full | A message, and relief at once |
 
-The "worst offender" is the service most megabytes *over its own limit*. On a kill it sends SIGTERM, pauses, then SIGKILLs — and since every victim is a `com.sanctum.*` job, launchd restarts it clean.
+Relief kills nothing. It unloads at most 1 backup model. The first choice is one that sits almost fully in swap, with at least 4 GiB there and 75 % of its footprint. If the brain itself was pushed into swap, a backup model that is still in memory goes instead, so that the brain can come back. The brain of the haus and the VM are never on that list, and it happens at most once in 2 hours.
 
-<Aside type="caution">
-The flip side: the sentinel only touches `com.sanctum.*` jobs. A rogue process that *isn't* one of yours — a browser tab eating 30 GB — is invisible to it. It guards Sanctum from its own leaks; everything else is still on you.
-</Aside>
-
-### Watchdog Integration
-
-The sentinel runs as Step 0.5, before any service-graph work:
-
-```
-Watchdog check starting
-  → Step 0.5: Memory sentinel pre-flight (--json)
-    → If emergency/critical: --kill, notify, sleep 3s
-    → If warning: log only
-  → Step 1: validate manifests + service-graph check-all
-```
-
-On a kill it fires a critical notification and sleeps three seconds for the system to reclaim memory, so the `check-all` that follows sees a machine that has exhaled.
-
-### Configuration
-
-The real knobs are the per-service `memory_limit_mb` overrides under each service's key. The `instance.yaml` block also carries forward-looking scaffolding:
-
-```yaml
-services:
-  memory_sentinel:
-    enabled: true
-    auto_kill: true
-    kill_grace_seconds: 5
-    thresholds:
-      warning_free_pct: 15
-      critical_free_pct: 8
-      emergency_free_pct: 5
-    safelist:
-      - "com.apple.Virtualization.VirtualMachine"
-      - "sanctum-mlx"
-      - "WindowServer"
-      - "kernel_task"
-```
+When the swap is clear again, the sentinel loads the model back. Clear means normal pressure, at most 26 swap files and at most 20 GiB in them.
 
 <Aside type="caution">
-Honesty about what's wired: `memory-sentinel.py` grades by **per-service RSS vs. limit**, so the `thresholds` and `safelist` keys above aren't read yet, and `kill_grace_seconds` is ignored for a hardcoded 2-second pause before SIGKILL. (The killable set is implicitly safelisted anyway — `com.sanctum.*` only.) Flagged as code fixes below.
+The flip side: the sentinel only unloads our own backup models. A browser tab that eats 30 GB shows up in the report by name, but closing it is still on you.
 </Aside>
 
-<Aside type="tip">
-Run it by hand with `python3 ~/.sanctum/scripts/memory-sentinel.py --status` for a table, or `--json`. `--kill` only acts when a service is over its limit — on a healthy system it reports "no services over their memory limit" and exits.
-</Aside>
+### Two Guards, Two Clocks
+
+The watchdog does not call the sentinel, and the sentinel does not read the service graph. When one of them is stuck, the other still makes its round:
+
+```
+haus.sanctum.swap-sentinel   every 2 minutes    who holds the swap?
+haus.sanctum.watchdog        every 10 minutes   which service is down?
+```
+
+### By Hand
+
+```bash
+S=~/.sanctum/scripts/memory-sentinel.sh
+bash $S --status     # who holds the swap, as a table
+bash $S --json       # the same report for a program
+bash $S --relieve    # unload 1 backup model, if the rules above allow it
+bash $S --restore    # load it back, if the swap is clear
+```
+
+On a healthy Mac, `--relieve` finds nothing to unload and says so. The limits do not come from `instance.yaml`. They are in the head of the script, and an environment variable can change each one.
 
 ### Agent Integration
 
-The health agent can invoke the sentinel through the service-doctor skill's `memory-check.sh`, checking pressure and resetting a runaway service without SSH to the host.
-
-<Aside type="caution">
-That wrapper still points at a `memory-sentinel.sh` that no longer exists (the live script is `.py`), so the agent path errors until it's repointed — and the Rust daemon hits the same dangling default, silently skipping the pre-flight. Both are flagged as code fixes below.
-</Aside>
+Each agent can read the same report through the `memory-sentinel` skill, or through `memory-check.sh` of the service-doctor skill. From the VM, both ask the Mac over SSH, because the memory of the VM says nothing about the memory of the Mac.
 
 ## Who Watches the Watchdog
 
-So the haus has two guardians on the night shift now: a memory sentinel that makes sure there's RAM left to think with, and a service graph that checks the ports and restarts what fell over. Neither has judgment. They kill the bloated, revive the fallen, wait ten minutes, and do it again — which is exactly as much as you want a program with root to decide on its own.
+So the haus has two guardians on the night shift now: a memory sentinel that makes sure there's RAM left to think with, and a service graph that checks the ports and restarts what fell over. Neither has judgment. One puts a spare model to bed, the other revives the fallen, and then both look again — which is exactly as much as you want a program to decide on its own.
 
 The judgment stays yours. That is the one job in this stack that never got a daemon, and after the night of April 23 nobody is in a hurry to write it. [Tommy](/agents/tommy/) files his patrol report twice a day and asks for nothing in return; the watchdog runs every ten minutes and occasionally texts you at midnight. Between the two of them, the haus is watched. You just have to keep watching the watchers.
 

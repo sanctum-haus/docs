@@ -9,14 +9,15 @@ const OUT = process.env.ROSTER_OUT || null;
 const OPENCLAW = join(homedir(), ".openclaw", "openclaw.json");
 const PROXY = join(homedir(), ".sanctum", "sanctum-proxy", "config.yaml");
 
-const ORDER_RT = ["main", "mundi", "quigon", "windu", "cilghal"];
+const ORDER_RT = ["main", "mundi", "quigon", "windu", "cilghal", "mothma"];
 
-// Windu and Cilghal use perimeter/local lanes inside sanctum-vm MCP tool turns,
-// while their Council deliberation chairs route through council-secure (:6543
-// Gemini 4 Carbon High) and council-heretic (:6669 refusal-ablated 27B).
+// Windu, Cilghal and Mundi use perimeter/local lanes inside sanctum-vm MCP tool turns,
+// while their Council deliberation chairs route through council-secure (:6543, Gemini),
+// cilghal-health (:6669, the brain's refusal-ablated door) and council-finance (:4200, Grok).
 const DELIBERATION_SEAT_OVERRIDES = {
   windu: "council-tiered/council-secure",
   cilghal: "council-local/cilghal-health",
+  mundi: "council-tiered/council-finance",
 };
 
 function loadOpenClaw() {
@@ -52,7 +53,7 @@ function desc(p, b) {
   if (p === "local") {
     if (b?.includes(":1234")) return "sanctum-mlx-coder (local)";
     if (b?.includes(":1337")) return "sanctum-mlx (local, mTLS)";
-    if (b?.includes(":3301")) return "sanctum-mlx-coder (local, mTLS)";
+    if (b?.includes(":3301")) return "sanctum-mlx, the code seat (local)";
     if (b?.includes(":3456")) return "Claude Max bridge (local)";
     if (b?.includes(":4200")) return "Grok OAuth bridge (local)";
     if (b?.includes(":6543")) return "Gemini AGY bridge (local)";
@@ -170,6 +171,7 @@ const PUBLIC_ROLES = {
   quigon: "Keeps the machines healthy: load, memory, disks, services and code.",
   windu: "Guards the perimeter: firewall, logins and updates. Reports a threat at once.",
   cilghal: "Reads health data: finds trends and flags what looks unusual. Makes no diagnosis.",
+  mothma: "Runs operations: deployments, runbooks, drift, backups and secret rotation.",
 };
 
 const rows = [];
@@ -198,9 +200,7 @@ for (const id of ORDER_RT) {
   });
 }
 
-// The two CLI-bench seats (Mon Mothma also has an entry in sanctum-vm openclaw.json
-// pointing at council-tiered/council-brain; her technical fields resolve from the
-// live proxy config + :3456 rolling `opus` alias).
+// The seat that has no agent in the VM: Jocasta runs on the Mac, beside her records.
 const CLI_SEATS = [
   {
     id: "jocasta",
@@ -208,12 +208,6 @@ const CLI_SEATS = [
     role: "Keeper of records — iMessage, Calendar, Contacts, Mail, CRM, tech-lookout; answers from what is written.",
     seat: "council-crm",
     note: "Local cathedral model — the archivist's own mind.",
-  },
-  {
-    id: "mothma",
-    label: "Mon Mothma",
-    role: "Chief of operations — deployments, runbooks, drift, backups, secret rotation; tool-armed.",
-    seat: "council-brain",
   },
 ];
 
@@ -242,11 +236,20 @@ for (const s of CLI_SEATS) {
   });
 }
 
+// The 2 models that run on the hub itself. A sentence reads them as <Fact name="haus.brain" />
+// and <Fact name="haus.code_seat" />, so a new model on a seat needs 1 refresh and no edit.
+const localModel = (name) => {
+  const model = proxyModels.find((x) => x.name === name)?.api_model;
+  if (!model) throw new Error(`refresh-roster: no model '${name}' in the proxy config`);
+  return model;
+};
+
 const out = {
   generated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-  source: "OpenClaw runtime (5) + sanctum-cli REPL (7-seat bench)",
+  source: "OpenClaw runtime (6) + sanctum-cli REPL (7-seat bench)",
   doctrine: "/architecture/neurodiversity-doctrine/",
-  note: "Jocasta + Mon Mothma sit on the 7-seat Council bench (Mon Mothma tracks rolling latest Opus via `opus` on :3456). The <CouncilRoster /> component renders all 7.",
+  note: "6 seats are agents in the VM. Jocasta runs on the Mac and has her chair on the 7-seat Council bench. The <CouncilRoster /> component renders all 7.",
+  local_models: { brain: localModel("council-mlx"), code_seat: localModel("council-code") },
   agents: rows,
 };
 

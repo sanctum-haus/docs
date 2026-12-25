@@ -4,6 +4,7 @@ description: Every shipping component carries its own suite, zero hardcoded keys
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![A pencil-sketch fortress of tests and rotated keys, one commit crossing the drawbridge under guard.](./images/hero-engineering-discipline.png)
 
@@ -25,7 +26,7 @@ The components that matter are the ones still on disk. The table below tracks wh
 | Sanctum Olympics | `sanctum-olympics/test_olympics.py` | Config loading, task YAML validation, judge parsing, mock e2e |
 | Secret Rotation | `~/.sanctum/scripts/secret-rotation.sh --full` | 6-phase sweep (see below) |
 | Docs Quality | `scripts/contrib-check.py` | Frontmatter, haus rule, emoji ban, `<digit` escapes, hero presence |
-| Kickstart ≠ heal | `~/.sanctum/scripts/test-kickstart-is-not-a-heal.sh` | Renderer `--check`, live `/health`, wrapper allowlist, dashboard `:1701` |
+| Kickstart ≠ heal | `~/.sanctum/scripts/test-kickstart-is-not-a-heal.sh` | Renderer `--check`, live `/health`, wrapper allowlist, dashboard `:1111` |
 | Build Release | `tests/test_build_release.sh` | Prerequisites, binary, metallib, dist packaging, deploy flags |
 | ds4max (MBP Flash) | `~/.sanctum-mbp/bin/test-ds4max.sh` | Wrappers symlinked into config repo, planner plan, model size class, Metal shaders |
 | Finance window | `test-finance-window` | Refuses sell, confirm, and path overrides; live `~/.sanctum/bin` wrapper |
@@ -180,7 +181,7 @@ The [cloud proxy](/architecture/sanctum-cloud-proxy/) (`proxyd`, the Rust daemon
 | **Audit trail** | Every call logged to `~/.sanctum/logs/cloud-proxy-audit.jsonl`: agent, model, tokens, cost, latency |
 | **Rate limiting** | Budget exhaustion trips a 503 before the request ever reaches a provider |
 
-The fallback chain is the interesting part, and the interesting part is that it's *data*. Each primary model names its understudies in `config.yaml` — `council-brain` falls to `council-code` (the `Ornith-1.5-9B-MLX-4bit` seat on `:3301` mTLS), and so on down the map. `proxy.rs` walks that chain at request time; no recompile to reorder it. When every link is exhausted, the proxy returns an honest error instead of a hallucinated response. Graceful degradation, not graceful lying.
+The fallback chain is the interesting part, and the interesting part is that it's *data*. Each primary model names its understudies in `config.yaml` — `council-code` (<Fact name="haus.code_seat" /> on `:3301`) falls to `council-brain`, then to the haus's local models, then to the cloud, and so on down the map. `proxy.rs` walks that chain at request time; no recompile to reorder it. When every link is exhausted, the proxy returns an honest error instead of a hallucinated response. Graceful degradation, not graceful lying.
 
 ## The Standard
 

@@ -5,13 +5,14 @@ description: The one door every LLM request in the haus passes through — a ~10
 
 import { Card, CardGrid, Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 import ZoomImage from '../../../components/ZoomImage.astro';
+import Fact from '../../../components/Fact.astro';
 import proxyRouting from './images/sanctum-proxy-routing.svg';
 
 ![Tommy working the door at the Sanctum Proxy — six layers of routing, one velvet rope](./images/sanctum-proxy-bouncer.png)
 
 Every LLM request in the haus passes through one door. Every agent, every Claude Code session, every voice query funnels into a single ~10MB Rust binary on port 4040 — bouncer, translator, and accountant in one fast organism. It stands between your agents and the cloud providers who bill by the breath, and it does not negotiate.
 
-It replaced a Python LiteLLM stack now retired from the live path -- daemon, launch wrapper, and config all moved over in March 2026. (A docstring or two still says "LiteLLM" in the model-scout helper; the comment predates the rewrite.) The Rust version does the same job with less RAM, less latency, and no opinions about garbage collection. It knows 28 models across three providers -- Gemini, OpenRouter, and local seats on Apple Silicon -- keeps a fallback chain for nearly every one, and runs a budget that cuts an agent off mid-sentence if the math says so. It does not feel bad.
+It replaced a Python LiteLLM stack now retired from the live path -- daemon, launch wrapper, and config all moved over in March 2026. (A docstring or two still says "LiteLLM" in the model-scout helper; the comment predates the rewrite.) The Rust version does the same job with less RAM, less latency, and no opinions about garbage collection. It knows the subscription bridges for Claude, Gemini and Grok, OpenRouter, and the local seats on Apple Silicon, keeps a fallback chain for nearly every one, and runs a budget that cuts an agent off mid-sentence if the math says so. It does not feel bad.
 
 ## What It Does
 
@@ -44,9 +45,9 @@ Layer 6 is the bouncer, and here the metaphor is nearly literal: it is the same 
 
 ## Budget System
 
-> **2026-07-15:** Claude CLI spend is now driven by hot-reloaded [`budget.yaml`](/architecture/proxyd-budget/) ($50/day shared USD pool). See that page for the green/red banners and local DEGRADED context fit.
+> Since 2026-07-15 a hot-reloaded [`budget.yaml`](/architecture/proxyd-budget/) drives what the Claude CLI may spend: one shared pool in USD. See that page for the green/red banners and local DEGRADED context fit.
 
-Five AI agents share one wallet. Each gets a token bucket backed by a lock-free `AtomicI64` -- no mutexes, no contention, correct under concurrent burn because atomic operations have no feelings about fairness -- the ideal temperament for handling money.
+All the agents share one wallet. Each gets a token bucket backed by a lock-free `AtomicI64` -- no mutexes, no contention, correct under concurrent burn because atomic operations have no feelings about fairness -- the ideal temperament for handling money.
 
 Claude Max free-token allocation is tracked separately, because free tokens are the most dangerous kind -- they feel infinite until they aren't. They get spent first, then paid tokens; when those hit the daily ceiling the circuit breaker fires and all traffic diverts to local models. Every transaction writes to a JSONL log via an async `mpsc` channel -- non-blocking, batch-flushed.
 
@@ -80,11 +81,13 @@ The fix is `StreamUsageExtractor`, a state machine that reads token counts from 
 
 ## Automated Model Discovery (Model Scout)
 
-Static YAML does not update itself, so a `model-scout` service does the reading. Every Monday at 06:23 (via `com.sanctum.model-scout.plist`) it wakes on the Mac, pings the OpenRouter and Google AI APIs, and scores every model you *aren't* using against the current `config.yaml` -- points for low input/output token costs, bigger context windows, and recent release dates. When something interesting turns up (a new zero-cost tier, a capable $2/M context giant) it drops a structured Markdown digest -- score breakdowns, cost metrics -- into `~/.sanctum/memory/events`, and fires a `normal`-priority request through the `council-router` to **Qui-Gon**, the infrastructure agent on the VM, who convenes the Jedi Council to vote on structural upgrades. The proxy does not upgrade itself. It nominates.
+Static YAML does not update itself, so a `model-scout` job (`haus.sanctum.model-scout`) does the reading. Every day at 06:23 it checks the rolling OpenRouter fallbacks with a live probe and writes the new ones into `config.yaml` by itself. The proxy sees the file change and reloads.
+
+On Mondays the same job also does the long read. It pings the OpenRouter and Google AI APIs and scores every model you *aren't* using against the current `config.yaml` -- points for low input/output token costs, bigger context windows, and recent release dates. It drops a Markdown digest -- score breakdowns, cost metrics -- into `~/.sanctum/memory/events`, and sends a `normal`-priority request through the `council-router` to **Qui-Gon**, the infrastructure agent on the VM, who convenes the Jedi Council to vote on structural upgrades. For every model that is not a rolling fallback, the proxy does not upgrade itself. It nominates.
 
 ## Configuration
 
-The proxy reads a single `config.yaml`: a `host`/`port` pair, `models` as a list (each with a `provider`, an `api_model`, and an optional `api_base` for the local seats), a `fallbacks` map, and a `budget` block. There is no `providers` section -- the provider lives on each model.
+The proxy reads its routes from one `config.yaml`: a `host`/`port` pair, `models` as a list (each with a `provider`, an `api_model`, and an `api_base` for the local seats), and a `fallbacks` map. The money lives next door, in [`budget.yaml`](/architecture/proxyd-budget/). There is no `providers` section -- the provider lives on each model, and a subscription bridge on this Mac counts as `local`.
 
 ```yaml
 # ~/.sanctum/sanctum-proxy/config.yaml (abbreviated)
@@ -93,45 +96,42 @@ port: 4040
 
 models:
   - name: claude-opus-max
-    provider: local                 # via the local Claude seat on :3456
-    api_model: claude-opus-4        # unpinned alias — Max resolves it to the latest Opus (4.8 today)
+    provider: local                 # the Claude Max bridge
+    api_model: opus                 # rolling alias: the newest Opus
     api_base: http://127.0.0.1:3456
-    quality_tier: 0                  # never reroute
+    quality_tier: 0                 # never reroute
   - name: council-brain
     provider: local
-    api_model: claude-opus-4
+    api_model: opus
     api_base: http://127.0.0.1:3456
+    quality_tier: 0
   - name: council-code
     provider: local
-    api_model: Ornith-1.5-9B-MLX-4bit
-    api_base: https://127.0.0.1:3301
-  - name: council-secure
-    provider: gemini
-    api_model: gemini-3.1-pro-preview
-    quality_tier: 0
+    api_model: "..."                # the model on the code seat
+    api_base: http://127.0.0.1:3301
+  - name: council-mlx
+    provider: local
+    api_model: "..."                # the haus's own brain
+    api_base: https://127.0.0.1:1337
+    mtls: true
 
 fallbacks:
-  council-brain: [glm-51, qwen36-plus]
-  council-code:  [council-27b, council-27b, qwen35-plus]
-
-budget:
-  daily_token_limit: 500000
-  claude_max_daily_free: 500000
-  alert_threshold_pct: 80
+  council-brain: [gemini-best-pro, grok-best, council-sovereign, council-local-think]
+  council-code:  [council-brain, council-sovereign, council-mlx]
 ```
 
-The `smart_route` flag is a scar from v0.1. The original code kept a hardcoded list of routable tiers buried in `route.rs`; config said one thing, code did another, and the config lost quietly for weeks while everyone wondered why tier 2 models weren't routing. Now `smart_route: bool` lives in the YAML where it belongs -- therapy for software.
+The `smart_route` flag is a scar from v0.1. The original code kept a hardcoded list of routable tiers buried in `route.rs`; config said one thing, code did another, and the config lost quietly for weeks while everyone wondered why tier 2 models weren't routing. Now `smart_route: bool` lives in the YAML where it belongs -- therapy for software. It is off unless a seat asks for it, and today no seat asks: each one keeps the model that its caller named.
 
-The practical split matters more. `council-brain` is the default brain -- Claude Opus on the Max subscription -- served not from a metered Anthropic key: it uses the vendor's own CLI login, so the subscription pays. From there the router triages:
+The practical split matters more. `council-brain` is the default brain -- Claude Opus on the Max subscription -- served not from a metered Anthropic key: it uses the vendor's own CLI login, so the subscription pays. The other seats each have their own job:
 
 | Task | Seat | Routes to |
 |------|------|-----------|
-| Default reasoning | `council-brain` | Claude Opus 4.8 (Max, via the `:3456` bridge) |
-| Code | `council-code` | local `Ornith-1.5-9B-MLX-4bit` + Qui-Gon LoRA on `:3301` mTLS (succeeded Muse-Glimmer-30B and Devstral; the earlier Coder-14B was retired 2026-06-07) |
-| General chat | `council-mlx` | local Qwen3.8-27B -- nothing small-talk-shaped leaves the haus |
-| Vision + security | `council-secure` | Gemini 3.1 Pro, pinned `quality_tier: 0` for Cilghal and Mundi's work -- never rerouted |
+| Default reasoning | `council-brain` | the newest Claude Opus (Max, via the `:3456` bridge) |
+| Code | `council-code` | <Fact name="haus.code_seat" />, a local model on `:3301`, loopback only |
+| General chat | `council-mlx` | <Fact name="haus.brain" />, the local brain on `:1337` -- nothing small-talk-shaped leaves the haus |
+| Vision + security | `council-secure` | Gemini, via the `:6543` bridge, pinned `quality_tier: 0` -- never rerouted |
 
-The current `council-brain` cross-provider fallback chain is GLM 5.2, then local offline models. Every decision is visible in config and in the JSONL usage log (`~/.sanctum/metrics/token-usage.jsonl`), not buried in agent prompt folklore.
+Which agent sits on which seat is on [the roster page](/architecture/agents/). When `council-brain` cannot answer, the proxy asks Gemini, then Grok, both over their own subscription bridges, and then the local seats. Every decision is visible in config and in the JSONL usage log (`~/.sanctum/metrics/token-usage.jsonl`), not buried in agent prompt folklore.
 
 ## Claude Code Startup Preflight
 
@@ -140,7 +140,7 @@ Claude Code is not trusted to have valid auth or fail quietly; that failure mode
 | Piece | Role |
 |-------|------|
 | `ANTHROPIC_BASE_URL` at `https://127.0.0.1:4040` | Claude Code's entry point; proxyd speaks HTTPS with mTLS, so the session trusts the Sanctum CA via `NODE_EXTRA_CA_CERTS=~/.sanctum/certs/ca.crt` |
-| `com.sanctum.proxyd` | the proxy runs as this system LaunchDaemon, launched through `~/.sanctum/bin/proxyd-launch`, which injects the provider credentials from `~/.sanctum/secrets/` |
+| `haus.sanctum.proxyd` | the proxy runs as this system LaunchDaemon, launched through `~/.sanctum/bin/proxyd-launch`, which injects the provider credentials from `~/.sanctum/secrets/` |
 | `~/.local/bin/claude-wrapper` | wraps the local `claude` command |
 | `tools/claude_session_preflight.sh` | the wrapper runs it before executing the real Claude binary |
 
@@ -152,7 +152,7 @@ The preflight checks whether the Claude Team token in `~/.openclaw/agents/main/a
 | browser | opens the Claude Team OAuth page in the operator's default browser |
 | code | prompts for the returned code in the same terminal session -- or uses `agent-browser` for the hermetic automation path |
 | sync | writes the refreshed token back to Keychain |
-| restart | kickstarts `com.sanctum.proxyd` so the new token takes effect |
+| restart | kickstarts `haus.sanctum.proxyd` so the new token takes effect |
 
 None of this lives in the proxy binary, on purpose: the proxy should route requests, not grow a browser and roleplay as an OAuth session manager. The repair happens at the session boundary, before the first real request hits the proxy and dies with `invalid x-api-key`.
 
@@ -170,15 +170,13 @@ It swaps Anthropic out for a local `file://` auth page and a fake `setup-token` 
 
 ## Test Coverage
 
-The suite sits beside live checks for `sanctum-mlx` (`:1337`) and the coder seat (`haus.sanctum.mlx-coder`, `:3301`) native-MLX reachability, fallback resilience, Claude Code OAuth passthrough, and the local Claude Max auth-recovery harness. Local tiers are part of the promise, so they belong in the test count -- and in the blame when they break. The tests live in the [service-doctor](/architecture/services/#model-routing) skill, because the proxy is a service and the doctor makes haus calls -- the only one in the system that does not charge by the token.
+The suite sits beside live checks for the listener of `sanctum-mlx` on `:1337`, fallback resilience, Claude Code OAuth passthrough, and the local Claude Max auth-recovery harness. Local tiers are part of the promise, so they belong in the test count -- and in the blame when they break. The tests live in the [service-doctor](/architecture/services/#model-routing) skill, because the proxy is a service and the doctor makes haus calls -- the only one in the system that does not charge by the token.
 
 ```bash
 # Run the full suite
 bash /Users/neo/Projects/openclaw-skills/service-doctor/tests/test-proxy.sh
 
-# A healthy run lands around 48 pass / a couple skip; the handful of
-# failures you'll see today are stale fixtures still naming retired
-# models (Coder-14B, the old Gemma seat), not the proxy misbehaving.
+# Each check prints pass, fail or skip.
 ```
 
 The council session behind the streaming fix and the incident that inspired [The Living Force](/architecture/living-force/) principles are on the record elsewhere. Day to day the proxy asks for none of that drama: the door opens, the request goes where it should, the meter runs true, and when the budget runs dry the whole haus steps quietly back three feet to the Apple Silicon in the corner. Tommy worked that same door for fifteen years and never once let the wrong thing through. The binary is just keeping the shift.

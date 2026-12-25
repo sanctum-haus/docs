@@ -13,23 +13,23 @@ Every night, the vault does what a brain does overnight: it sorts the day's raw 
 
 The Memory Vault is Sanctum's shared knowledge base, modeled on how human memory actually works. Three tiers of *temporal* memory — working, short-term, long-term — sit on top of a four-system *backend* stack, and a daily consolidation pass acts like sleep, distilling raw observations into lasting knowledge.
 
-<Aside type="note">
-  This page is reconciled against the live vault by hand — last pass 2026-06-09, after the doc and the code had quietly drifted apart. The vault remembers things automatically; its documentation, it turns out, does not.
+<Aside type="note" title="The vault of our own haus">
+  This page describes the haus where we build Sanctum. On your own Mac, another program keeps the memory: [`sanctum-memory`](/guides/memory/), on port 18097.
 </Aside>
 
 ## Memory Stack
 
-Today's stack is the local git vault, fronted by two access surfaces (a Rust REST service and a Python MCP server), plus the entity graph running on the VM. The doc once described a four-layer design that included a [mem0.ai](https://mem0.ai) cloud tier; that integration was never wired up, and the [**privacy posture**](/operations/privacy/) decided on 2026-05-16 ("the haus does not sync its thoughts to the cloud") makes wiring it now an explicit policy violation. Honesty over aspiration.
+Today's stack is a git vault, one Rust program in front of it, and the entity graph on the VM. The program is `sanctum-memory-vault`, and it has two doors: MCP tools for the agents, and a small read-only HTTP service. An early design had a [mem0.ai](https://mem0.ai) cloud tier as well; [that story](#on-mem0-historical-aside) is further down.
 
 | Layer | Role | Backend | Cost |
 |-------|------|---------|------|
-| **Memory Vault** | Git-native versioned source of truth, primary cross-agent semantic memory | Local-only git repo at `~/.sanctum/memory/` (the haus does not sync its thoughts to the cloud) | Free |
-| **`sanctum-memory` REST** | The read/write data plane over the vault git repo | Rust service on `127.0.0.1:42069`, serving `/health` and `/v1/*` HTTP routes (`search`, `read`, `write`, `recall`, `ingest`, `consolidate`) | Free |
-| **`memory_vault` MCP** | Tool surface & Karpathy-style Second-Brain Wiki Compiler | Native Rust binary (`sanctum-memory-vault`) over stdio + CLI flags (`--consolidate`, `--wiki-lint`, `--hub-caps`), exposing 9 `memory_*` tools | Free |
-| **Neo4j / Graphiti** | Entity relationships & graph queries | Reached via SSH tunnel on local port 31416 (graph runs on the VM, not the host) | Free (self-hosted) |
+| **Memory Vault** | Git-native versioned source of truth, primary cross-agent semantic memory | Git repo at `~/.sanctum/memory/` | Free |
+| **Vault daemon** | Search and read over HTTP | `sanctum-memory-vault` as the system job `haus.sanctum.memory-vault` on `127.0.0.1:42069`, with `/health` and, for a caller with the token, `/v1/search` and `/v1/read` | Free |
+| **`memory_vault` MCP** | Tool surface & Karpathy-style Second-Brain Wiki Compiler | The same Rust binary over stdio + CLI flags (`--consolidate`, `--wiki-lint`, `--hub-caps`), exposing 9 `memory_*` tools | Free |
+| **Neo4j / Graphiti** | Entity relationships & graph queries | Runs on the VM; Lima forwards it to `127.0.0.1:31416` on the Mac | Free (self-hosted) |
 
 <Aside type="tip">
-  **The vault is the source of truth.** All cross-agent semantic memory lives in `~/.sanctum/memory/` — a plain git repo. The [Rust service](/guides/memory/) on `127.0.0.1:42069` is the data plane; the `memory_vault` MCP server is the tool surface agents speak through. Two doors into one room. When the vault and the graph disagree, someone has a long night ahead of them. This has happened twice.
+  **The vault is the source of truth.** All cross-agent semantic memory lives in `~/.sanctum/memory/` — a plain git repo. The daemon on `127.0.0.1:42069` answers searches and reads; the `memory_vault` MCP server is the tool surface agents speak through. Two doors into one room. When the vault and the graph disagree, someone has a long night ahead of them. This has happened twice.
 </Aside>
 
 ## Architecture
@@ -72,7 +72,7 @@ Today's stack is the local git vault, fronted by two access surfaces (a Rust RES
 │   ├── troubleshooting/
 │   ├── maintenance/
 │   └── automation/
-├── archive/                # Expired, retained 90 days
+├── archive/                # Expired, kept 30 to 90 days
 └── meta/                   # Schema, consolidation logs
 ```
 
@@ -118,33 +118,33 @@ Notes accessed 5+ times are protected from expiry regardless of score. If the sy
 
 ## Consolidation & Karpathy Second-Brain Wiki Compiler
 
-The consolidation engine runs daily at 4:17 AM (LaunchAgent: `com.sanctum.memory-consolidate`) directly inside the Rust `sanctum-memory-vault --consolidate` binary (`services/memory-vault-mcp/src/consolidate.rs`). Inspired by Andrej Karpathy's *LLM Wiki* second-brain architecture, it treats `inbox/` and episodic streams as raw sources that are **compiled** into living, cross-linked canonical entity pages rather than merely shoveled into a growing folder of timestamped fragments.
+The consolidation engine runs daily at 4:17 AM (LaunchAgent: `haus.sanctum.memory-consolidate`) directly inside the Rust `sanctum-memory-vault --consolidate` binary (`services/memory-vault-mcp/src/consolidate.rs`). Inspired by Andrej Karpathy's *LLM Wiki* second-brain architecture, it treats `inbox/` and episodic streams as raw sources that are **compiled** into living, cross-linked canonical entity pages rather than merely shoveled into a growing folder of timestamped fragments.
 
 <Steps>
-1. **Scan inbox** (both `inbox/<agent>/*.md` and top-level `inbox/*.md` drops) for notes older than 24 hours
+1. **Scan inbox** (both `inbox/<agent>/*.md` and top-level `inbox/*.md` drops) for notes older than 24 hours. A note in an agent's own inbox stays there for 14 days
 2. **Compile into canonical Wiki pages** — match fragments against 13 canonical entity pages (`knowledge/{systems,network,devices,finance,people}/wiki-*.md`), append structured dated synthesis entries with backlinks, and archive the raw fragment with `superseded_by` pointing to the canonical wiki page
 3. **Update Agent Knowledge Frontiers** — maintain `agents/<agent>/knowledge-frontier.md` with each agent's latest domain contributions
 4. **Refresh Maps of Content** — regenerate the canonical index tables in `MOC.md` and `MOC-systems.md`
 5. **Recompute** importance scores and **expire** TTL-exceeded notes
 6. **Enforce dynamic hub caps** via `sanctum-memory-vault --hub-caps` and bounded archive-eviction
 7. **Run Wiki Lint** (`sanctum-memory-vault --wiki-lint`) — verify zero broken `[[wikilinks]]`, zero orphan knowledge pages, and zero uncompiled fragment clusters
-8. **Clean archive & SQLite artifacts** — prune archived notes older than 90 days and stale `.vault.db.stale-*` files, then write `meta/consolidation-log.md`
+8. **Clean archive & SQLite artifacts** — prune archived notes past their retention and stale `.vault.db.stale-*` files, then write `meta/consolidation-log.md`
 </Steps>
 
 Any agent can trigger consolidation or wiki linting manually via the `memory_consolidate` and `memory_wiki_lint` MCP tools.
 
 ## Hard Caps
 
-To prevent bloat, each layer has a dynamic maximum note count computed by `sanctum-memory-vault --hub-caps` (`base + per_hub * active_hubs`). Without limits, a system that remembers everything eventually remembers nothing useful — a problem familiar to anyone who's ever hoarded browser tabs.
+To prevent bloat, each layer has a maximum note count. `sanctum-memory-vault --hub-caps` computes it from the size of the disk and the free space on it, and writes it to `meta/hub-caps.json`. Without limits, a system that remembers everything eventually remembers nothing useful — a problem familiar to anyone who's ever hoarded browser tabs.
 
-| Layer | Base Cap | Dynamic Hub Scaling (`meta/caps.json`) | Action at Cap |
-|-------|----------|----------------------------------------|---------------|
-| Inbox | 300 | +7 per active hub (307 with 1 hub) | Wiki compilation + bounded archive-eviction |
-| Knowledge | 1000 | +197 per active hub (1197 with 1 hub) | Wiki compilation + bounded archive-eviction |
-| Events | 500 | Dynamic active window | Bounded archive-eviction |
-| Procedures | 200 | Static runbook cap | Bounded archive-eviction |
+| Layer | Smallest cap | Largest cap | Action at Cap |
+|-------|--------------|-------------|---------------|
+| Inbox | 120 | 600 | Wiki compilation + bounded archive-eviction |
+| Knowledge | 400 | 4000 | Wiki compilation + bounded archive-eviction |
+| Events | 150 | 1200 | Bounded archive-eviction |
+| Procedures | 80 | 400 | Bounded archive-eviction |
 
-Eviction sorts candidates by `(importance ascending, created ascending)` and skips anything with `importance > 0.8` — permanent knowledge and canonical `wiki-*.md` pages (`importance: 0.95`) survive cap pressure. Archived notes are retained for 90 days via `ARCHIVE_RETAIN_DAYS` before deletion — eviction is reversible during that window.
+Eviction sorts candidates by `(importance ascending, created ascending)` and skips anything with `importance > 0.8` — permanent knowledge and canonical `wiki-*.md` pages (`importance: 0.95`) survive cap pressure. Archived notes stay for 90 days, or for 60 or 30 when the disk runs full — eviction is reversible during that window.
 
 ## MCP Tools (9 total)
 
@@ -164,16 +164,16 @@ Eviction sorts candidates by `(importance ascending, created ascending)` and ski
 
 Earlier versions of this doc described a [mem0.ai](https://mem0.ai) cloud tier as the primary cross-agent memory layer, with a planned set of `MEM0_*` cloud tools and a "push to Mem0" step in nightly consolidation. **None of that integration was ever wired up** — there's no mem0 client in the repo, no API key, and no `mem0.ai` traffic from the host.
 
-When the privacy posture was decided on 2026-05-16 ("the haus does not sync its thoughts to the cloud"), Mem0-as-cloud-tier became incompatible with explicit policy. The architecture quietly converged on the local-only model documented above; the doc just hadn't caught up. This section exists so anyone reading old commit messages or older drafts knows what happened: the cloud tier is **not coming back** absent a deliberate privacy-posture reversal.
+When the privacy posture was decided on 2026-05-16 ("the haus does not sync its thoughts to the cloud"), Mem0-as-cloud-tier became incompatible with explicit policy. The architecture quietly converged on the model documented above; the doc just hadn't caught up. This section exists so anyone reading old commit messages or older drafts knows what happened: the cloud tier is **not coming back** absent a deliberate privacy-posture reversal.
 
 ## Tool Integration
 
 | Tool | Vault Access |
 |------|-------------|
 | Gemini CLI | `memory_vault` MCP over stdio (`~/.gemini/settings.json`) |
-| Claude Code | Not currently wired — `mcpServers` is empty; reach the vault via the `:42069` REST API or `vault.sh` until the MCP is added |
+| Claude Code | `vault.sh` |
 | OpenClaw agents | SSH skill (`vault.sh`) |
-| Sanctum automations | `:42069` REST API (`/v1/write`, `/v1/search`) |
+| Sanctum automations | `vault.sh` to write, `:42069/health` to see that the vault is awake |
 | Obsidian | File system (`~/.sanctum/memory/`) |
 | Holocron | `HausBrainPanel` polls `/vault/brain` from [Force Flow](/architecture/force-flow/) (`:4077`) every 5s; new-note particles fire in real time off an Electron IPC vault-event bridge, not a separate socket |
 
@@ -183,9 +183,9 @@ When the privacy posture was decided on 2026-05-16 ("the haus does not sync its 
 
 ## Known Gaps
 
-After tonight's reconciliation pass (2026-05-29), there are **no open implementation gaps** — the machinery does what this page says it does: short-term inbox + long-term knowledge/events/procedures, nightly consolidation with bounded archive-eviction, 90-day reversibility, the `memory_*` tool surface, the `:42069` data plane.
+The machinery does what this page says it does: short-term inbox + long-term knowledge/events/procedures, nightly consolidation with bounded archive-eviction, an archive to come back from, the `memory_*` tool surface, the daemon on `:42069`.
 
-One thing the caps table doesn't show: the vault is currently *over cap and grinding down*. Events sits at roughly 8× its 500-note cap, and the nightly run evicts 100 events per cycle by design (`MAX_EVICT_PER_RUN`) rather than archiving thousands in one massacre. That's the bounded-eviction design working, not a steady state — a system converging, not a system at rest.
+One thing the caps table doesn't show: a cap is reached slowly. On 2026-05-29 the vault was over cap, with roughly 8 times the events it was allowed, and the nightly run archived 100 of them per cycle by design rather than thousands in one massacre. Since then the events have come down below their cap. The nightly limit still holds; it is `max_evict_per_run` in `meta/hub-caps.json`.
 
 The procedures layer was empty for months and is now seeded — 5 high-signal runbooks grounded in recent incidents live under `procedures/{troubleshooting,maintenance,automation}/`. The layer grows organically from there as incidents teach the haus new procedures worth remembering.
 

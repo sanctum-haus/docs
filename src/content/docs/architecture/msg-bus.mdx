@@ -37,7 +37,7 @@ sources ───────────────► sanctum-msg-bus
               ack-poll    200=ok      RPC-accept
 ```
 
-- **Daemon**: Python, aiohttp on `127.0.0.1:4076`. Lives at `~/.sanctum/msg-bus/`. Launchd-managed as `com.sanctum.msg-bus`.
+- **Daemon**: Python, aiohttp on `127.0.0.1:4076`. Lives at `~/.sanctum/msg-bus/`. Launchd-managed as `haus.sanctum.msg-bus`.
 - **Queue**: sqlite WAL at `~/.sanctum/msg-bus/queue.db`. Tables: `messages` (one row per enqueue), `attempts` (one row per send attempt + ack). State machine: `pending` → `in_flight` → `delivered | failed`. Survives daemon restart.
 - **Dispatch policy**: per-severity failover lists in `config.yaml`. P0 cascades through every wired transport; P1 stops at HA-push; P2 is iMessage-only. A fourth tier (SMS via voip.ms) and quiet-hours digest batching are written into the policy but not yet wired — see [What's not wired yet](#whats-not-wired-yet).
 - **Transports**: pluggable. Each implements `send → SendReceipt`, `poll_ack → AckState`, `healthz → HealthState`. The bus dispatcher iterates the failover plan, waits for ack within the per-step timeout, escalates on no-ack. Three are wired: iMessage and HA-push have true delivery confirmation; Signal is RPC-accept only in v0.1 (a successful JSON-RPC return counts as delivered — a real `MessageDeliveredEvent` subscription waits on pinning the signal-cli daemon to a known version).
@@ -82,8 +82,8 @@ None of these are bugs in the parts that ship. They're the honest edge of a Phas
 
 - **Look at the queue first**: `curl -s http://127.0.0.1:4076/healthz | jq` shows queue depth and per-transport health. Queue depth > 50 sustained means a transport is degraded.
 - **Read a message's lifecycle**: `curl -s http://127.0.0.1:4076/msg/<id> | jq` for the full attempt log. Useful when an alert didn't arrive — you can see whether iMessage was even tried or whether the dispatcher failed over silently.
-- **Logs**: `~/.sanctum/logs/msg-bus.{stdout,stderr}.log`. Restart: `launchctl kickstart -k gui/$(id -u)/com.sanctum.msg-bus`.
-- **Retire**: `launchctl bootout gui/$(id -u)/com.sanctum.msg-bus` + rename the plist `.retired-YYYY-MM-DD`. Notifications are unaffected — Force Flow still dispatches per-channel directly (see [What's not wired yet](#whats-not-wired-yet)), so until `/enqueue` has live producers, retiring the bus is a no-op for delivery.
+- **Logs**: `~/.sanctum/logs/msg-bus.{stdout,stderr}.log`. Restart: `launchctl kickstart -k gui/$(id -u)/haus.sanctum.msg-bus`.
+- **Retire**: `launchctl bootout gui/$(id -u)/haus.sanctum.msg-bus` + rename the plist `.retired-YYYY-MM-DD`. Notifications are unaffected — Force Flow still dispatches per-channel directly (see [What's not wired yet](#whats-not-wired-yet)), so until `/enqueue` has live producers, retiring the bus is a no-op for delivery.
 
 ## Spec + plan
 
