@@ -28,7 +28,8 @@ const DRAGON_TAG = "dragon-3";
 const DRAGON_ADAPTER = "arete-dragon3-e01c1e96e728";
 const DRAGON_URL = "https://github.com/sanctum-haus/homebrew-sanctum/releases/download/dragon-3/sanctum-dragon-guest.zip";
 const DRAGON_SHA256 = "6830c387450f4c49d2a85fb6dac85334b81742cb18c92d9e980d7cf0c98ea109";
-const MLX_LM_VERSION = "0.32.5";
+// The Python package mlx-lm on PyPI. It has numbers of its own, not those of mlx.
+const MLX_LM_VERSION = "0.32.2";
 const OPENCLAW_VERSION = "2026.11.10";
 const SIGNAL_CLI_VERSION = "0.14.10";
 
