@@ -13,7 +13,7 @@ So we rewrote the entire triage suite in Rust.
 
 ## How It Works
 
-`sanctum-triage` is a single native Rust binary running as `com.sanctum.triage`. It uses the `tokio` asynchronous runtime to `join!` two concurrent operational loops, reading memory state through the `sysinfo` crate.
+`sanctum-triage` is a single native Rust binary running as `haus.sanctum.triage`. It uses the `tokio` asynchronous runtime to `join!` two concurrent operational loops, reading memory state through the `sysinfo` crate.
 
 <Steps>
 1. **The Triage Loop** — Every 30 seconds, it evaluates available-vs-total RAM as a percentage (via `sysinfo`) and swap usage, then escalates through the tiers below.

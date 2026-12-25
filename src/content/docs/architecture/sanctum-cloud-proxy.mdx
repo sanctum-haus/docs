@@ -9,7 +9,7 @@ import { Aside, Card, CardGrid, Steps, Tabs, TabItem } from '@astrojs/starlight/
 
 When your haus talks to the cloud, it should not just ask for an API key and hope. The original `sanctum-cloud-proxy` was a ~100-line Python script that did the security checks by hand — fetching keys, tracking spend, managing fallbacks. It worked. But it chained the Python interpreter to our most critical networking path, and every autonomous action waited on an interpreter start.
 
-So we folded the whole hardening suite into the existing `sanctum-proxy` Rust crate. The Python proxy is gone. The native daemon does it all — `proxyd`, launchd label `com.sanctum.proxyd`.
+So we folded the whole hardening suite into the existing `sanctum-proxy` Rust crate. The Python proxy is gone. The native daemon does it all — `proxyd`, launchd label `haus.sanctum.proxyd`.
 
 ## How It Works
 

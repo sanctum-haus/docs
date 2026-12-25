@@ -22,7 +22,7 @@ It does three things, all of which used to be scattered across half a dozen scri
 
 1. **Routes prompts** to the right model. `sanctum council` and `sanctum ui` ask the local model. `sanctum chat` asks it too, until you give a Claude or a Gemini key. `sanctum code` goes to Claude and `sanctum vision` to Gemini, with your own key, and your words go there [as you wrote them](/operations/privacy/). With your own key, `chat`, `code` and `vision` need no local engine. The router is a pure function of `intent × attachments × flags × instance.yaml`. Every dispatch is logged with the rule that fired.
 2. **Walks operators through painful provisioning** — cloud backups (Cloudflare R2 default, Backblaze B2, Google Drive, GitHub Tier 0), credential rotation, first-run onboarding. Resumable wizards with regex-validated paste, atomic instance.yaml writes, and round-trip verification before declaring success.
-3. **Reports honest health** — `doctor` probes every `com.sanctum.*` LaunchAgent, the configured providers, and the restic repos. Brevity-gated by default (one line on quiet, expanded only on real findings).
+3. **Reports honest health** — `doctor` probes every `haus.sanctum.*` LaunchAgent, the configured providers, and the restic repos. Brevity-gated by default (one line on quiet, expanded only on real findings).
 
 ## Why this needed to exist
 

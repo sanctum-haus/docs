@@ -16,7 +16,7 @@ Every TTS engine brings its own Python environment, model format, and cloning qu
 `sanctum-tts` is the Rust dispatcher on `:8008`. Callers ask for a voice by name; the daemon hands the request to whichever adapter the registry declares. Python never enters the dispatcher's process — adapters are thin HTTP proxies, kept in their own venvs the way you'd keep two cats in separate rooms.
 
 <Aside type="note" title="Status: live on :8008 (post-quantum front door)">
-The dispatcher is deployed and listening on `:8008` (launchd `com.sanctum.tts`), with post-quantum TLS in the crypto provider — hybrid X25519MLKEM768 key exchange, ML-DSA-aware, TLS1.3. It proxies via `QwenAdapter` to the Python voice engine on `:8011` (`com.sanctum.yoda-tts-worker`, now the Chatterbox `cbx-yoda` MLX model, not Qwen3). It serves both `/speak` and an OpenAI-compatible `/v1/audio/speech` shim, so existing callers were not broken at the cutover.
+The dispatcher is deployed and listening on `:8008` (launchd `haus.sanctum.tts`), with post-quantum TLS in the crypto provider — hybrid X25519MLKEM768 key exchange, ML-DSA-aware, TLS1.3. It proxies via `QwenAdapter` to the Python voice engine on `:8011` (`haus.sanctum.yoda-tts-worker`, now the Chatterbox `cbx-yoda` MLX model, not Qwen3). It serves both `/speak` and an OpenAI-compatible `/v1/audio/speech` shim, so existing callers were not broken at the cutover.
 </Aside>
 
 ```

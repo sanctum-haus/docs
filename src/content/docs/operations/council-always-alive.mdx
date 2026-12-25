@@ -1,6 +1,6 @@
 ---
 title: Council Always-Alive
-description: Three independent layers of defense to keep council-mlx reachable even when the wider orchestrator can't act.
+description: Who watches the council today, what each watcher can see, and the April of 2026 that taught us why 1 watcher is never enough.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -10,9 +10,43 @@ import { Aside } from '@astrojs/starlight/components';
 
 The council lied to us for eight straight minutes.
 
-It accepted TCP connections. It answered `200 OK` on `/v1/models`. It returned nothing at all on `/v1/chat/completions` — and [the Living Force](/architecture/living-force/) watchdog declared it healthy the whole time. The council is the inference substrate for every agent in the haus: when it hangs, Yoda goes mute, Cilghal stops watching your HRV, Mothma loses her eyes on the boot sequence. For most of early April 2026 "always alive" was marketing. This is what it took, live on manoir since 2026-04-17, to make it load-bearing.
+It accepted TCP connections. It answered `200 OK` on `/v1/models`. It returned nothing at all on `/v1/chat/completions`, and [the Living Force](/architecture/living-force/) watchdog declared it healthy the whole time.
 
-## The three failure modes we found
+The council is the brain behind every agent in the haus. When it hangs, Yoda goes mute, Cilghal stops watching your heart rate, and Mothma loses her eyes on the boot sequence. For most of early April 2026 "always alive" was marketing. This page says who stands guard today, and what it took to get there.
+
+## Who watches today
+
+Five watchers, and no 2 of them look the same way. Each one is there because something once got past the others.
+
+| Watcher | When | What it asks | When the answer is bad |
+|---|---|---|---|
+| **Guardian** `council-guardian` | Every 60 seconds | Does the server answer? | After 3 misses it restarts the job, at most 3 times in 5 minutes |
+| **Canary** `council-canary` | Every 10 minutes | "What is 2+2?" | After 2 misses the phone rings. It never restarts anything |
+| **Outside canary** `council-canary-offbox` | Every 10 minutes | The same 2+2, from the MacBook | After 2 misses the MacBook says so on its own screen |
+| **Drift** `council-drift` | Every hour | Are the installed files the files from git? | The phone rings |
+| **Parity** `council-parity-smoke` | 03:00 | 10 questions with known answers | More than 1 wrong answer, and the phone rings |
+
+All 5 job names start with `haus.sanctum.`.
+
+The guardian may restart, but it cannot judge an answer. The canary judges, but it may not touch anything. That split is on purpose: a watcher that can do both will one day restart a healthy brain in the middle of your question.
+
+The outside canary exists for 1 case. When the hub dies, its own watchers die with it, and silence looks exactly like peace.
+
+### A watcher that cannot see must say so
+
+In December the outside canary got an old copy of its own script. The copy did not know the address of the hub, and it had no certificate. So it could not ask anything, and it reported the only thing it knew how to say: "council down".
+
+It said so 2,109 times in a row, for 2 weeks. The council was fine the whole time.
+
+Now it tells 4 things apart: the council is down, the hub is away, the MacBook is offline, or **the watcher itself cannot see**. Only the first 2 count against the council, and the last one goes to the phone.
+
+<Aside type="tip">
+  Ask this of every alarm you own: what does it say when its own eyes are closed? If the answer is "nothing" or "fire", it is not finished.
+</Aside>
+
+## How we got here
+
+### The three failure modes we found
 
 Three separate problems were stacked under that eight-minute lie:
 
@@ -26,100 +60,25 @@ Three separate problems were stacked under that eight-minute lie:
 The lesson generalizes: a safety mechanism that correctly suppresses cascading restarts during a real cascade will also correctly suppress the one restart you actually needed. Critical services need their own dedicated watchdog path that doesn't vote in the committee.
 </Aside>
 
-## Three layers, three independent rollbacks
+### Three layers
 
-### L1 — Upstream patch
+The server of that time was `mlx_lm.server`, in Python. Each of the 3 repairs worked without the other 2, and each one had its own way back.
 
-`mlx_lm/models/qwen3_5.py:149` gains three lines that reset `conv_state` when its batch dimension doesn't match the current input. Reversible in one command:
+1. **A patch for the bug.** 3 lines in `mlx_lm` reset the `conv_state` when its batch size did not fit the question. The bug left with the Python server.
+2. **A probe that asks a question.** The watchdog's port test became a real request, with a check that words came back. The canary does this today.
+3. **A guardian outside the committee.** 1 small script with 1 job, which does not vote with the other services. So 7 sick neighbours can no longer stop the rescue of the council.
 
-```bash
-# Rollback
-cp ~/Projects/mlx-finetune/.venv/lib/python3.14/site-packages/mlx_lm/models/qwen3_5.py.orig \
-   ~/Projects/mlx-finetune/.venv/lib/python3.14/site-packages/mlx_lm/models/qwen3_5.py
-pkill -9 -f mlx_lm.server
-```
+The third one is the guardian in the table above. It still runs, every minute.
 
-The patch file itself lives at `~/Projects/mlx-finetune/patches/mlx_lm-qwen3_5-conv_state-reset.patch` — PR-ready for upstream submission.
-
-### L2 — Upgraded Living Force probe
-
-`~/.sanctum/services/council-mlx.yaml` readiness and liveness both became `type: command` with a real POST to `/v1/chat/completions` and a `grep '"content"'` success check. Timeouts are tuned for `mlx_lm.server`'s single-connection reality — 75s curl / 90s probe wrapper / 120s interval for liveness.
-
-```yaml
-liveness:
-  type: command
-  command: 'curl -sf --max-time 75 -X POST http://127.0.0.1:1337/v1/chat/completions
-    -H "Content-Type: application/json"
-    -d "{\"model\":\"...\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":2,\"temperature\":0}"
-    | grep -q "\"content\""'
-  timeout: 90
-  interval: 120
-```
-
-The original is backed up to `council-mlx.yaml.bak-<timestamp>` next to it. Rollback is `cp` in one direction.
-
-### L3 — Council-guardian daemon
-
-The critical layer, because L2 is still inside the watchdog's circuit-breaker decision tree. The guardian runs outside that tree entirely:
-
-```
-~/.sanctum/scripts/council-guardian.sh          # probe + rate-limited restart
-~/Library/LaunchAgents/com.sanctum.council-guardian.plist  # StartInterval=60s
-~/.sanctum/state/council-guardian.json           # consecutive-fail + restart window
-~/.openclaw/logs/council-guardian.log            # structured JSON events
-```
-
-Every 60 seconds the guardian performs a real inference probe with a 20-second budget. Two consecutive failures within the window trigger a `launchctl kickstart -k` on the configured active agent (defaults to `com.sanctum.mlx`). Rate-limited to **3 restarts per 300s** — the 4th attempt logs `rate_limit` and exits with code 2 for manual intervention rather than thrashing.
-
-Events are newline-delimited JSON:
-
-```json
-{"ts": 1776475647.56, "level": "info", "event": "probe_ok", "probe_ms": 656, "agent": "com.sanctum.mlx"}
-{"ts": 1776475708.4,  "level": "warn", "event": "probe_fail", "probe_ms": 20000, "consecutive": 1, "snippet": "..."}
-{"ts": 1776475769.2,  "level": "warn", "event": "restarting", "action": "kickstart", "agent": "com.sanctum.mlx"}
-{"ts": 1776475830.1,  "level": "info", "event": "restart_requested", "rc": 0}
-```
-
-## Auto-fallback to Python — defense against unrecoverable Rust crashes
-
-<Aside type="note">
-Battle-tested 2026-04-18: full fallback sequence exercised against the live endpoint. Guardian log recorded `fallback_activated` (BATTLETEST) → `probe_fail agent=com.sanctum.server-mlx` (lockfile routing confirmed) → `probe_ok agent=com.sanctum.mlx` after restore. `launchctl bootout` + `bootstrap` + `kickstart` all work from the guardian's `gui/<uid>` domain. Python backend served a real completion during the window; Rust was back in ~52s after the lockfile was removed.
-</Aside>
-
+### The fallback to Python, and why it is gone
 
 A plain restart loop is a trap when the thing being restarted will never succeed. That was the shape of a late-night outage on 2026-04-18: after a rebuild of `sanctum-mlx` left `mlx.metallib` un-colocated with the binary, every cold start hit `MLX error: Failed to load the default metallib` and died before binding `:1337`. The guardian dutifully kickstart-ed it. Three times. Then the rate limiter said "enough." The alert fired. Nothing served inference. The guardian was obedient; the architecture was dumb.
 
-The fix: **pattern-aware fallback**. Before hitting the alert-only rate limit, the guardian scans the recent `sanctum-mlx.log` for signatures that mean *this binary cannot serve regardless of how many times you restart it* — `Failed to load the default metallib`, `library not found`, `Segmentation fault`, `manifest verification failed`, `signature invalid`, `Out of memory`, `address already in use`. When any of those appear, the guardian writes a fallback lockfile, boots out the Rust agent, and bootstraps `com.sanctum.server-mlx` (the Python `mlx_lm.server`) in its place — a proven, well-tested backend that doesn't share the Rust binary's failure modes.
+The answer was a fallback that read the log. Before its rate limit, the guardian looked for signs that *this binary cannot serve, however often you start it*. When it found one, it stopped the Rust server, started the Python one in its place, and left a lockfile so that it never went back and forth.
 
-```
-~/.sanctum/state/council-fallback.lock    # active while Python is serving
-~/.openclaw/logs/council-guardian.log     # event: fallback_activated
-```
+It worked, and we took it out on April 25, 2026. The Python server speaks only plain HTTP, and since the [mTLS migration](/operations/mtls-migration/) the council answers nobody without a client certificate. A second route belongs 1 floor higher, in the Smart Router of `sanctum-server`.
 
-The lockfile does triple duty:
-1. **State persistence** — survives guardian restarts so we don't flip-flop.
-2. **Probe retargeting** — on next tick the guardian probes the Python backend at `:1337` instead.
-3. **Thrash guard** — the guardian refuses to fall back *from* the fallback. One direction only.
-
-### Manual recovery
-
-Once you've rebuilt `sanctum-mlx` or addressed the underlying issue:
-
-```bash
-# Verify the Rust binary works standalone
-/Users/neo/Projects/sanctum-rs/target/release/sanctum-mlx --help >/dev/null && echo OK
-
-# Swap back to Rust
-tools/gui-exec.sh neo@100.0.0.25 \
-  'launchctl bootout gui/$(id -u)/com.sanctum.server-mlx; \
-   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sanctum.mlx.plist; \
-   launchctl kickstart -k gui/$(id -u)/com.sanctum.mlx'
-
-# Tell the guardian the fallback is over
-rm ~/.sanctum/state/council-fallback.lock
-```
-
-### Known fatal patterns (the ones that trigger fallback)
+The signs outlived the fallback. When the guardian has restarted 3 times and gives up, start here:
 
 | Pattern | Usual cause | Fix |
 |---|---|---|
@@ -129,53 +88,14 @@ rm ~/.sanctum/state/council-fallback.lock
 | `Out of memory` | Another process ate VRAM/RAM while MLX was starting | Free memory, kickstart |
 | `Segmentation fault` | Usually MLX bug or corrupt weights | Rollback `cargo` build; investigate |
 
-### Skip-if-busy — making it safe during evals
+## The thread through all of it
 
-A real-inference probe that runs every 60 seconds would false-positive during any long-running Carmack Olympics burst on the same endpoint. The guardian reads both backends' access logs and defers when either has emitted a successful response in the last 90 seconds:
+Every failure on this page wore a green light. The port was open, the list of models came back, the watcher ran on time.
 
-- **Python `mlx_lm.server`** → `~/.openclaw/logs/sanctum-server.err`, pattern `POST /v1/chat/completions HTTP/1.1" 200`
-- **Rust `sanctum-mlx`** → `~/.openclaw/logs/sanctum-mlx.log`, pattern `request completed`
-
-Busy ≠ hung. The guardian knows the difference.
-
-## Activating the LaunchAgent
-
-The plist is already in `~/Library/LaunchAgents/`. SSH sessions can't bootstrap it into the user GUI domain on macOS — run this once from a GUI terminal on manoir:
-
-```bash
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sanctum.council-guardian.plist
-launchctl kickstart -k gui/$(id -u)/com.sanctum.council-guardian
-launchctl list | grep council-guardian
-```
-
-## Verification
-
-```bash
-# T1 — happy path
-/Users/neo/.sanctum/scripts/council-guardian.sh
-tail -1 ~/.openclaw/logs/council-guardian.log   # expect {"event":"probe_ok",...}
-
-# T2 — induced failure, observe auto-restart
-pkill -9 -f mlx_lm.server
-for _ in 1 2; do /Users/neo/.sanctum/scripts/council-guardian.sh; done
-grep restarting ~/.openclaw/logs/council-guardian.log
-pgrep -af mlx_lm.server   # should show a fresh PID within ~5s
-
-# T3 — skip-if-busy (during active eval)
-# With an eval running against :1337, run the guardian manually — it should log
-# probe_skip_busy with recent_success_age_s < 90 instead of escalating.
-/Users/neo/.sanctum/scripts/council-guardian.sh
-grep probe_skip_busy ~/.openclaw/logs/council-guardian.log | tail -1
-```
-
-## Known side-finding worth flagging
-
-Recorded 2026-04-17, when the brain was Qwen3.5-27B: `~/.sanctum/instance.yaml` had `services.council_mlx.adapter_path: null`, and the served model was bare, with no council LoRA adapter applied. The finding has aged. The live switch is the `--adapter-path` argument in the brain's launchd plist, which the 2026-10-02 revert removed; the brain has served bare Qwen3.8-27B-4bit since. A plist change takes a bootout and a bootstrap of `haus.sanctum.mlx`, because `launchctl kickstart` does not re-read the plist.
-
-That caveat aside, the arithmetic is simple: three layers, three independent rollbacks, and one daemon that runs outside the very committee that would otherwise have voted down its own rescue. The council still hangs now and then — upstream KV-cache bugs keep their own schedule — but it no longer lies about it, and it no longer stays down. "Always alive" finally means what the label says. Yoda has not gone quiet since.
+So we no longer trust a council that says it is alive. We ask it what 2+2 is.
 
 ## Related
 
-- [The Living Force](/architecture/living-force/) — the watchdog and its 10 principles
-- [Engineering Discipline](/architecture/engineering-discipline/) — test coverage philosophy
-- [Eval Harness — Apple-Grade](/architecture/eval-harness/) — how the harness that consumes this endpoint stays honest
+- [The Living Force](/architecture/living-force/): the watchdog and its principles
+- [sanctum-mlx](/architecture/sanctum-mlx/): the server behind all of this
+- [Eval Harness](/architecture/eval-harness/): how we know that the answers are good, not only there

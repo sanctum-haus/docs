@@ -160,7 +160,7 @@ The Archives GUI on `:3346` features a **Digital Twins** studio where you can in
 
 1. `sanctum-crm doctor` — all critical checks green  
 2. `sanctum-crm work-export` — fresh partner DB  
-3. `curl -sf -u ":$(cat ~/.sanctum/secrets/jocasta-crm-work.token)" http://127.0.0.1:3347/` — confirm the partner surface answers 200 before you seat anyone in front of it. It runs under `KeepAlive`, so it should already be up; if it is not, `launchctl kickstart -k gui/$(id -u)/com.sanctum.jocasta-crm-work`.
+3. `curl -sf -u ":$(cat ~/.sanctum/secrets/jocasta-crm-work.token)" http://127.0.0.1:3347/` — confirm the partner surface answers 200 before you seat anyone in front of it. It runs under `KeepAlive`, so it should already be up; if it is not, `launchctl kickstart -k gui/$(id -u)/haus.sanctum.jocasta-crm-work`.
 4. Hand partners the `:3347` token, or **only** `workspace-work.duckdb`  
 5. Never share `workspace.duckdb`, the personal Archives on `:3346`, or the `:3346` token
 

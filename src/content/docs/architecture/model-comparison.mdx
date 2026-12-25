@@ -158,7 +158,7 @@ Opus 4.6 is not benchmarked on the Carmack Olympics because these tests require 
 
 Retiring Coder-14B also retired the two-model balancing act. Today one model — Qwen3.6-35B-A3B-4bit, a Mixture-of-Experts with ~35B total but only ~3B active per token — does both the council and the code work on the 64GB Mac Mini. One model fits easier than two, and a sparse MoE is cheaper to run than its parameter count suggests.
 
-The real ceiling lives on the server process, not in `openclaw.json`. [`sanctum-mlx`](/architecture/sanctum-mlx/) is launched (`com.sanctum.mlx.plist`) with hard Metal caps and an explicit prompt limit:
+The real ceiling lives on the server process, not in `openclaw.json`. [`sanctum-mlx`](/architecture/sanctum-mlx/) is launched (`haus.sanctum.mlx.plist`) with hard Metal caps and an explicit prompt limit:
 
 ```
 --metal-memory-limit-mb 28672    # ~28 GB allocation ceiling for the model

@@ -59,8 +59,8 @@ The watchdog is not a periodic LaunchAgent — it's a continuously-running daemo
 
 | Property         | Value                                              |
 |------------------|----------------------------------------------------|
-| Label            | `com.sanctum.watchdog`                             |
-| Plist            | `/Library/LaunchDaemons/com.sanctum.watchdog-rust.plist` |
+| Label            | `haus.sanctum.watchdog`                             |
+| Plist            | `/Library/LaunchDaemons/haus.sanctum.watchdog-rust.plist` |
 | Program          | `sanctumd` (sanctum-rs release build)              |
 | KeepAlive        | true (relaunched immediately if it ever exits)     |
 | Check interval   | `WATCHDOG_CHECK_INTERVAL`, default 600 (seconds)   |
@@ -157,7 +157,7 @@ The memory sentinel exists because of that night. It runs *before* the service g
 
 ### How It Works
 
-The sentinel doesn't reason about whole-system free memory, but about *Sanctum's own services*, one at a time: it enumerates every running `com.sanctum.*` job, reads each PID's RSS via `ps -o rss=`, and compares it to a **per-service limit in megabytes**. Limits are tuned per service — `mlx-builtin` gets 20 GB because it holds a model in RAM; a tunnel gets 64 MB, anything over is a leak. Override any limit under `services.<key>.memory_limit_mb`. The worst grades set the overall status:
+The sentinel doesn't reason about whole-system free memory, but about *Sanctum's own services*, one at a time: it enumerates every running `haus.sanctum.*` job, reads each PID's RSS via `ps -o rss=`, and compares it to a **per-service limit in megabytes**. Limits are tuned per service — `mlx-builtin` gets 20 GB because it holds a model in RAM; a tunnel gets 64 MB, anything over is a leak. Override any limit under `services.<key>.memory_limit_mb`. The worst grades set the overall status:
 
 | Level | Trigger | Action |
 |-------|---------|--------|
@@ -166,10 +166,10 @@ The sentinel doesn't reason about whole-system free memory, but about *Sanctum's
 | Critical | At least one service over 100% of its limit | Exit 1, kill the worst offender |
 | Emergency | Three or more services over their limits | Exit 1, kill the worst offender |
 
-The "worst offender" is the service most megabytes *over its own limit*. On a kill it sends SIGTERM, pauses, then SIGKILLs — and since every victim is a `com.sanctum.*` job, launchd restarts it clean.
+The "worst offender" is the service most megabytes *over its own limit*. On a kill it sends SIGTERM, pauses, then SIGKILLs — and since every victim is a `haus.sanctum.*` job, launchd restarts it clean.
 
 <Aside type="caution">
-The flip side: the sentinel only touches `com.sanctum.*` jobs. A rogue process that *isn't* one of yours — a browser tab eating 30 GB — is invisible to it. It guards Sanctum from its own leaks; everything else is still on you.
+The flip side: the sentinel only touches `haus.sanctum.*` jobs. A rogue process that *isn't* one of yours — a browser tab eating 30 GB — is invisible to it. It guards Sanctum from its own leaks; everything else is still on you.
 </Aside>
 
 ### Watchdog Integration
@@ -208,7 +208,7 @@ services:
 ```
 
 <Aside type="caution">
-Honesty about what's wired: `memory-sentinel.py` grades by **per-service RSS vs. limit**, so the `thresholds` and `safelist` keys above aren't read yet, and `kill_grace_seconds` is ignored for a hardcoded 2-second pause before SIGKILL. (The killable set is implicitly safelisted anyway — `com.sanctum.*` only.) Flagged as code fixes below.
+Honesty about what's wired: `memory-sentinel.py` grades by **per-service RSS vs. limit**, so the `thresholds` and `safelist` keys above aren't read yet, and `kill_grace_seconds` is ignored for a hardcoded 2-second pause before SIGKILL. (The killable set is implicitly safelisted anyway — `haus.sanctum.*` only.) Flagged as code fixes below.
 </Aside>
 
 <Aside type="tip">

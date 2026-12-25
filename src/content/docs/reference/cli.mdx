@@ -240,7 +240,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist
 
 ```bash
 # Example: load the council MLX server
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sanctum.mlx.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/haus.sanctum.mlx.plist
 ```
 
 ### Unload a LaunchAgent
@@ -251,7 +251,7 @@ launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/<label>.plist
 
 ```bash
 # Example: unload the council MLX server
-launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.sanctum.mlx.plist
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/haus.sanctum.mlx.plist
 ```
 
 ### Check Agent Status
@@ -262,7 +262,7 @@ launchctl print gui/$(id -u)/<label>
 
 ```bash
 # Example: check if the council MLX server is running
-launchctl print gui/$(id -u)/com.sanctum.mlx
+launchctl print gui/$(id -u)/haus.sanctum.mlx
 ```
 
 ### Load a LaunchDaemon
@@ -276,38 +276,18 @@ sudo launchctl bootout system /Library/LaunchDaemons/<label>.plist
 
 ---
 
-## generate-plists.sh
+## A New Plist
 
-Renders LaunchAgent plist files from templates using values from `instance.yaml` and the macOS Keychain. The bridge between your clean YAML config and the XML format that Apple chose specifically to test human patience.
+Until August 2026 a script rendered the plists from templates. It is retired: [Config System](/architecture/config-system/#the-generator-we-retired) says why.
 
-```bash
-~/.sanctum/generate-plists.sh [--dry-run]
-```
-
-| Flag | Description |
-|------|-------------|
-| `--dry-run` | Show what would be generated without writing any files |
-
-### What It Does
-
-1. Reads templates from `~/.sanctum/templates/launchagents/`
-2. Checks each template's corresponding service `enabled` flag in `instance.yaml`
-3. Skips disabled services
-4. Expands `{{PLACEHOLDER}}` tokens with config values
-5. Retrieves secrets from the macOS Keychain using the configured `keychain_account`
-6. Writes rendered plists to `~/Library/LaunchAgents/` (user agents only — LaunchDaemons are installed by a separate, `sudo`-gated path)
+On a new Mac, `sanctum haus install` writes the plists and loads them. In our own haus a new plist is a file in git, with a link to it:
 
 ```bash
-# Preview changes
-~/.sanctum/generate-plists.sh --dry-run
-
-# Generate and install
-~/.sanctum/generate-plists.sh
+L=haus.sanctum.service-name
+cp $L.plist ~/.sanctum/launchagents/live/
+ln -s ~/.sanctum/launchagents/live/$L.plist ~/Library/LaunchAgents/
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/$L.plist
 ```
-
-<Aside type="tip">
-Always `--dry-run` first. Trust, but verify. Especially when the output is XML that macOS will silently reject if you look at it wrong.
-</Aside>
 
 ---
 
@@ -351,7 +331,7 @@ That one failed suite is usually Connections, and it is usually the external dri
 
 ## Watchdog
 
-The watchdog is no longer a shell script on a timer — it is a long-running Rust daemon (`sanctum-watchdog`, built into the unified `sanctumd` binary) managed by the `com.sanctum.watchdog` LaunchAgent with `KeepAlive`, so launchd respawns it if it ever dies. It monitors all enabled services and attempts auto-healing via `service-doctor`. It's the night shift security guard of your infrastructure — mostly bored, occasionally essential, and now on the payroll full-time instead of clocking in every ten minutes.
+The watchdog is no longer a shell script on a timer — it is a long-running Rust daemon (`sanctum-watchdog`, built into the unified `sanctumd` binary) managed by the `haus.sanctum.watchdog` LaunchAgent with `KeepAlive`, so launchd respawns it if it ever dies. It monitors all enabled services and attempts auto-healing via `service-doctor`. It's the night shift security guard of your infrastructure — mostly bored, occasionally essential, and now on the payroll full-time instead of clocking in every ten minutes.
 
 It exposes a status API on `127.0.0.1:2187` and logs to `~/.openclaw/logs/watchdog-rust.log`.
 
@@ -429,8 +409,8 @@ Restore does not automatically reload LaunchAgents. After a restore, you should 
 | `openclaw gateway start` | Start the Mac gateway |
 | `openclaw gateway stop` | Stop the Mac gateway |
 | `openclaw agent --agent main --message "..."` | Send a message to an agent |
-| `~/.sanctum/generate-plists.sh` | Regenerate all LaunchAgent plists |
-| `~/.sanctum/generate-plists.sh --dry-run` | Preview plist generation |
+| `sanctum haus install` | Write and load the jobs of the download, on a new Mac |
+| `sanctum haus status` | Show each service, and name the one that is missing |
 | `~/.sanctum/tests/run-all.sh` | Run the full test suite |
 | `curl -s http://127.0.0.1:2187/health` | Query the watchdog daemon's health |
 | `~/Backups/sanctum-backup.sh` | Run the restic backup |

@@ -39,13 +39,13 @@ If a service doesn't need to talk to the LAN, it doesn't get to: it listens on `
 
 ## Secret Rotation
 
-Three LaunchAgents, one doctrine: **scan and notify daily, auto-rotate only where the provider has a real management API, paste-and-propagate everywhere else.** Mechanism, audit log shape, and per-secret schedules live in [Secret Rotation](/operations/secret-rotation/).
+One doctrine: **look every day, renew by itself only what the haus makes itself, and tell a human about the rest.** Mechanism, audit log shape, and per-secret schedules live in [Secret Rotation](/operations/secret-rotation/).
 
-| Schedule | Agent | Behavior |
+| Schedule | Job | Behavior |
 |---|---|---|
-| 06:00 ET daily | `com.sanctum.secret-rotation-scan` | Greps git remotes + files for exposed token patterns. Detect-only. |
-| 06:15 ET daily | `com.sanctum.secret-age-check` | Alerts via Force Flow when any tracked secret is past its `rotation_max_age_days`. |
-| 06:30 ET daily | `com.sanctum.openrouter-auto-rotate` | Mints + propagates + revokes via OpenRouter's management API once past 85 days. No human. |
+| Daily 09:15 | `haus.sanctum.haus-watch` | Scans every repository and its history for exposed keys, and compares the age of each key with its limit. Detect-only. |
+| Daily 09:30 | `haus.sanctum.secrets-sync-drift-check` | Alerts via Force Flow when 1Password, SOPS and the Keychain do not agree. |
+| 1st of the month, 03:30 | `haus.sanctum.rotate-secrets` | Renews the tokens that the haus makes for itself. No human. |
 
 ## SSH Hardening
 

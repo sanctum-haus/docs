@@ -118,7 +118,7 @@ Notes accessed 5+ times are protected from expiry regardless of score. If the sy
 
 ## Consolidation & Karpathy Second-Brain Wiki Compiler
 
-The consolidation engine runs daily at 4:17 AM (LaunchAgent: `com.sanctum.memory-consolidate`) directly inside the Rust `sanctum-memory-vault --consolidate` binary (`services/memory-vault-mcp/src/consolidate.rs`). Inspired by Andrej Karpathy's *LLM Wiki* second-brain architecture, it treats `inbox/` and episodic streams as raw sources that are **compiled** into living, cross-linked canonical entity pages rather than merely shoveled into a growing folder of timestamped fragments.
+The consolidation engine runs daily at 4:17 AM (LaunchAgent: `haus.sanctum.memory-consolidate`) directly inside the Rust `sanctum-memory-vault --consolidate` binary (`services/memory-vault-mcp/src/consolidate.rs`). Inspired by Andrej Karpathy's *LLM Wiki* second-brain architecture, it treats `inbox/` and episodic streams as raw sources that are **compiled** into living, cross-linked canonical entity pages rather than merely shoveled into a growing folder of timestamped fragments.
 
 <Steps>
 1. **Scan inbox** (both `inbox/<agent>/*.md` and top-level `inbox/*.md` drops) for notes older than 24 hours

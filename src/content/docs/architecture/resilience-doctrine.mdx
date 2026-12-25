@@ -27,7 +27,7 @@ The Resilience Doctrine removes those assumptions: seven small, fail-safe, mostl
 
 ## A sense of its own power
 
-The EcoFlow Delta 3 Max Plus backing the Mini passes mains *through*, so macOS only ever sees "AC Power" — blind to grid-vs-battery. `sanctum-power.py` (`com.sanctum.power`, `KeepAlive`, 20s `POLL_INTERVAL`) gives the haus that missing sense, reading state-of-charge over the EcoFlow IoT Open API (`GET https://api-e.ecoflow.com/iot-open/sign/device/quota/all`, HMAC-SHA256 signed).
+The EcoFlow Delta 3 Max Plus backing the Mini passes mains *through*, so macOS only ever sees "AC Power" — blind to grid-vs-battery. `sanctum-power.py` (`haus.sanctum.power`, `KeepAlive`, 20s `POLL_INTERVAL`) gives the haus that missing sense, reading state-of-charge over the EcoFlow IoT Open API (`GET https://api-e.ecoflow.com/iot-open/sign/device/quota/all`, HMAC-SHA256 signed).
 
 The state machine is `GRID → BATTERY → CRITICAL` (thresholds `WARN_SOC=40`, `CRITICAL_SOC=25`, `SHUTDOWN_SOC=15`, env-overridable). The destructive halt — the most-gated action in the campaign — needs four conditions at once:
 
@@ -46,7 +46,7 @@ With no EcoFlow keys in `~/.sanctum/secrets/`, `classify()` returns `UNKNOWN` an
 
 ## A sense of its own uplink
 
-Nothing watched the WAN, so a dead uplink used to be noticed only when a cloud council call hung mid-answer. `sanctum-wan-sentinel.py` (`com.sanctum.wan-sentinel.plist`, one tick every 60s) closes that. It TCP-probes three anchors on three operators — Cloudflare `1.1.1.1:443`, Google `8.8.8.8:53`, Quad9 `9.9.9.9:443` — plus a real recursive resolve of `one.one.one.one`. Verdict is UP if *any* signal succeeds, so no one provider's bad day reads as a WAN loss (a RST counts as UP — the packet still round-tripped).
+Nothing watched the WAN, so a dead uplink used to be noticed only when a cloud council call hung mid-answer. `sanctum-wan-sentinel.py` (`haus.sanctum.wan-sentinel.plist`, one tick every 60s) closes that. It TCP-probes three anchors on three operators — Cloudflare `1.1.1.1:443`, Google `8.8.8.8:53`, Quad9 `9.9.9.9:443` — plus a real recursive resolve of `one.one.one.one`. Verdict is UP if *any* signal succeeds, so no one provider's bad day reads as a WAN loss (a RST counts as UP — the packet still round-tripped).
 
 The clever part is the WAN-vs-LAN distinction, made via the default gateway: a blackout plus a *reachable* gateway means `WAN_DOWN` (uplink dead, LAN fine); an *unreachable* gateway means `LAN_DOWN`; an unreadable gateway means `UNKNOWN`, which holds the prior state. A down verdict needs a 2-cycle debounce; recovery is trusted immediately. When armed (`SANCTUM_WAN_AUTO_OFFLINE` in `{1,true,yes}`) and `WAN_DOWN`, it calls `sanctum-offline on`; on `LAN_DOWN` it pages only — local seats cannot help an islanded box.
 

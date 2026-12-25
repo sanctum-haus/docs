@@ -311,17 +311,17 @@ restart-loop it.
 
 Three user agents back it:
 
-- `com.sanctum.bridge-rotate` — daily 09:00 local. Exits unless the current
+- `haus.sanctum.bridge-rotate` — daily 09:00 local. Exits unless the current
   CF Access token expires within `ROTATE_WITHIN_DAYS=7`. In-window it mints
   a new 90-day token, accepts both old and new during cutover, verifies
   external `_health`, then narrows to new-only and deletes the old (rolling
   back automatically on verify failure).
-- `com.sanctum.bridge-canary` — every 6 h. Writes a tiny payload via
+- `haus.sanctum.bridge-canary` — every 6 h. Writes a tiny payload via
   the public bridge into a canary folder
   with `if_exists=version`; SP's native versioning then gives a
   monotonically-climbing count per success, and a stuck count means the
   path broke.
-- `com.sanctum.bridge-manifest-sync` — daily 06:30 local; runs
+- `haus.sanctum.bridge-manifest-sync` — daily 06:30 local; runs
   `work-skills/scripts/sync-bridge-manifest.py`. Idempotent unless the
   manifest drifted, when it regenerates the helper's `<!-- AUTO -->` block.
 
@@ -373,7 +373,7 @@ Keychain-to-SharePoint is wired; the first red row names what to fix.
 6. **Bridge canary — a canary folder with
    `if_exists=version`.** Version count = success count.
 7. **CF Access rotation — local launchd, not remote agent.** The remote
-   path has no Keychain or 1P; `com.sanctum.bridge-rotate` on manoir runs
+   path has no Keychain or 1P; `haus.sanctum.bridge-rotate` on manoir runs
    the full two-token cutover.
 
 ## The daily green

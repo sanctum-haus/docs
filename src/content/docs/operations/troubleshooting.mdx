@@ -31,8 +31,8 @@ The VM lives in a sealed room with one door. If you can't reach it, either the r
 **Fix:**
 ```bash
 # Restart VM autostart (QEMU headless) (reconfigures bridge100)
-launchctl bootout gui/$(id -u)/com.sanctum.vm-autostart
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sanctum.vm-autostart.plist
+launchctl bootout gui/$(id -u)/haus.sanctum.vm-autostart
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/haus.sanctum.vm-autostart.plist
 ```
 
 <Aside type="note">
@@ -67,7 +67,7 @@ plutil -lint ~/Library/LaunchAgents/<label>.plist
 ```
 
 <Aside type="caution">
-If `plutil` reports errors, the plist has a syntax problem. Run `generate-plists.sh` to regenerate it from the template. Hand-editing plists is how XML gets its reputation.
+If `plutil` reports errors, the plist has a syntax problem. `sanctum haus install` writes it anew. Hand-editing plists is how XML gets its reputation.
 </Aside>
 
 ## Expired Token (401 Unauthorized)
@@ -85,76 +85,6 @@ Or for just the gateway token:
 ```bash
 openclaw setup-token
 ```
-
-## Claude Code Says `invalid x-api-key`
-
-**Symptom:** Claude Code retries forever with:
-
-```text
-401 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}
-```
-
-This is the specific failure mode for the Claude Team token path routed through the Sanctum Proxy. The usual cause is not that Claude Code itself is logged out. The usual cause is that the proxy's Keychain copy of the Anthropic token is stale, invalid, or both.
-
-**What changed:** Sanctum now wraps the local `claude` entrypoint with a startup preflight:
-
-- `tools/claude_session_preflight.sh`
-- `tools/refresh_claude_team_token.sh`
-- `~/.local/bin/claude-wrapper`
-
-On every `claude` launch, the wrapper checks the Claude Team token state before starting the real binary. If the token is invalid, it starts the refresh flow automatically, opens the correct Claude Team OAuth page in your default browser, syncs the refreshed token into the Keychain entry `anthropic-api-key`, and restarts `com.sanctum.proxy`.
-
-**Check the current state:**
-
-```bash
-bash ~/Documents/Claude_Code/tools/refresh_claude_team_token.sh --status
-```
-
-Expected healthy output:
-
-```text
-Auth profile validity: valid
-Keychain validity: valid
-Sync state: in sync
-```
-
-If the tokens are in sync but both invalid, congratulations: the machine is being consistently wrong.
-
-**Force the refresh manually:**
-
-```bash
-bash ~/Documents/Claude_Code/tools/refresh_claude_team_token.sh --refresh
-```
-
-What this does:
-
-1. Runs `claude setup-token`
-2. Opens the Claude Team auth URL in your default browser
-3. Prompts for the returned code in the same terminal session
-4. Falls back to the `agent-browser` path only when you explicitly opt into browser automation
-5. Reads the refreshed token
-6. Writes it to macOS Keychain under account `sanctum`, service `anthropic-api-key`
-7. Restarts `com.sanctum.proxy`
-
-**Test the machinery without Anthropic in the loop:**
-
-```bash
-bash ~/Documents/Claude_Code/tests/test-claude-team-refresh-e2e.sh
-```
-
-That harness replaces the real identity provider with a local `file://` page, runs the same refresh script with a fake `setup-token` binary, and verifies token sync plus proxy restart end to end. It is the difference between "I think the plumbing works" and "the plumbing just passed with receipts."
-
-**If startup preflight itself needs to be reinstalled:**
-
-```bash
-bash ~/Documents/Claude_Code/tools/install_claude_wrapper.sh
-```
-
-That recreates `~/.local/bin/claude-wrapper` and repoints `~/.local/bin/claude` at it. The wrapper resolves the latest Claude binary from `~/.local/share/claude/versions/` at runtime, so upgrades do not require hand-editing a versioned path like an animal.
-
-<Aside type="caution">
-  This flow is mostly automatic, not fully magic. If Anthropic requires a real interactive login, consent screen, or 2FA challenge, Sanctum can open the correct page and carry everything after that, but it cannot honestly pretend to be your thumbs.
-</Aside>
 
 ## Config Changes Not Taking Effect
 
@@ -174,7 +104,7 @@ This is the config equivalent of turning it off and on again. The `touch` update
 ## Dashboard Not Loading
 
 1. Check if the backend is running: `curl http://localhost:1111/api/health/status`
-2. Check the LaunchAgent: `launchctl list com.sanctum.dashboard`
+2. Check the LaunchAgent: `launchctl list haus.sanctum.dashboard`
 3. Check port 1111: `lsof -i :1111`
 
 If port 1111 is occupied by something that isn't the dashboard, you've found your problem. Kill the interloper, reload the LaunchAgent, and carry on.

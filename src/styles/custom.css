@@ -1013,3 +1013,16 @@ html {
 .sanctum-hero-cmd-jump:hover {
 	text-decoration: underline;
 }
+
+/* The line above a page that describes our own haus (src/routeData.ts): quiet, not an announcement. */
+.sl-banner:has(.haus-note) {
+	background: transparent;
+	border-bottom: 1px solid var(--sl-color-hairline-shade);
+	box-shadow: none;
+	color: var(--sl-color-text);
+	font-size: var(--sl-text-sm);
+}
+
+.sl-banner:has(.haus-note) a {
+	color: var(--sl-color-text-accent);
+}

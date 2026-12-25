@@ -153,9 +153,9 @@ The leading `~` is expanded against `users.mac.home` by `sanctum_expand()` — n
 
 ## services
 
-Here's where it gets real. Every service your haus runs — the agent gateway, the voice engine, the haus automation hub, the offline library — each one gets an `enabled` boolean and, if it listens on a port, a `port` key. Flip the boolean, regenerate plists, and a freshly enabled service gets its LaunchAgent. Configuration as incantation.
+Here's where it gets real. Every service your haus runs (the agent gateway, the voice engine, the haus automation hub, the offline library) gets an `enabled` boolean and, if it listens on a port, a `port` key. `sanctum setup` reads them to know if your haus has a Firewalla or a Home Assistant Green, and a script asks with `sanctum_enabled firewalla_bridge`.
 
-The `enabled` flag controls whether `generate-plists.sh` renders the corresponding LaunchAgent. Today a *disabled* service is simply skipped during generation — its plist isn't rewritten. If it was already loaded, it keeps running until you `launchctl bootout` it by hand. "Disabled" means "not regenerated," not yet "torn down." Honest beats incantation.
+The `enabled` flag is a fact, not a switch. It starts no job, and it stops none. Until August 2026 a [generator](/architecture/config-system/#the-generator-we-retired) used it to decide which plists to write. To stop a service today, use `sanctum agent stop NAME` on a new Mac, or `launchctl bootout` by hand.
 
 ### Service Table
 

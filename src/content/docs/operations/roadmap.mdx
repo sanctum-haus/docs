@@ -109,7 +109,7 @@ These already work. What remains is depth, not foundation, so none of them gate 
 The Kitchen Loop core is implemented in the workspace slice, and now fires on its own. See [The Kitchen Loop](/architecture/kitchen-loop/) §Audited Implementation item 7.
 
 ```
-com.sanctum.kitchen-loop LaunchAgent
+haus.sanctum.kitchen-loop LaunchAgent
   runs ~/.sanctum/scripts/sanctum-kitchen-loop-nightly.sh at 02:30 ET nightly
   state → ~/.sanctum/state/kitchen-loop/YYYY-MM-DD/   (30-day retention auto-prune)
   paused cycle (canary escape, regression, drift, backpressure, starvation)
@@ -126,7 +126,7 @@ The next work is content expansion: deeper L4 state-delta checks, broader scenar
 Done 2026-04-19. Qwen3-TTS via mlx-audio replaced XTTS-v2 for Yoda's voice agent — zero-shot voice cloning from reference audio, lower memory pressure than XTTS at equal quality.
 
 ```
-com.sanctum.yoda-tts-worker on :8008   (workers.tts_server Python module)
+haus.sanctum.yoda-tts-worker on :8008   (workers.tts_server Python module)
 XTTS-v2 plist → now .retired on disk
 ```
 </Card>
@@ -135,7 +135,7 @@ XTTS-v2 plist → now .retired on disk
 The dead `council-guardian.sh::activate_fallback()` automation was retired (script went 257 → 203 lines, three structural reasons documented). Its replacement lives in the Smart Router cathedral, where it always belonged. The point of a Python seat is stack independence: the cathedral (`:1337`) and devstral (`:3301`) seats share one binary file, so a corrupt or missing Rust binary kills both at once, and only a different-stack server survives it.
 
 ```
-com.sanctum.mlx-py-fallback  — Python mlx-lm 0.31.3
+haus.sanctum.mlx-py-fallback  — Python mlx-lm 0.31.3
   serves Qwen3.6-35B-A3B-4bit  (same model as the Rust cathedral :1337 → full parity)
   on 127.0.0.1:8901  (plain HTTP loopback; mTLS is sanctum-server's job at :8900)
   promote-only: plist Disabled=true / RunAtLoad=false

@@ -73,7 +73,7 @@ When you run `refresh_claude_team_token.sh --refresh` and the Claude Team token 
 5. if you explicitly opt into `CLAUDE_TEAM_BROWSER_MODE=agent-browser`, uses the named session `claude-team-oauth` to exercise the browser side automatically
 6. reads the refreshed token from `~/.openclaw/agents/main/agent/auth-profiles.json`
 7. writes it back into Keychain as `anthropic-api-key`
-8. restarts the proxy — `launchctl kickstart -k` on `com.sanctum.proxyd`, or, if `CLAUDE_TEAM_PROXY_RESTART_MARKER` is set, drops a marker file and lets a watcher do the bounce
+8. restarts the proxy — `launchctl kickstart -k` on `haus.sanctum.proxyd`, or, if `CLAUDE_TEAM_PROXY_RESTART_MARKER` is set, drops a marker file and lets a watcher do the bounce
 
 The important design choice is that `agent-browser` is not trying to become an identity provider. It is there to prove the browser half of the flow works when we need deterministic validation, not to pick a fight with Cloudflare in production.
 

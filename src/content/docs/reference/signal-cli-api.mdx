@@ -15,7 +15,7 @@ The one rule that survives all of that: **port 8080 speaks JSON-RPC, not REST.**
 
 | Interface | Port | Protocol | Process | API Style |
 |-----------|------|----------|---------|-----------|
-| signal-cli native | `8080` | JSON-RPC | Homebrew binary, `com.sanctum.signal-cli` | `POST /api/v1/rpc` |
+| signal-cli native | `8080` | JSON-RPC | Homebrew binary, `haus.sanctum.signal-cli` | `POST /api/v1/rpc` |
 | signal-cli native | `7583` | JSON-RPC over raw TCP | same process, `--tcp` | line-delimited JSON-RPC |
 
 <Aside type="danger">
@@ -35,7 +35,7 @@ signal-cli -a +15555550100 daemon \
   --no-receive-stdout
 ```
 
-Two listeners, one daemon: HTTP JSON-RPC on `8080` for local tooling, and raw-TCP JSON-RPC on `7583` for the VM. A `socat` bridge (`com.sanctum.signal-tcp-bridge`) republishes `7583` on the Mac↔VM link (`10.10.10.1:7583`) so the VM's `yoda-chat-consumer` can read the same daemon without a second account. One identity, two transports, zero containers.
+Two listeners, one daemon: HTTP JSON-RPC on `8080` for local tooling, and raw-TCP JSON-RPC on `7583` for the VM. A `socat` bridge (`haus.sanctum.signal-tcp-bridge`) republishes `7583` on the Mac↔VM link (`10.10.10.1:7583`) so the VM's `yoda-chat-consumer` can read the same daemon without a second account. One identity, two transports, zero containers.
 
 ### HTTP Endpoints (Port 8080)
 
@@ -117,7 +117,7 @@ curl -s -X POST -H "Content-Type: application/json" \
   http://127.0.0.1:8080/api/v1/rpc
 
 # Daemon is the launchd job — confirm it's loaded
-launchctl list | grep com.sanctum.signal-cli
+launchctl list | grep haus.sanctum.signal-cli
 
 # TCP bridge to the VM (raw JSON-RPC, line-delimited)
 nc -z 10.10.10.1 7583 && echo "VM bridge up"
@@ -156,7 +156,7 @@ Six checks, run in order — the port check first, because the rest depend on it
 |-------|------------------|-----------------|
 | `signal_port` | JSON-RPC `version` on `:8080` responds | `launchctl kickstart -k` the daemon, else direct relaunch |
 | `single_daemon` | Exactly one `signal-cli` Java process, and nothing squatting dead port `18081` | Kill the dead-port squatter; kill all + restart on duplicates |
-| `gateway_plugin` | force-flow `:4077` up AND a consumer holds an ESTABLISHED conn to `:8080` | Kickstart `com.sanctum.force-flow` |
+| `gateway_plugin` | force-flow `:4077` up AND a consumer holds an ESTABLISHED conn to `:8080` | Kickstart `haus.sanctum.force-flow` |
 | `forceflow_port` | `force_flow.py` still points at `:8080` (config-drift detector) | `sed`-patch the port and restart force-flow |
 | `websocket_health` | No Signal WebSocket connection-storm in the last 15 min | Report only |
 | `outbound_send` | A real outbound send succeeded recently | Report only |
@@ -177,15 +177,15 @@ Six checks, run in order — the port check first, because the rest depend on it
 
 A LaunchAgent runs the check every 5 minutes (`StartInterval 300`) with `--fix --quiet`.
 
-**Plist:** `~/Library/LaunchAgents/com.sanctum.signal-health.plist`
+**Plist:** `~/Library/LaunchAgents/haus.sanctum.signal-health.plist`
 
 ```bash
 # Check status
 launchctl list | grep signal-health
 
 # Reload after edits
-launchctl unload ~/Library/LaunchAgents/com.sanctum.signal-health.plist
-launchctl load ~/Library/LaunchAgents/com.sanctum.signal-health.plist
+launchctl unload ~/Library/LaunchAgents/haus.sanctum.signal-health.plist
+launchctl load ~/Library/LaunchAgents/haus.sanctum.signal-health.plist
 ```
 
 ### Logs

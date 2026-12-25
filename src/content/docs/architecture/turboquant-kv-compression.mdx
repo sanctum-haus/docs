@@ -34,7 +34,7 @@ incoming K,V tensor  [1, H_kv, L, D]
 
 Both halves live in `sanctum-rs` `services/sanctum-mlx/src/turboquant/` and hand off to a `CompressedKVCache` implementing `mlx_lm::cache::KeyValueCache` — a drop-in for stock `ConcatKeyValueCache`, routed via the `KeyValueCache::fused_attention` trait method.
 
-The production `com.sanctum.mlx` LaunchAgent passes `--turboquant` against Qwen3.6-35B-A3B-4bit, and the server log emits a `turboquant ... ratio=1.32x` line for each of the 10 full-attention layers (3, 7, 11, … 39) on every request.
+The production `haus.sanctum.mlx` LaunchAgent passes `--turboquant` against Qwen3.6-35B-A3B-4bit, and the server log emits a `turboquant ... ratio=1.32x` line for each of the 10 full-attention layers (3, 7, 11, … 39) on every request.
 
 <Aside type="note" title="Why keys stopped being compressed">
   The paper's full recipe (Hadamard rotate → Lloyd-Max → QJL) shipped in Slice 1 and was deleted in commit `37853d8` (2026-04-25). The whole `TurboQuantizer` + `codebook.rs` + `rotation.rs` machinery went with it; `key_bits` and `use_qjl` survive only as vestigial config fields. Receipts live in `project_turboquant.md` in agent memory.

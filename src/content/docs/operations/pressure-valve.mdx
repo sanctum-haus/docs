@@ -19,7 +19,7 @@ The pressure valve is the watchdog that would have SIGSTOPped `sanctum-mlx` befo
 
 | Agent | Binary | Role |
 |---|---|---|
-| `com.sanctum.pressure-valve` | `sanctum-rs/target/release/sanctum-pressure-valve` | 5-second polling watchdog; classifier → picker → planner → actor |
+| `haus.sanctum.pressure-valve` | `sanctum-rs/target/release/sanctum-pressure-valve` | 5-second polling watchdog; classifier → picker → planner → actor |
 
 `KeepAlive=true`, `RunAtLoad=true`, `ProcessType=Interactive`. Bound to the user session so it sees the same processes the user does.
 
@@ -170,7 +170,7 @@ All tunables are environment variables, read by the daemon at startup:
 5. **Dry-run state is known.**
 
    ```bash
-   launchctl print gui/$(id -u)/com.sanctum.pressure-valve \
+   launchctl print gui/$(id -u)/haus.sanctum.pressure-valve \
      | grep PRESSURE_VALVE_DRY_RUN
    ```
 
@@ -187,7 +187,7 @@ All recovery paths are idempotent. Running any of them twice does nothing bad.
 ### Daemon isn't loaded
 
 ```bash
-launchctl load ~/Library/LaunchAgents/com.sanctum.pressure-valve.plist
+launchctl load ~/Library/LaunchAgents/haus.sanctum.pressure-valve.plist
 ```
 
 If `launchctl list` still doesn't show it, check the plist's `ProgramArguments` path actually exists — a `cargo build` may have been skipped.
@@ -208,15 +208,15 @@ The allowlist is compiled at tick time, not startup, so a bad pattern doesn't cr
 grep "allowlist regex compile failed" ~/.openclaw/logs/sanctum-pressure-valve.log | tail -5
 ```
 
-Fix in `services/sanctum-pressure-valve/src/action.rs`, rebuild with `cargo build --release -p sanctum-pressure-valve`, then `launchctl kickstart -k gui/$(id -u)/com.sanctum.pressure-valve`.
+Fix in `services/sanctum-pressure-valve/src/action.rs`, rebuild with `cargo build --release -p sanctum-pressure-valve`, then `launchctl kickstart -k gui/$(id -u)/haus.sanctum.pressure-valve`.
 
 ### You want to flip out of dry-run
 
 Edit the plist, change `PRESSURE_VALVE_DRY_RUN` value to `0`, then:
 
 ```bash
-launchctl unload ~/Library/LaunchAgents/com.sanctum.pressure-valve.plist
-launchctl load   ~/Library/LaunchAgents/com.sanctum.pressure-valve.plist
+launchctl unload ~/Library/LaunchAgents/haus.sanctum.pressure-valve.plist
+launchctl load   ~/Library/LaunchAgents/haus.sanctum.pressure-valve.plist
 ```
 
 `kickstart -k` does NOT re-read env vars from the plist; you have to unload+load.
@@ -226,7 +226,7 @@ launchctl load   ~/Library/LaunchAgents/com.sanctum.pressure-valve.plist
 Same two commands in reverse:
 
 ```bash
-launchctl unload ~/Library/LaunchAgents/com.sanctum.pressure-valve.plist
+launchctl unload ~/Library/LaunchAgents/haus.sanctum.pressure-valve.plist
 ```
 
 The daemon stops sampling. The kernel is still watching — you're just back to the pre-valve world where Jetsam is the only line of defense. Which is the state that produced the 2026-04-19 panic, so unload with intent.

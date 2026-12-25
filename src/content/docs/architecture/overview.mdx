@@ -43,7 +43,7 @@ Three services meet that bar today:
 Bones are never awarded for good intentions; every one of these three earned its launchd slot by matching the legacy path byte-for-byte under live shadow parity before cutting over. See [Language Maturity](/architecture/language-maturity/#tooling) for the scoreboard that decides which flesh calcifies next.
 
 <Aside type="note">
-Living Force is the doctrine; `sanctum-watchdog` is the vertebra. The system LaunchDaemon `com.sanctum.watchdog` runs the compiled `sanctumd` directly, with no `living-force.sh` and no bash in the path.
+Living Force is the doctrine; `sanctum-watchdog` is the vertebra. The system LaunchDaemon `haus.sanctum.watchdog` runs the compiled `sanctumd` directly, with no `living-force.sh` and no bash in the path.
 </Aside>
 
 ## The Flesh
@@ -56,7 +56,7 @@ The flesh is Python: the messy evolutionary stage where we figure out what a ser
 |--------|-----:|------------------------------|
 | `force-flow` | 4077 | The unified notification hub. iPhone push, Sonos TTS, Signal via signal-cli daemon, dashboard banners, macOS Notification Center. The channel list keeps gaining members. |
 | `haus-control` | n/a | Curfew, wind-down, homework mode, credits, guests. Deployed alongside force-flow. The rules here change whenever somebody finds a loophole. |
-| `yoda-tts-worker` | 8011 | The Python voice backend (Chatterbox `cbx-yoda`) answering on `:8011` under the `com.sanctum.yoda-tts-worker` unit, behind the live Rust `sanctum-tts` front door on `:8008`. |
+| `yoda-tts-worker` | 8011 | The Python voice backend (Chatterbox `cbx-yoda`) answering on `:8011` under the `haus.sanctum.yoda-tts-worker` unit, behind the live Rust `sanctum-tts` front door on `:8008`. |
 
 Flesh hardens. The current `rust_readiness` readout puts `force-flow` alone in the `hardening` stage: feature velocity slowing, not zero. `haus-control` is still firmly `organic`, the busiest service on the chart with 42 commits in thirty days. It crosses when the guest-approval flow stabilises, and not a day before.
 

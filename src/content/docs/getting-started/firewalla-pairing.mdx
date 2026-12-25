@@ -30,7 +30,7 @@ Three moves stand between you and glorious bedtime silence: mint a token, drop i
    chmod 600 ~/.sanctum/secrets/firewalla-bridge-token
    ```
 
-   The bridge is run by the LaunchAgent watchdog `com.sanctum.firewalla-bridge-watchdog`, and the filesystem secret is the primary store: the wrapper at `~/.sanctum/scripts/firewalla-bridge.sh` reads this file first and only falls back to the Keychain item (`-a sanctum -s firewalla-bridge-token`) for legacy user-session setups.
+   The bridge is run by the LaunchAgent watchdog `haus.sanctum.firewalla-bridge-watchdog`, and the filesystem secret is the primary store: the wrapper at `~/.sanctum/scripts/firewalla-bridge.sh` reads this file first and only falls back to the Keychain item (`-a sanctum -s firewalla-bridge-token`) for legacy user-session setups.
 
    <Aside type="note">
      This token is what Sanctum's CLI presents to the bridge process. It is **not** a Firewalla-side credential. The bridge invented it; the bridge enforces it. Anything calling `localhost:1984` without it gets refused.
@@ -56,10 +56,10 @@ Three moves stand between you and glorious bedtime silence: mint a token, drop i
 4. **Restart the bridge.**
 
    ```bash
-   launchctl kickstart -k gui/$(id -u)/com.sanctum.firewalla-bridge-watchdog
+   launchctl kickstart -k gui/$(id -u)/haus.sanctum.firewalla-bridge-watchdog
    ```
 
-   The live service is the gui-domain watchdog `com.sanctum.firewalla-bridge-watchdog`, which runs as your login user: no `sudo`, and the `gui/$(id -u)/` domain is the one that finds it.
+   The live service is the gui-domain watchdog `haus.sanctum.firewalla-bridge-watchdog`, which runs as your login user: no `sudo`, and the `gui/$(id -u)/` domain is the one that finds it.
 
 5. **Verify.**
 
@@ -77,7 +77,7 @@ Three moves stand between you and glorious bedtime silence: mint a token, drop i
 
 - **`/hosts` returns `401`**: the bridge didn't get your token. Check the filesystem store first: `cat ~/.sanctum/secrets/firewalla-bridge-token` should print it. If the file is empty or missing, re-run the create step. If you're on a legacy Keychain setup, confirm the item is under the right account: `security find-generic-password -a sanctum -s firewalla-bridge-token -w`. Note the account is `sanctum`, not your login user; the wrapper reads `-a sanctum`, so a token filed under `$(whoami)` is invisible to it.
 
-- **Bridge log shows `[error] GET /hosts: ECONNRESET`**: the FWGroup credentials in `~/.openclaw/firewalla/keys/` are stale, or two bridge processes are racing for the same Firewalla. Confirm only one is running: `pgrep -fl 'sanctum-firewalla-bin|firewalla-bridge.js'`. If two, `launchctl kickstart -k gui/$(id -u)/com.sanctum.firewalla-bridge-watchdog` and let launchd settle the contest.
+- **Bridge log shows `[error] GET /hosts: ECONNRESET`**: the FWGroup credentials in `~/.openclaw/firewalla/keys/` are stale, or two bridge processes are racing for the same Firewalla. Confirm only one is running: `pgrep -fl 'sanctum-firewalla-bin|firewalla-bridge.js'`. If two, `launchctl kickstart -k gui/$(id -u)/haus.sanctum.firewalla-bridge-watchdog` and let launchd settle the contest.
 
 - **You see `periodic check (60s without successful op)` in the log**: this is the bridge's *rediscovery checker*, not a host-query failure signal. It fires when 60s pass with no successful contact and quietly re-runs mDNS to recover a re-IP'd box. Discovery runs separately from your actual `/hosts` calls and complains about its own clock, not yours. It's a red herring we deliberately kept loud; ignore it and hunt for real `[error]` lines instead.
 

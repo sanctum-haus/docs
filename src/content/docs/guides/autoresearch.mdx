@@ -146,10 +146,10 @@ bash experiment.sh --dry-run        # Preview the plan
 
 ### Nightly (LaunchAgent)
 
-The overnight runner is designed to be scheduled by a LaunchAgent labelled `com.sanctum.autoresearch` firing at 2:00 AM:
+The overnight runner is designed to be scheduled by a LaunchAgent labelled `haus.sanctum.autoresearch` firing at 2:00 AM:
 
 ```bash
-launchctl load ~/Library/LaunchAgents/com.sanctum.autoresearch.plist
+launchctl load ~/Library/LaunchAgents/haus.sanctum.autoresearch.plist
 ```
 
 It runs up to 4 experiments and hard-stops at 5:00 AM so `council-mlx` is back up before morning traffic. Note: the plist isn't checked into the repo yet — the runner expects it, but right now the nightly cadence is whatever you trigger by hand.

@@ -59,7 +59,7 @@ Then export the live policy state, so nothing hand-configured in the Firewalla a
 7. **Restart the bridge.**
 
    ```bash
-   ssh neo@100.0.0.25 'launchctl kickstart -k gui/$(id -u)/com.sanctum.firewalla'
+   ssh neo@100.0.0.25 'launchctl kickstart -k gui/$(id -u)/haus.sanctum.firewalla'
    ```
 
    Watch for "SDK initialized successfully" in `~/.openclaw/logs/firewalla-bridge.log`. If it errors on auth, re-check the key files and `group.json` paths.
@@ -106,7 +106,7 @@ This is not a one-way door. The Purple is still in the box, and it still has its
 # Plug the Purple back in, restore the old keys, restart the bridge
 ssh neo@100.0.0.25 '
   tar xzf ~/Backups/firewalla-keys-purple-20260420.tgz -C ~/.openclaw/
-  launchctl kickstart -k gui/$(id -u)/com.sanctum.firewalla
+  launchctl kickstart -k gui/$(id -u)/haus.sanctum.firewalla
 '
 ~/.sanctum/scripts/firewalla-probe/firewalla-sdk-probe.sh neo@100.0.0.25  # should match the baseline
 ```

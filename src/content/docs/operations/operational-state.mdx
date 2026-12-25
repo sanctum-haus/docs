@@ -42,7 +42,7 @@ What the live Mac Mini runtime actually reports:
 - `~/.sanctum/services/` now contains 38 rendered manifests: the watchdog reports `38/38 healthy` as of 2026-04-18. Includes instance-backed services, SSH tunnel services, and the five off-catalogue services registered during the April 2026 audit (`obliteratus`, `force-flow`, `sanctum-bridge`, `livekit-server`, `reranker`)
 - `~/.sanctum/config/agent-capabilities.yaml` is now present and synced from the checked-in workspace source
 - Runtime wrappers under `~/.sanctum/bin` are present
-- `com.sanctum.agent-markdown-sync` keeps the local runtime markdown aligned at login and every 5 minutes
+- `haus.sanctum.agent-markdown-sync` keeps the local runtime markdown aligned at login and every 5 minutes
 - The installed helper scripts now live under `~/.sanctum/scripts` with absolute paths, which is a less exciting place for launchd to look and therefore a better one
 - LaunchAgent drift has been remediated to a clean baseline according to the custom auditor, including retirement of the legacy shell-era Living Force plist in favor of the Rust watchdog plist
 - The runtime graph now carries explicit verified edges such as `qwen3-tts -> voice-agent` instead of treating every instance service as an isolated root (rename history: `xtts` → `xtts-server` Q2; → `qwen3-tts` 2026-04-25 after the Coqui→Qwen3 backend swap)

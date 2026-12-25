@@ -46,7 +46,7 @@ The Living Force is not starting from zero. The core Kitchen Loop scaffolding is
 | Pause Gates | Canary escape and pause behavior are mechanically proven in `test-sanctum-kitchen-loop.sh` | Drift, starvation, and backpressure are modeled, but their inputs are still synthetic in this workspace slice. |
 | Spec Surface | `sanctum-spec-surface.yaml` defines dimensions, valid combinations, and declared scenarios | The current scenario set is credible, not exhaustive. |
 | Self-Healing | Code Forge plus the six-phase loop now formalize a closed execution path | The loop currently writes proposals and tribunal records rather than patching live systems autonomously. |
-| Night Deployment | `kitchenloop.yaml` encodes the 02:00-05:00 window; the `com.sanctum.kitchen-loop` LaunchAgent fires it nightly at 02:30 | Productized rollout beyond this Mini remains a later concern. |
+| Night Deployment | `kitchenloop.yaml` encodes the 02:00-05:00 window; the `haus.sanctum.kitchen-loop` LaunchAgent fires it nightly at 02:30 | Productized rollout beyond this Mini remains a later concern. |
 
 The gap is no longer formalization — it's breadth. The nervous system exists; it just needs more of the haus wired into it.
 
@@ -241,7 +241,7 @@ The current checked-in implementation lives in the audited workspace slice:
 - `run_kitchen_loop.py` — writes backlog, ideate, triage, execute, polish, regress, and durable-memory artifacts into an isolated state directory.
 - `test-sanctum-kitchen-loop.sh` — proves both the healthy cycle and the forced canary-escape path.
 - `sanctumctl kitchen-loop {validate|plan|run}` — the operator surface, the same CLI as the rest of the audit.
-- **Autonomous Schedule** (added 2026-05-21) — `com.sanctum.kitchen-loop` LaunchAgent fires `~/.sanctum/scripts/sanctum-kitchen-loop-nightly.sh` once per night at 02:30 ET (inside the configured 02:00-05:00 night window per `kitchenloop.yaml`). State lands at `~/.sanctum/state/kitchen-loop/YYYY-MM-DD/` with a `latest/` symlink; runs older than 30 days are pruned. Paused cycles (canary escape, regression failure, drift, backpressure, starvation) emit a critical Force Flow notify so the operator sees them in the morning briefing. Kill-switch is `touch ~/.sanctum/state/kitchen-loop-disabled`.
+- **Autonomous Schedule** (added 2026-05-21) — `haus.sanctum.kitchen-loop` LaunchAgent fires `~/.sanctum/scripts/sanctum-kitchen-loop-nightly.sh` once per night at 02:30 ET (inside the configured 02:00-05:00 night window per `kitchenloop.yaml`). State lands at `~/.sanctum/state/kitchen-loop/YYYY-MM-DD/` with a `latest/` symlink; runs older than 30 days are pruned. Paused cycles (canary escape, regression failure, drift, backpressure, starvation) emit a critical Force Flow notify so the operator sees them in the morning briefing. Kill-switch is `touch ~/.sanctum/state/kitchen-loop-disabled`.
 
 What remains is expansion, not existence: deeper L4 state deltas, broader scenario coverage, tighter attachment to the live haushold runtime.
 

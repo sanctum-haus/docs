@@ -116,7 +116,7 @@ The Mac cron runs hourly, on the hour:
 3. `--delete` keeps the mirror in lockstep with the repo, so removed skills disappear from the mirror, not just newly-added ones.
 </Steps>
 
-The VM is on its own schedule. The daily airgap sync (`com.sanctum.vm-sync`, 03:00) bundles `origin/main` into a portable file, SCPs it across the host-only link, and fast-forwards the VM's clone — the only way to move git history to a machine with no route to GitHub.
+The VM is on its own schedule. The daily airgap sync (`haus.sanctum.vm-sync`, 03:00) bundles `origin/main` into a portable file, SCPs it across the host-only link, and fast-forwards the VM's clone — the only way to move git history to a machine with no route to GitHub.
 
 <Aside type="caution">
   Because the VM can't reach GitHub, always commit through GitHub and let the bundle sync carry your work across. But the VM does **not** silently clobber your local edits: its `git merge --ff-only origin/main` *refuses* a dirty tree, logs it, and pages the operator — your work survives, the decision is yours. The boundary is real; it's just polite about it.

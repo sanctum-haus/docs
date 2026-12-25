@@ -69,9 +69,9 @@ Critical bypasses the rate limit. If something genuinely urgent fires 15 times, 
 
 ## Haus-Control
 
-The same Python process that decides whether to wake you at 3 AM about a raccoon is also the one that, at bedtime, tells the Firewalla to pause a TV's streaming services while leaving its HomeKit traffic alive. **Force Flow co-hosts the haus's curfew enforcement — the network-level parental controls the family interacts with every day.**
+The same service that decides whether to wake you at 3 AM about a raccoon is also the one that, at bedtime, tells the Firewalla to pause a TV's streaming services while leaving its HomeKit traffic alive. **Force Flow co-hosts the haus's curfew enforcement — the network-level parental controls the family interacts with every day.**
 
-This co-hosting is deliberate. Force Flow already owns the haus's notification rhythm — quiet hours, daily digest, deduplication. Haus-control needs exactly those primitives: the wind-down warnings, the morning unblock, the parent-only override flow. One process, one config, one log, one sqlite database, one service to restart.
+This co-hosting is deliberate. Force Flow already owns the haus's notification rhythm — quiet hours, daily digest, deduplication. Haus-control needs exactly those primitives: the wind-down warnings, the morning unblock, the parent-only override flow. One service, one log, one sqlite database, one thing to restart. Inside are 2 programs: the hub, in Rust, answers on the port, and the screen-time engine, in Python, runs as its child.
 
 ```
              /notify    /screen/*     /pwa/*
@@ -194,13 +194,14 @@ The chalet runs Force Flow as well: the hub's exact build, byte for byte, which 
 
 | Property | Value |
 |----------|-------|
-| Port | 4077 |
-| LaunchAgent | `com.sanctum.force-flow` |
-| Interpreter | `/opt/homebrew/bin/python3` (python@3.14) |
-| Script | `~/.sanctum/force-flow/force_flow.py` |
-| Log | `~/.openclaw/logs/force-flow.log` |
+| Port | 4077, on loopback only |
+| Job | `haus.sanctum.force-flow` |
+| Program | `~/.sanctum/bin/sanctum-force-flow`, in Rust |
+| Log | `~/.sanctum/logs/force-flow.log` |
 | Database | `~/.sanctum/force-flow/notifications.db` |
-| KeepAlive | Yes (restarts on crash) |
+| After a crash | launchd starts it again |
+
+On a new Mac the job is a LaunchAgent. In our own haus it is a LaunchDaemon with [a user of its own](/architecture/service-user/), so that it runs before anybody logs in.
 
 ## What It Replaced
 

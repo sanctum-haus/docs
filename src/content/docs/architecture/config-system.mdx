@@ -1,6 +1,6 @@
 ---
 title: Config System
-description: How Sanctum uses a single instance.yaml file, shell and TypeScript libraries, and plist templates to configure every service.
+description: How Sanctum uses a single instance.yaml file, shell and TypeScript libraries, and one plist for each job to configure every service.
 ---
 
 import { Aside, Tabs, TabItem, Steps } from '@astrojs/starlight/components';
@@ -166,64 +166,52 @@ if (isEnabled('home_assistant')) {
   The dashboard serves the instance configuration (with secrets excluded) at the `/api/config` endpoint for client-side components.
 </Aside>
 
-## Plist Templates
+## One Plist for Each Job
 
-LaunchAgent plist files are generated from templates rather than hand-maintained. This ensures every plist stays in sync with `instance.yaml` and that secrets are injected at generation time from macOS Keychain.
+macOS starts each service from a plist: a small XML file with the program, its arguments and its log. Apple chose the format. We live with it.
 
-If you've ever manually edited 11 plist files, changed a port number, missed one, and then spent 45 minutes watching logs from the wrong service -- this system exists because of you. Well. Because of us.
+**On a new Mac**, `sanctum haus install` writes these files into `~/Library/LaunchAgents/`, and you never open one. `sanctum haus status` names each service that is missing.
 
-Templates live in `~/.sanctum/templates/launchagents/` and use a `{{PLACEHOLDER}}` syntax:
+**In our own haus** there are more than 250 of them, and each one is a file in git. `~/Library/LaunchAgents/` holds only a link:
+
+```text
+~/Library/LaunchAgents/haus.sanctum.mlx.plist
+  -> ~/.sanctum/launchagents/live/haus.sanctum.mlx.plist
+```
+
+So a change to a job is a commit, with a date, a reason and a way back. This one cuts long logs each night:
 
 ```xml
-<!-- Template: com.sanctum.council-mlx.plist -->
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
   "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.sanctum.council-mlx</string>
+    <string>haus.sanctum.log-rotate</string>
     <key>ProgramArguments</key>
     <array>
-        <string>{{MAC_HOME}}/.sanctum/bin/sanctum-council-mlx</string>
-        <string>--model</string>
-        <string>{{MLX_MODEL_PATH}}</string>
-        <string>--host</string>
-        <string>{{MAC_BRIDGE_IP}}</string>
-        <string>--port</string>
-        <string>{{MLX_PORT}}</string>
+        <string>/Users/neo/.sanctum/scripts/sanctum-log-rotate.sh</string>
     </array>
-    <key>StandardOutPath</key>
-    <string>{{LOGS_DIR}}/mlx-server.log</string>
-    <key>RunAtLoad</key>
-    <true/>
-    <key>KeepAlive</key>
-    <true/>
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>4</integer>
+        <key>Minute</key>
+        <integer>53</integer>
+    </dict>
 </dict>
 </plist>
 ```
 
-### Generating Plists
+### The generator we retired
 
-The `generate-plists.sh` script renders all templates:
+Until August 2026 a script, `generate-plists.sh`, rendered these files from templates. Then every job got a new name, and the templates kept the old ones. One run would have started a second copy of 26 services.
 
-<Steps>
-1. Reads `instance.yaml` for service ports, paths, and feature flags.
-2. Pulls tokens from macOS Keychain (e.g., `GATEWAY_TOKEN`).
-3. Skips templates for disabled services (`enabled: false`).
-4. Writes rendered plists to `~/Library/LaunchAgents/`.
-</Steps>
-
-```bash
-# Preview what would be generated
-~/.sanctum/generate-plists.sh --dry-run
-
-# Generate and install all plists
-~/.sanctum/generate-plists.sh
-```
+The script refuses to run now, and it says why. The template was one more copy of the truth, and copies drift.
 
 <Aside type="caution">
-  After regenerating plists, you must `launchctl unload` and `launchctl load` any changed agents for the new configuration to take effect. The watchdog will detect stopped services and restart them if needed. launchctl does not care about your feelings or your intention to restart things "in a minute."
+  launchd reads a plist when it loads the job, not when you save the file. After a change, `launchctl bootout` the job and `launchctl bootstrap` it again. launchctl does not care about your feelings or your intention to restart things "in a minute."
 </Aside>
 
 ## Secrets Management
@@ -238,7 +226,7 @@ Secrets never appear in `instance.yaml` or any configuration file. They live in 
     security find-generic-password -a "sanctum" -s "gateway-token" -w
     ```
 
-    Secrets are rotated monthly by the `com.sanctum.rotate-secrets` LaunchAgent, which runs on the 1st of each month at 3:30 AM -- the full cadence lives in [secret rotation](/operations/secret-rotation/). Nothing like waking up to fresh tokens you didn't have to think about.
+    Secrets are rotated monthly by the `haus.sanctum.rotate-secrets` LaunchAgent, which runs on the 1st of each month at 3:30 AM -- the full cadence lives in [secret rotation](/operations/secret-rotation/). Nothing like waking up to fresh tokens you didn't have to think about.
   </TabItem>
   <TabItem label="Gateway (SOPS + age)">
     The OpenClaw gateway config is encrypted at rest with SOPS and age. The encrypted file is the source of truth and lives in git; the plaintext is regenerated on every launch and never committed:
@@ -268,9 +256,9 @@ To add a new service to the configuration layer:
 
 <Steps>
 1. Add a `services.<name>` block to `instance.yaml` with at least `enabled` and `port`.
-2. If the service needs a LaunchAgent, create a template in `templates/launchagents/`.
-3. If the service needs secrets, store them in Keychain and reference them as `{{PLACEHOLDER}}` in the template.
-4. Run `generate-plists.sh` to render the new plist.
+2. If the service needs a LaunchAgent, write its plist into `~/.sanctum/launchagents/live/`, and link it from `~/Library/LaunchAgents/`.
+3. If the service needs secrets, store them in the Keychain, and let the program read them when it starts. A plist never holds one.
+4. Load the job: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist`.
 5. Add the service to the appropriate node's `services` list in `instance.yaml`.
 6. Update the watchdog configuration if the service should be health-checked.
 </Steps>

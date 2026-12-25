@@ -29,7 +29,7 @@ Tailnet  -> https://manoir...:1111    -> PQ terminator (X25519MLKEM768) -> :1701
 ```
 
 <Aside type="tip">
-  The only mDNS broadcaster installed (`com.sanctum.mdns-docs`) advertises `sanctum.local` for the docs site on `:4321` — not a dashboard hostname. Prefer `127.0.0.1:1701` on manoir or the MagicDNS `:1111` front door from the admin laptop.
+  The only mDNS broadcaster installed (`haus.sanctum.mdns-docs`) advertises `sanctum.local` for the docs site on `:4321` — not a dashboard hostname. Prefer `127.0.0.1:1701` on manoir or the MagicDNS `:1111` front door from the admin laptop.
 </Aside>
 
 ## Dashboard Panels
@@ -139,7 +139,7 @@ The dashboard runs as a persistent LaunchAgent:
 
 | Property       | Value                          |
 |----------------|--------------------------------|
-| Label          | `com.sanctum.dashboard`        |
+| Label          | `haus.sanctum.dashboard`        |
 | RunAtLoad      | true                           |
 | KeepAlive      | true                           |
 | Port           | 1111                           |

@@ -80,7 +80,7 @@ The fix is `StreamUsageExtractor`, a state machine that reads token counts from 
 
 ## Automated Model Discovery (Model Scout)
 
-Static YAML does not update itself, so a `model-scout` service does the reading. Every Monday at 06:23 (via `com.sanctum.model-scout.plist`) it wakes on the Mac, pings the OpenRouter and Google AI APIs, and scores every model you *aren't* using against the current `config.yaml` -- points for low input/output token costs, bigger context windows, and recent release dates. When something interesting turns up (a new zero-cost tier, a capable $2/M context giant) it drops a structured Markdown digest -- score breakdowns, cost metrics -- into `~/.sanctum/memory/events`, and fires a `normal`-priority request through the `council-router` to **Qui-Gon**, the infrastructure agent on the VM, who convenes the Jedi Council to vote on structural upgrades. The proxy does not upgrade itself. It nominates.
+Static YAML does not update itself, so a `model-scout` service does the reading. Every Monday at 06:23 (via `haus.sanctum.model-scout.plist`) it wakes on the Mac, pings the OpenRouter and Google AI APIs, and scores every model you *aren't* using against the current `config.yaml` -- points for low input/output token costs, bigger context windows, and recent release dates. When something interesting turns up (a new zero-cost tier, a capable $2/M context giant) it drops a structured Markdown digest -- score breakdowns, cost metrics -- into `~/.sanctum/memory/events`, and fires a `normal`-priority request through the `council-router` to **Qui-Gon**, the infrastructure agent on the VM, who convenes the Jedi Council to vote on structural upgrades. The proxy does not upgrade itself. It nominates.
 
 ## Configuration
 
@@ -140,7 +140,7 @@ Claude Code is not trusted to have valid auth or fail quietly; that failure mode
 | Piece | Role |
 |-------|------|
 | `ANTHROPIC_BASE_URL` at `https://127.0.0.1:4040` | Claude Code's entry point; proxyd speaks HTTPS with mTLS, so the session trusts the Sanctum CA via `NODE_EXTRA_CA_CERTS=~/.sanctum/certs/ca.crt` |
-| `com.sanctum.proxyd` | the proxy runs as this system LaunchDaemon, launched through `~/.sanctum/bin/proxyd-launch`, which injects the provider credentials from `~/.sanctum/secrets/` |
+| `haus.sanctum.proxyd` | the proxy runs as this system LaunchDaemon, launched through `~/.sanctum/bin/proxyd-launch`, which injects the provider credentials from `~/.sanctum/secrets/` |
 | `~/.local/bin/claude-wrapper` | wraps the local `claude` command |
 | `tools/claude_session_preflight.sh` | the wrapper runs it before executing the real Claude binary |
 
@@ -152,7 +152,7 @@ The preflight checks whether the Claude Team token in `~/.openclaw/agents/main/a
 | browser | opens the Claude Team OAuth page in the operator's default browser |
 | code | prompts for the returned code in the same terminal session -- or uses `agent-browser` for the hermetic automation path |
 | sync | writes the refreshed token back to Keychain |
-| restart | kickstarts `com.sanctum.proxyd` so the new token takes effect |
+| restart | kickstarts `haus.sanctum.proxyd` so the new token takes effect |
 
 None of this lives in the proxy binary, on purpose: the proxy should route requests, not grow a browser and roleplay as an OAuth session manager. The repair happens at the session boundary, before the first real request hits the proxy and dies with `invalid x-api-key`.
 

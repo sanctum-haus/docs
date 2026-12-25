@@ -33,6 +33,7 @@ export default defineConfig({
 				'@fontsource/ibm-plex-mono/600.css',
 				'./src/styles/custom.css',
 			],
+			routeMiddleware: './src/routeData.ts',
 			disable404Route: true,
 			head: [
 			{

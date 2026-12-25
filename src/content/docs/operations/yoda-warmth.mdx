@@ -117,7 +117,7 @@ idempotence and R2D2 detection.
 | Layer | Path | Trigger |
 |---|---|---|
 | Patch script | `sanctum/scripts/patch-claude-max-proxy-content-flatten.sh` | Manual / on-demand |
-| Reapply LaunchAgent | `sanctum/launchagents/com.sanctum.claude-max-proxy-content-flatten.plist` | Daily 04:13 + RunAtLoad |
+| Reapply LaunchAgent | `sanctum/launchagents/haus.sanctum.claude-max-proxy-content-flatten.plist` | Daily 04:13 + RunAtLoad |
 | R2D2 heal recipe | `sanctum/scripts/r2d2/heal-claude-max-proxy-content-flatten.sh` + `recipes.yaml` | Marker missing on R2D2 poll, 1h cooldown, severity high |
 
 ## Verifying

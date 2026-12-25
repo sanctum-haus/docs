@@ -150,7 +150,7 @@ Historical context: in the QEMU+Colima era the Mini ran two VMs competing for `s
 The Mac Mini starts its P0 services and the agent VM without a GUI login. The boot graph runs through a small set of system LaunchDaemons in `/Library/LaunchDaemons/` and the usual user LaunchAgents:
 
 1. **Phase 1: Guest containers** — Lima VM docker brings Outline/Matrix up inside `sanctum-vm`; host socat forwards `:3100` / `:6167`.
-2. **Phase 2: Inference + routing** — `sanctum-mlx` (`:1337`, mTLS, Qwen3.8-27B-4bit) and `haus.sanctum.mlx-coder` (`:3301`, mTLS, `Ornith-1.5-9B-MLX-4bit` as of 2026-11-10, in the coder seat that succeeded Muse-Glimmer-30B and Devstral after the `:1338` Qwen coder + `:1234` LM Studio bridge were retired 2026-06-07) load. `proxyd` on `:4040` and `sanctum-server` on `:8055` (BOSS) come up to front them. Both MLX seats load as **user** LaunchAgents (`haus.sanctum.mlx`, `haus.sanctum.mlx-coder`; `com.sanctum.*` before the 2026-08-19 rename), not system daemons.
+2. **Phase 2: Inference + routing** — `sanctum-mlx` (`:1337`, mTLS, Qwen3.8-27B-4bit) and `haus.sanctum.mlx-coder` (`:3301`, mTLS, `Ornith-1.5-9B-MLX-4bit` as of 2026-11-10, in the coder seat that succeeded Muse-Glimmer-30B and Devstral after the `:1338` Qwen coder + `:1234` LM Studio bridge were retired 2026-06-07) load. `proxyd` on `:4040` and `sanctum-server` on `:8055` (BOSS) come up to front them. Both MLX seats load as **user** LaunchAgents (`haus.sanctum.mlx`, `haus.sanctum.mlx-coder`; `haus.sanctum.*` before the 2026-08-19 rename), not system daemons.
 3. **Phase 3: Agent VM** — Lima starts the Ubuntu VM; the `vmnet` bridge is set up via `socket_vmnet`; the host IP is pinned to `10.10.10.1`; the boot path waits for VM SSH before declaring success.
 4. **Phase 4: SSH + bridges** — `apple-post-boot.sh` loads SSH keys from Keychain via `ssh-add --apple-load-keychain`; socat proxies stitch VM-side requests to Mac-side services (Firewalla, MLX coder, SanctumBridge).
 
@@ -224,8 +224,8 @@ Two Sanctum daemons span **both** the hub and the mobile node (castellan's lapto
 
 | Daemon | Hub (Mac Mini) | Mobile (MacBook Pro) | Role |
 |--------|----------------|----------------------|------|
-| `com.sanctum.castellan` (Gollum) | `:2189` | pending activation | RAM-pool admission + capacity governor (Rust root LaunchDaemon). Superseded `sanctum-admit` 2026-05-29 and absorbed the old pressure-valve's shed-and-freeze duty. Per-host doctrine. |
-| `com.sanctum.claude-max-proxy` | `:3456` | `:3456` | OpenAI-compatible HTTP wrapper around the local `claude` CLI. Each host has its own Claude Max OAuth session; a persistent SSH tunnel (MBP `:3457` to Mini `:3456`) covers cross-machine fallback. |
+| `haus.sanctum.castellan` (Gollum) | `:2189` | pending activation | RAM-pool admission + capacity governor (Rust root LaunchDaemon). Superseded `sanctum-admit` 2026-05-29 and absorbed the old pressure-valve's shed-and-freeze duty. Per-host doctrine. |
+| `haus.sanctum.claude-max-proxy` | `:3456` | `:3456` | OpenAI-compatible HTTP wrapper around the local `claude` CLI. Each host has its own Claude Max OAuth session; a persistent SSH tunnel (MBP `:3457` to Mini `:3456`) covers cross-machine fallback. |
 
 `com.sanctum.pressure-valve` used to be the third entry here — a standalone daemon that shed and froze memory offenders before the kernel could. It was retired 2026-05-29 and its job folded into castellan; one governor that admits *and* sheds is harder to leave half-running than two that have to agree.
 

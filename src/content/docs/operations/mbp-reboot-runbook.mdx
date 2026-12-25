@@ -5,6 +5,12 @@ description: The five-minute sanity check for the MacBook Pro after a reboot —
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
+<Aside type="note">
+  This runbook is a record. The MacBook no longer serves a second brain, so the listeners on `:8902` and `:8903` are gone, and the hub checks its own files for drift.
+
+  1 check is left after a restart of the MacBook: the last line of `~/.openclaw/logs/council-canary-offbox.log` must say `canary_ok`. [Council Always-Alive](/operations/council-always-alive/) names the watchers of today.
+</Aside>
+
 The MacBook Pro just came back up. Somewhere in the last ninety seconds, four launch agents woke on their own, a Rust server claimed two ports, and two watchers started poking the Mac Mini across Tailscale to confirm it was still breathing. You did none of it. That is the whole point.
 
 ![A technical pencil sketch of a sentinel workstation waking from reboot, twin listener arrays pulsing with teal authentication glow, paper schematics pinned overhead charting the recovery choreography, clean hand-drawn lines, no text.](./images/hero-mbp-reboot.png)
@@ -18,9 +24,9 @@ None of it needs a human after a reboot. Every agent is `RunAtLoad=true` or `Sta
 | Agent | Binds / schedule | Role |
 |---|---|---|
 | `com.sanctum.shadow-mlx` | `:8902` (plain+bearer) and `:8903` (mTLS) | The MBP's Rust sanctum-mlx serving as HA fallback for the Mini |
-| `com.sanctum.council-canary-offbox` | 10 min `StartInterval` | Probes the Mini's council over Tailscale with a chat request |
-| `com.sanctum.council-drift-offbox` | 1 h `StartInterval` | Runs `deploy-sanctum-mlx.sh verify` against the Mini |
-| `com.sanctum.agent-markdown-sync` | `RunAtLoad=true` | Syncs agent docs between repos |
+| `haus.sanctum.council-canary-offbox` | 10 min `StartInterval` | Probes the Mini's council over Tailscale with a chat request |
+| `haus.sanctum.council-drift-offbox` | 1 h `StartInterval` | Runs `deploy-sanctum-mlx.sh verify` against the Mini |
+| `haus.sanctum.agent-markdown-sync` | `RunAtLoad=true` | Syncs agent docs between repos |
 
 The shadow plist carries `LimitLoadToSessionType = Aqua`, so it waits for the user session before binding Metal. Expect 60–70 seconds from login to the first successful probe. The 27 billion parameters still need to load, and Metal does not hurry.
 
@@ -33,7 +39,7 @@ Five checks, in order. Each one confirms a layer above the last — agents, then
 1. **Agents are loaded.**
 
    ```bash
-   launchctl list | grep com.sanctum
+   launchctl list | grep haus.sanctum
    ```
 
    The four agents above should appear. `shadow-mlx` should have a numeric PID in column 1; the others run on intervals and show `-` when idle.
@@ -97,8 +103,8 @@ If `bootstrap` returns `Input/output error`, the label is still bootstrapped fro
 
 ```bash
 for a in council-canary-offbox council-drift-offbox; do
-  launchctl bootout  gui/$(id -u)/com.sanctum.$a 2>/dev/null
-  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sanctum.$a.plist
+  launchctl bootout  gui/$(id -u)/haus.sanctum.$a 2>/dev/null
+  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/haus.sanctum.$a.plist
 done
 ```
 
@@ -131,6 +137,6 @@ Nothing important. The mTLS test scripts write to `/tmp/sanctum-mtls-test/`, and
 
 ## One thing the reboot can't fix
 
-For a stretch, the Mini's `:1337` was served by a non-canonical [`sanctum-mlx`](/architecture/sanctum-mlx/) invocation without TLS args — a quiet hole in the trust topology that no reboot would ever close, because rebooting only re-ran the wrong thing faithfully. That was resolved 2026-05-03. The signed `com.sanctum.mlx` LaunchAgent is now the only thing binding `:1337`, mTLS-only, with the signed manifest gate in place. The MBP shadow on `:8903` is symmetric — signed, notarized, mTLS — and wired into `sanctum-server`'s `council-secure` fallback chain.
+For a stretch, the Mini's `:1337` was served by a non-canonical [`sanctum-mlx`](/architecture/sanctum-mlx/) invocation without TLS args — a quiet hole in the trust topology that no reboot would ever close, because rebooting only re-ran the wrong thing faithfully. That was resolved 2026-05-03. The signed `haus.sanctum.mlx` LaunchAgent is now the only thing binding `:1337`, mTLS-only, with the signed manifest gate in place. The MBP shadow on `:8903` is symmetric — signed, notarized, mTLS — and wired into `sanctum-server`'s `council-secure` fallback chain.
 
 That is the reassuring part. A reboot can only bring back what the plists describe, so the plists had to become the whole truth. Get that right once and the machine can wake up alone at 3 a.m., rebuild itself from disk, and never phone you. The best runbook is the one you never have to open.

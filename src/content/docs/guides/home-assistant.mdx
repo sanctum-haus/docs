@@ -88,10 +88,10 @@ Docker Desktop on macOS runs a Linux VM and tells you `--network=host` means hos
 DOCKER_HOST=unix:///Users/neo/.orbstack/run/docker.sock
 ```
 
-The startup chain is intentionally sequential:
+The startup chain was sequential on purpose:
 
-1. `com.sanctum.orbstack-engine-autostart` runs `orbctl start` at boot
-2. `com.sanctum.openclaw.docker-startup` runs `~/.openclaw/launch-after-docker.sh`, which waits for the socket (`docker info` succeeds) before acting
+1. `com.sanctum.orbstack-engine-autostart` ran `orbctl start` at boot
+2. `com.sanctum.openclaw.docker-startup` ran `~/.openclaw/launch-after-docker.sh`, which waited for the socket (`docker info` succeeds) before acting
 3. Once the socket was live, it brought up the Home Assistant container (the signal-cli stack rode along until it was retired in the Colima cut)
 
 The migration was uneventful, which is the highest compliment infrastructure work can receive. The Ecobee sensors appeared in HA's discovery panel within seconds. They had been broadcasting the entire time. The VM just couldn't hear them.
