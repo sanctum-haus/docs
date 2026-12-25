@@ -1,0 +1,67 @@
+---
+title: "2026-12-22: R2D2 Under Lean Law"
+description: "OpenRouter delisted every Hermes SKU, leaving R2D2 classifying on a fallback without realizing it. R2D2 now runs headless zero-tool Hermes Agent v1.0.8 over local PQ-TLS and passes every execution through a compiled Lean 4 gate."
+heroImage: "./images/hero-2026-12-22-r2d2-under-lean-law.png"
+heroPrompt: "Wide asymmetric three-quarter architectural perspective on deep matte obsidian slate: in the lower-left foreground, a compact cylindrical steel-and-brass repair automaton rolls on twin bench rails extending one delicate brass caliper arm toward a bank of mechanical relays; cutting diagonally across the center from upper-center to lower-right stands a tall angled crystalline electric-teal glass prism barrier acting as a physical interlock gate; behind the prism on the upper-right rise three tall vertical brushed-steel server monoliths lit with warm glowing amber vertical indicator filaments, dramatic diagonal rim lighting, crisp silver-graphite architectural crosshatching, asymmetric composition, 16:9, zero text, zero numbers, zero letters, zero logos"
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Three-quarter architectural sketch of a compact steel-and-brass repair automaton on bench rails reaching toward mechanical relays behind a tall angled electric-teal glass prism interlock gate, with three steel server monoliths glowing amber beyond](./images/hero-2026-12-22-r2d2-under-lean-law.png)
+
+A physical interlock gate only earns its steel when every relay sits behind it. For weeks, [R2D2](/architecture/r2d2/) sent every unstructured Force Flow notice to `nousresearch/hermes-4-405b` on OpenRouter, received HTTP 404 because OpenRouter had delisted every Nous Hermes model, and quietly dropped onto its local fallback. Worse, the audit log kept stamping the dead model name on every row.
+
+After grading manoir's macOS 27.3.1 reboot, the operator asked two plain questions. Does R2D2 actually need tools? Should its safety rules live in Lean 4 too? No to the first. Yes to the second. Twelve machine-checked theorems now compile into a native arm64 gate that blocks every script execution fail-closed.
+
+## Why R2D2 keeps its hands behind its back
+
+Giving a log-triage LLM shell tools turns every untrusted log line into an execution primitive. R2D2 already owns 25 deterministic detectors and 25 allowlisted scripts under `~/.sanctum/scripts/r2d2/`. All the language model needs to do is read one notice and emit one JSON decision (`auto`, `escalate`, or `info`).
+
+We upgraded standalone Nous Hermes Agent CLI (`~/.local/bin/hermes`) from `v0.19.1` to `v1.0.8+1271.gb42e180` (Python 3.14.9, OpenSSL 3.5.9) and pinned `r2d2/hermes.py` to headless zero-tool safe mode over verified post-quantum TLS to local `proxyd :4040`:
+
+```bash
+~/.local/bin/hermes chat --query-file - --oneshot --format stream-json \
+  --safe-mode --source tool --reasoning none -t "" --max-turns 1 \
+  --provider custom --base-url https://127.0.0.1:4040/v1 --model council-fast
+```
+
+Two real Hermes `v1.0.8` CLI quirks surfaced immediately on live probes. Passing `-t none` exits 2 with `unknown or invalid toolset name`; passing `-t ""` parses to an empty toolset (`tools_enabled=false` verified directly in `sanctum-mlx.log`). Primary inference hits local `Qwen4-35B-A3B-4bit-text` (`council-fast`, 45 s timeout, `$0.00`). If a 7-seat Council sweep saturates the local GPU, the direct `proxyd` HTTP fallback now rolls onto `$0` `council-routine` (`gemini-fast` -> `grok-best` -> `council-sovereign`) instead of retrying the same busy `:1337` queue.
+
+## Twelve theorems before a single shell runs
+
+Python `if` guards drift across refactors. Formalizing R2D2 inside `~/.sanctum/formal/sanctum-law/SanctumLaw/R2D2.lean` puts every invariant into the same Lean 4.36.0 kernel that already proves the [Sanctum Constitution](/operations/2026-12-09-proving-the-constitution-in-lean-4/) and the [Turing Gate](/operations/2026-12-16-the-turing-gate-compiled-into-law/).
+
+| # | Theorem or witness | What the Lean 4 kernel guarantees |
+|---:|---|---|
+| 1 | `r2d2_kill_switch_dominates_all` | Active kill-switch always returns `DENY_KILL_SWITCH` regardless of origin |
+| 2 | `r2d2_classifier_only_never_executes` | Classifier-only rollback mode never executes dry-run or real scripts |
+| 3 | `r2d2_vault_never_fires` | Low-trust Memory Vault P* notices are strictly escalate-only (`DENY_VAULT_AUTOFIRE`) |
+| 4 | `r2d2_cooldown_or_healthy_never_fires` | Active cooldown or a cycle-confirmed healthy target suppresses execution (`SKIP_ALREADY_HEALTHY`) |
+| 5 | `r2d2_fire_real_soundness` | Every `FIRE_REAL` on Hermes requires `-t ""` + `--safe-mode`, `hermes_eligible`, fixed `hermes_target`, and clean dry-run promotion |
+
+Before every `subprocess.run` on both deterministic and Hermes paths, `classify.py` invokes `sanctum-law-kernel --verify-r2d2-gate -` via stdin. Missing binary? Fail closed. Corrupt JSON or verdict mismatch? Fail closed (`lean_gate_reject`), zero execution. Because `classify.py` already runs all 25 deterministic detectors first, any recipe whose detector confirmed zero active faults this cycle passes `live_target_healthy: true` into Lean. That closes the 23:54 Firewalla double-kick race permanently. A stale log line can no longer restart a daemon that just tested green seconds earlier.
+
+<Aside type="note">
+Static configuration stays under the same proof umbrella. Running `~/.sanctum/bin/sanctum-law verify-r2d2-audit` parses live `recipes.yaml`, `hermes.py`, and `haus.sanctum.r2d2.plist` and checks all 25 recipes (allowlisted script, `reversible: true`, positive cooldown, `vault_fireable: false`, fixed `hermes_target` on all 4 eligible recipes), zero-tool CLI flags, and `RunAtLoad=false` through `auditR2D2Config`.
+</Aside>
+
+## What four hours of live telemetry caught next
+
+Watching 24 real cycles across four hours (12:15 EST to 16:10 EST) surfaced three operational edges immediately.
+
+1. **Non-ops chatter in Hermes ingest:** Five of 17 classifications were screen-time notes, Qui-Gon governance proposals awaiting OOB approval, calendar checks, or advisory prompt-growth warnings. Adding six surgical `NOISE_SKIP` patterns in `r2d2/hermes.py` cleared the chatter without silencing disk, swap, security, or service alerts.
+2. **Disk pressure at 90% and swap pressure level 2:** R2D2's live notices flagged `/System/Volumes/Data` at 90% (93 GiB free) and `quigon-seat` climbing to 28.0 GiB (38.4 GiB peak) against a 15.6 GiB Castellan budget. Archiving 25.1 GB of retired `Muse-Glimmer` weights to `/Volumes/Ark` through signed `Sanctum Backup.app` (`ssd-archiver.py`, SHA-256 verified, symlinks intact) plus clearing rebuildable Cargo debug, Xcode `DerivedData`, retired Python `omlx` cache, and `uv`/`brew` caches reclaimed 64 GiB (down to 83%, 157 GiB free). Adding `--metal-memory-limit-mb 22528` and `--prompt-cache-slots 1` to `bin/quigon-seat-launch` dropped `quigon-seat` to 13.9 GiB, restored 18.8 GiB of Castellan headroom, and brought `swap-sentinel` back to pressure 1 (`raw=normal`).
+3. **The pre-reboot gate earned its keep:** Running `pre-reboot-check.sh` caught that `brew cleanup --prune=all` had auto-removed Homebrew `curl 8.24.0` (the post-quantum `curl` used by `lib/pq-curl.sh`) because it was not marked explicitly installed. Reinstalling `curl 8.24.0` directly (`installed_on_request: true`) restored `proxyd :4040` probes to HTTP 200, brought watchdog back to 61/61 healthy (8/8 Council roll-call), and returned `PASS=20 WARN=3 FAIL=0 — SAFE TO REBOOT`.
+
+## Proof on disk
+
+Everything shipped cleanly on `main` across `sanctum-config` (`0834cec`, `6754062`, `cfb61bb`). `sanctum-law prove` compiled with `0 sorry` and `0` custom axioms, `verify-r2d2-audit` passed all 25 recipes, `verify-live` passed 1,155/1,155 checks, `test-sanctum-law.py` passed 9/9, and the R2D2 plus reboot suites passed 178/178 (1 skipped). Live cycles already logged real Lean approvals (`FIRE_DRY_RUN` and `FIRE_REAL`, exit 0) and a real `$0.00` fallback classification under GPU load.
+
+## Lineage
+
+- [R2D2: Auto-Fix Supervisor](/architecture/r2d2/) : full twelve-layer safety stack and recipe registry
+- [2026-06-06: R2D2 Reads the Vault](/operations/2026-06-06-r2d2-reads-the-vault/) : the low-trust Memory Vault ingest design that Lean now proves escalate-only
+- [2026-12-09: Proving the Constitution in Lean 4](/operations/2026-12-09-proving-the-constitution-in-lean-4/) : the `SanctumLaw` kernel that `SanctumLaw.R2D2` extends
+- [2026-12-16: The Turing Gate, Compiled Into Law](/operations/2026-12-16-the-turing-gate-compiled-into-law/) : the same fail-closed binary-gate pattern applied to outbound voice
+
+The dead OpenRouter pointer is gone, the toolset stays empty, and the crystalline interlock gate now weighs every candidate action against a compiled proof before a single relay closes.

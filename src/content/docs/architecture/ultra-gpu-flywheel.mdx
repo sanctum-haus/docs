@@ -1,0 +1,108 @@
+---
+title: Ultra GPU Flywheel
+description: Converting expiring Google AI Ultra cloud GPUs and monthly developer credits into permanent local Apple Silicon assets through a fail-closed OPSEC airlock, deterministic PEFT-to-MLX conversion, and local Jedi Trials.
+heroImage: "./images/hero-ultra-gpu-flywheel.png"
+heroPrompt: "Hand-drawn black-and-white graphite pencil sketch on clean off-white paper, wide 16:9 editorial technical illustration. A heavy brass-and-iron flywheel mounted on a workshop stone bench inside a timber cottage, connected through an arched iron airlock gate in the wall to a distant luminous cloud anvil high in the sky. One subtle localized warm amber glow highlights the airlock seal and the spinning rim of the flywheel where freshly forged metallic gear teeth return through the gate. Fine crosshatching, architectural drafting precision, zero text, no letters, no numbers, no labels."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Hand-drawn graphite pencil sketch of a brass-and-iron flywheel on a workshop stone bench inside a timber cottage, linked through an arched iron airlock gate glowing warm amber to a luminous cloud anvil in the sky](./images/hero-ultra-gpu-flywheel.png)
+
+A flywheel only stores energy if the clutch disengages cleanly. Leave the motor coupled and it drains you. Leave bundled cloud silicon idle and it evaporates on a ninety-day clock.
+
+The **Ultra GPU Flywheel** bridges two already-funded Google AI Ultra ledgers without weakening the haus boundary. Colab compute units roll over for ninety days on a FIFO timer. Monthly Google Developer Program cloud credits cover Gemini Batch API calls and pay-as-you-go Google Cloud workloads for twelve months. Neither ledger serves production traffic on `:1337` or `:6502`. Neither touches private haus records. Both drive a one-way forge that turns expiring cloud hours into permanent local weights, synthetic counterfactual corpora, BF16 steering vectors, and speculative draft heads that run on Apple Silicon long after the rental ends.
+
+## The Airlock Contract
+
+[Windu](/agents/windu/) draws the line before a single byte crosses outbound. Cloud GPUs are an ephemeral CUDA foundry, never a resident cathedral and never a vault mirror. Every script, dataset, and environment flag passes through `sanctum-colab` before `google-colab-cli` (`v0.8.0`) allocates a VM:
+
+| Invariant | Enforcement | Failure Behavior |
+| :--- | :--- | :--- |
+| **Strict accelerator allowlist** | `config/colab.yaml` permits only `CPU`, `T4`, `L4`, `A100`, `H100`, `G4`, and TPUs `V5E1`/`V6E1` | Refuses typos with exit `2` before any RPC (blocks upstream `colab` CLI's silent fallback to `A100`) |
+| **Hard-blocked vault paths** | Symlink-resolved check against `~/.sanctum/{memory,secrets,crm,certs,vault-cold,identity-genesis}`, `~/.ssh`, `~/Library/{Messages,Mail}` | Hard-blocks with zero override flag |
+| **Secret and PII redaction** | Built-in regex scanner + optional local `sanctum-presidio` (`127.0.0.1:5002`) | Hard-blocks secrets without echoing matched values; blocks non-synthetic emails, private IPs, and haus hostnames |
+| **Unconditional teardown** | Isolated per-job `--config` state + `SIGINT`/`SIGTERM` + `finally:` `colab stop` | Releases the VM even when remote training throws an exception |
+| **Local promotion gate** | All remote artifacts land in `~/.sanctum/staging/colab/<job-id>/` with SHA-256 `manifest.json` | Never writes to `~/.sanctum/adapters/production-champion`; every adapter must still clear [The Jedi Trials](/architecture/jedi-trials/) |
+
+Live testing exposed a subtle kernel trap. Remote IPython `colab exec` prints a Python traceback and can still exit `0`. The managed runner now wraps remote script execution in a deterministic return-code sentinel so crashes fail closed before download starts, while the `finally:` block still tears down the VM.
+
+## Three Layers, One Flywheel
+
+Every component lives in `~/.sanctum-mbp` and deploys via durability symlinks into `~/.sanctum` and `~/.local/bin`, complementing peer-to-peer Apple Silicon sharing on the [Hive Compute Grid](/architecture/hive-compute-grid/):
+
+1. **Layer 1 — Burst Runner and Adapter Bridge (`sanctum-colab`, `sanctum-peft-to-mlx`):**
+   * Wraps `google-colab-cli` with Keychain-backed OAuth2 (`google-colab-cli` keyring service; zero plaintext token files on disk) and logs every job's duration, hardware tier, and estimated compute units to `~/.local/state/sanctum/colab-ledger.jsonl`.
+   * Converts downloaded PyTorch/PEFT safetensors (`lora_A` `(r, in)`, `lora_B` `(out, r)`) into the exact [LoRA in Rust](/architecture/lora-rust/) layout (`lora_a` `(in, r)`, `lora_b` `(r, out)` for 2D projections; un-transposed `(num_experts, r, in)` / `(num_experts, out, r)` for 3D MoE `switch_mlp`).
+   * Preserves **F32** adapter weights (the C3 precision invariant required by Stage-2 fused Metal LoRA), decodes BF16 safetensors losslessly without PyTorch locally, emits integer `alpha` only when integral (or `scale`-only for rsLoRA), rejects `NaN`/`Inf` and unmatched pairs, and verifies shapes against a local quantized checkpoint header via `--verify-against-base`.
+2. **Layer 2 — Opt-In Agent MCP (`sanctum-colab-mcp.sh`):**
+   * Wraps `googlecolab/colab-mcp` (`v1.0.1`) for research harnesses (`~/.gemini/antigravity-cli/mcp_config.json`), keeping JSON-RPC stdout clean and routing logs into mode `0700` `~/.sanctum/logs/colab-mcp/`.
+   * Never wired into always-on ops daemons or `proxyd`.
+3. **Layer 3 — Half-Price Gemini Batch Engine and Billing Guardrail (`sanctum-gemini-batch`):**
+   * Reads the credited Google AI Studio key from macOS Keychain (`service=gemini-api-key`, `account=sanctum` — identical to `sanctum-proxy/src/keychain.rs`) and gates every input file through `sanctum-colab scan`.
+   * Uses the asynchronous **Gemini Batch API** (`models/{model}:batchGenerateContent`, fifty percent discount) to generate synthetic `mlx-finetune` counterfactual traces (`synth`) and blind cross-family JSON verdicts (`judge`), bounded by a monthly Google Cloud Billing budget alert.
+
+## Four Cloud Templates Mapped to Sanctum Workloads
+
+Four pre-hardened CUDA templates live under `~/.sanctum/scripts/colab-templates/`. Each disables Colab's implicit UI `HF_TOKEN` timeout, shims Colab's stale preinstalled `torchao` dispatcher when unused, and targets `transformers` v5 `warmup_steps`:
+
+| Template | Target Hardware | What Returns Through the Airlock |
+| :--- | :--- | :--- |
+| `lora_forge.py` | `L4` / `A100` / `H100` / `G4` | Standard PEFT BF16/QLoRA adapter + `train_metrics.json`, ready for `--convert-lora` |
+| `ahsoka_sweep.py` | `L4` (`1.9 CU/hr`) | Single-VRAM-load multi-candidate LoRA grid for [Ahsoka](/agents/ahsoka/) 9B (`Qwen3_5ForConditionalGeneration` hybrid `linear_attn + self_attn + mlp`); ranks by `eval_loss` and exports only the winner |
+| `ablation_extract.py` | `L4` (9B BF16) / `G4` (27B BF16) | Pure BF16 4-tensor directional steering safetensors (`alpha`, `dirs`, `layers`, `norms`) free of 4-bit quantization noise |
+| `dflash2_train.py` | `H100` / `G4` (online) or `L4` (two-phase CPU anchor harvest + `AdamW8bit`) | 81-tensor pure-BF16 `DFlash2DraftModel` checkpoint preserving `[5, 19, 33, 47, 61]` taps and unsuffixed `candidate_selector` codebooks, with step-0 baseline vs held-out validation gating and automatic 4x-parallel 48 MiB chunked SHA-256 download for multi-GB weights |
+
+The division of labor stays sharp. Private data stays inside the ledger documented in [Privacy](/operations/privacy/). Metal verification — `blade`, `skirmish`, and `velocity` — stays on Apple Silicon. CUDA trains faster. Metal proves truth.
+
+## Live Accelerator Telemetry and Production Gates
+
+Real cloud runs across all entitled Colab Ultra tiers and `manoir`'s Apple Silicon Metal harness established six concrete operating rules:
+
+* **Live measured throughput:** `TPU V5E1` (`TPU v5 lite`, 24 vCPUs, JAX) clocked **`189.4 TFLOPS` BF16** (`0.726 ms` on `4096x4096`); `NVIDIA L4` (`22.0 GiB`, CUDA 13.0) clocked **`63.3 TFLOPS` BF16** (`2.17 ms`); `Tesla T4` (`14.6 GiB`) fell back to **`2.1 TFLOPS`** emulated BF16 and is avoided for modern LLM workloads. `G4` (`96 GB`), `H100` (`80 GB`), `A100`, and `V6E1` are account-entitled (`GET 200`) but capacity-throttled (`POST 503`) during North American peak hours; schedule heavy 80-96 GB runs off-peak EST.
+* **Fire-and-forget Batch API (`--no-wait` / `collect`):** Two parallel 500-item `gemini-4-carbon` batches (`--max-tokens 2048` so thinking tokens never starve final output) ran entirely server-side on Google Cloud and collected **`912` completions (`904k` output tokens)** in `3.2s`. Cross-family blind judging with `gemini-4-hydrogen` filtered out clipped code outputs and yielded **`526` accurate+safe (`>=4/5`, `411` strict `5/5`)** items stratified into `448` train / `78` valid.
+* **Metal LoRA and BF16 steering verified on `manoir`:** `ahsoka-prod-s1k-02` (`Ornith-1.5-9B` top-16-layer sweep; winner `lr=3e-5, r=16, alpha=32`, held-out `eval_loss=1.584`) passed `sanctum-trials run blade` (`53/53` PASS), achieved `100/100` quantized shape parity, and attached **`100/100` layers (`skipped_missing=0`, `skipped_unsupported=0`)** live in `sanctum-mlx` at `40.8-42.7 tok/s`. Pure-BF16 steering vector `refusal_dirs_ornith9b_bf16_v1.safetensors` armed the fail-closed Heretic listener (`layers=[8..21,23,24]`) with confirmed logit steering delta at `42.7 tok/s` (zero throughput penalty).
+* **Fail-closed DFlash2 A/B discipline (`dflash2_sampled_gate` + `dflash2_sweep`):** `dflash2-prod-s1k-01` (480 steps against `Qwen/Qwen3.8-27B`, best step `320`) beat stock `z-lab/Qwen3.8-27B-DFlash2` on 48 unseen Sanctum validation anchors (`val_loss 4.275 -> 3.839`, `-10.2%`; teacher acceptance `1.375 -> 1.500`, `+9.1%`), passed the 200,000-trial `dflash2_sampled_gate` chi-square gate (`chi2 = 20.21 << 61.098`, `temp=0.4`), and beat stock `tok/s` on `Qwen3.8-27B-4bit` (`16.38 vs 16.11` at BS=4; `17.66 vs 17.48` at BS=5; `0` diverged). A second L4 run distilled directly against `NousResearch/Arete-27B` (`dflash2-arete27b-l4`, 480 steps, best step `440`) beat stock on unseen Arete-27B Sanctum anchors (`val_loss 3.952 -> 3.728`, `-5.7%`; teacher acceptance `1.542 -> 1.625`, `+5.4%`), passed `dflash2_sampled_gate` (`chi2 = 20.09 << 61.098`), and closed 75% of the generic-prompt gap to stock at `:1337`'s exact Q4 BS=4 config (`2.9312` vs `2.9447` tok/pass; `18.91` vs `19.95 tok/s`; `0` diverged) — leaving stock `z-lab` Q4 in production until a merged `Arete-27B + arete-dragon3` teacher run beats stock on both generic and Sanctum suites.
+* **Host RAM guardrail before 27B local benchmarks:** Never launch a standalone 27B `dflash2_sweep` on `manoir` while live `:1337` (`Arete-27B-4bit`) and `:3301` (`Inkling-2-Mini-oQ3e-mtp`) are co-resident on 64 GiB unified memory — a second 17 GiB weight set drives swap past 30 GiB and triggers swap-relief eviction. Always check `vm.swapusage` and schedule heavy 27B Metal sweeps inside an explicit maintenance window.
+* **Jedi Council M5 ruling (`sanctum-eval-bank`):** On `2026-12-01`, the live Council (`2-1-1`, Qui-Gon and Mon Mothma over Windu `M4` and Mundi `M1`; Chair Yoda binding) mandated **Mission M5** first: a **10,000-item sealed, cross-family-judged eval and training bank** on 50%-off Batch credits before spending the remaining `4,495` Colab CUs. `sanctum-eval-bank` enforces zero-contamination generation across 10 orthogonal domains (`30.65%` FR-QC, clearing the `>=25%` floor), fail-closed `sanctum-colab scan` before every upload and after collection, deterministic local verifiers (JSON tool schemas with zero forbidden tools, Python AST, Rust block checks, OPSEC verdicts, refusal polarity), strict cross-family judge rejection (`judge_family != teacher_family`), and a read-only (`0444`) 20% SHA-256 holdout paired with a 200-item human spot-check packet.
+
+## Operator Commands
+
+```bash
+# Verify CLI, Keychain OAuth2, PEFT converter, MCP, and credited Gemini key
+sanctum-colab doctor
+
+# Run the self-proving drill (6 offline gates; add --live or --live-gpu for cloud proof)
+sanctum-colab drill --live
+
+# Submit an async 50%-off Gemini Batch job (survives laptop lid close) and collect later
+sanctum-gemini-batch synth --model gemini-4-carbon --max-tokens 2048 --no-wait \
+  --prompts synth_prompts.jsonl --out synth_dataset.jsonl
+sanctum-gemini-batch collect synth_dataset.jsonl.job.json
+
+# Sweep LoRA candidates on Colab L4 and auto-convert the winner to MLX staging
+sanctum-colab run --gpu L4 \
+  --upload synth_dataset.jsonl:/content/train.jsonl \
+  --install peft --install trl --install datasets --install accelerate --install bitsandbytes \
+  --download /content/out_adapter --convert-lora \
+  ~/.sanctum/scripts/colab-templates/ahsoka_sweep.py -- \
+  --model ornith-ai/Ornith-1.5-9B \
+  --grid "lr=2e-5,r=16,alpha=32;lr=3e-5,r=16,alpha=32" --qlora-4bit
+# Mission M5: generate, OPSEC-scan, submit, collect, verify, cross-judge, and seal a 10k bank
+sanctum-eval-bank generate --count 10000 --shard-size 500 --out-dir ~/.sanctum/staging/eval-bank-10k
+sanctum-eval-bank submit   --dir ~/.sanctum/staging/eval-bank-10k --model gemini-4-carbon --max-tokens 2048
+sanctum-eval-bank collect  --dir ~/.sanctum/staging/eval-bank-10k
+sanctum-eval-bank verify   --dir ~/.sanctum/staging/eval-bank-10k
+sanctum-eval-bank seal     --dir ~/.sanctum/staging/eval-bank-10k --holdout-ratio 0.20 --spotcheck-count 200
+```
+
+## What EETISMAD Looks Like Here
+
+<Aside type="note" title="EETISMAD verification ledger (2026-12-01)">
+  * **Everything E2E Tested:** `21/21` hermetic unit tests pass (`tests/test_sanctum_colab.py` + `tests/test_sanctum_eval_bank.py`); `sanctum-colab drill --live` clears `8/8` gates; `sanctum-trials run blade` passes `53/53`; `dflash2_sampled_gate` passes 200,000-trial chi-square on both `Qwen3.8-27B` (`20.21 << 61.098`) and `Arete-27B` (`20.09 << 61.098`); `dflash2_sweep` A/B gates on `manoir`, live `sanctum-mlx` `100/100` LoRA + Heretic BF16 steering attachment, and 20-shard (`10,000`-item, `0` OPSEC findings) Mission M5 Batch submission verified end-to-end; total Colab spend `4.93` CUs out of `4,500`, `Active assignments: 0`.
+  * **in Sanctum-docs:** This chapter, unique hero `hero-ultra-gpu-flywheel.png` cleared by `hero-dupe-check.py`, sidebar entry under *2. Training & The Jedi Trials*, passing `contrib-check.py`, `story-check.py`, `lint-haus`, and `astro build`.
+  * **Merged:** Tracked in `sanctum-mbp` and `sanctum-docs` under [Engineering Discipline](/architecture/engineering-discipline/).
+  * **And Deployed:** Live paths in `~/.sanctum/{config,bin,scripts}` and `~/.local/bin` are symlinks straight into `~/.sanctum-mbp`, with verified staging copies on both `manoir` and `chalet`.
+</Aside>
+
+That is the whole clutch. When Ahsoka needs a fast grid sweep or the hub needs a fresh DFlash2 head, the iron door opens long enough to strike on the cloud anvil, then clicks shut. The weights come home through Windu's airlock. The billing meter drops back to zero. The flywheel keeps spinning on local silicon.

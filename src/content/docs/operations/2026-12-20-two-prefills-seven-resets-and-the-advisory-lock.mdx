@@ -1,0 +1,64 @@
+---
+title: "2026-12-20: Two Prefills, Seven Resets, and the Advisory Lock"
+description: "How two local MLX Council seats fired 1,100-token Metal prefills 72 milliseconds apart, starved WindowServer across seven AGX resets, and drove six structural fixes for deterministic reboots."
+heroImage: "./images/hero-2026-12-20-two-prefills-seven-resets-and-the-advisory-lock.png"
+heroPrompt: "Fine silver-graphite architectural pencil sketch on deep matte obsidian slate dark background, refined crosshatching, generous clean dark negative space: an asymmetric horizontal cutaway waveguide bridge flowing left to right, where two parallel braided conduits on the left feed segmented warm-amber pulse blocks into a precision brushed-brass Geneva escapement interlock gear that meters one block at a time while a calm electric-teal balance wheel and crisp horizon scanline spin uninterrupted into a clean floating glass frame on the right above a solid stepped obsidian foundation ledge, 16:9 aspect ratio, zero text, zero numbers, zero letters, zero logos"
+---
+
+![Fine silver-graphite architectural pencil sketch on matte obsidian slate of two braided conduits feeding segmented amber pulse blocks into a brushed-brass Geneva escapement interlock gear while an electric-teal balance wheel and scanline glide into a floating glass display frame](./images/hero-2026-12-20-two-prefills-seven-resets-and-the-advisory-lock.png)
+
+Unified memory gives local models and the desktop compositor one shared firehose, right until two heavy seats yank the valve together.
+
+At `14:00:37 EST` on Sunday, the desktop on `manoir` went black and kicked [The Wizard](/agents/wizard/) out to the macOS login window. First suspect was a kernel panic. Yet `sysctl kern.boottime` still pointed to Saturday afternoon (`2026-12-19 15:46:00 EST`). The Darwin kernel had not blinked. Something in user space had starved `WindowServer` for forty straight seconds until `watchdogd` pulled the trigger.
+
+Opening `/Library/Logs/DiagnosticReports` laid out the crime scene in seven numbered `.gpuRestart` files between `13:59:59 EST` and `14:00:29 EST`, followed eight seconds later by a fatal `WindowServer` userspace watchdog termination in `com.apple.SkyLight.mtl_submit`.
+
+## Seventy-two milliseconds between two giant Metal graphs
+
+Tracing the unified logs backward from the first `IOGPU` progress timeout landed inside a full seven-seat [Council Router](/architecture/council-router/) summon (`ask_council.py`) launched at `13:59:53 EST`. Five cloud and remote seats scattered out over TLS. Two sovereign seats stayed home on `manoir`'s `64 GB` Apple M4 Pro:
+
+1. **Seat 1 at `13:59:53.241 EST`:** [Qui-Gon](/agents/quigon/) (`haus.sanctum.quigon-seat` on `:3301`, holding `14.7 GB` RSS for `Inkling-2-Mini-oQ3e-mtp` with DSpark MTP) began evaluating a `1,075`-token prompt.
+2. **Seat 2 at `13:59:53.313 EST`:** Seventy-two milliseconds later, [Cilghal](/agents/cilghal/) (`haus.sanctum.mlx` on `:6669` and `:1337`, holding `21.0 GB` RSS for `Qwen4-35B-A3B-4bit-text` across its 20-layer Heretic ablation) began evaluating a `1,111`-token prompt.
+
+Because `SANCTUM_MLX_PREFILL_CHUNK` still defaulted to `2048` in [Sanctum MLX](/architecture/sanctum-mlx/), neither request chunked its prompt. Both Rust processes submitted monolithic `1,100`-token Metal compute graphs into the Apple AGX scheduler simultaneously while host swap sat at `21.2 GB` (`94%`). Under concurrent unified-memory page faults, a single monolithic prefill burst blew past macOS's `5.0`-second `IOGPU` command-buffer watchdog seven times in a row. `WindowServer` could not acquire a frame buffer for forty seconds, `watchdogd` killed `WindowServer`, and macOS tore down the entire `gui/501` Aqua session without touching the kernel.
+
+## A signed remainder waiting underneath the GPU reset
+
+Ten seconds after `WindowServer` died, a second crash report hit `/Library/Logs/DiagnosticReports`: `sanctum-mlx` took `SIGBUS` (`EXC_BAD_ACCESS` / `KERN_PROTECTION_FAILURE`) at `0x6ffaf05d5c`, matching an earlier `09:28:50 EST` `SIGBUS` at `0x6ffd52215c`.
+
+Inspecting the Darwin `VM Region Info` table explained why both faulting addresses sat just below `0x7000000000`. Immediately under MLX's heap sits a `384.0 GB` `VM_PROT_NONE` guard reservation ending at `0x7000000000`. Inside `vendor/mlx-rs/mlx-lm/src/models/qwen4_moe.rs`, Per-Layer Embedding (`PLE`) n-gram row hashing computed:
+
+```rust
+let idx = mixed % (self.head_vocab_sizes[h] as i64);
+```
+
+In Python (`mlx_lm`), `%` returns a non-negative Euclidean remainder. Rust signed `%` keeps the dividend's sign. When a corrupted or negative token ID entered `compute_rows_and_update_history` after an AGX command-buffer abort, `idx` came back negative. `SealedShardMmap::slice` skipped its stripped `debug_assert!`, and `idx as usize` wrapped backwards into the `384 GB` guard band.
+
+## Summoning all seven seats before cutting metal
+
+Before changing a single launch plist or Rust crate, we convened all seven Council seats ([Yoda](/agents/yoda/), [Windu](/agents/windu/), [Qui-Gon](/agents/quigon/), Mundi, [Cilghal](/agents/cilghal/), Jocasta, and [Mothma](/agents/mothma/)) with `x-sanctum-no-fallback: 1` to review both crashes alongside every friction point left behind when `gui/501` respawned on a warm kernel.
+
+Yesterday's [Five Reboots and the Wrong Key](/operations/2026-12-19-five-reboots-and-the-wrong-key/) hardened cold kernel boots (`kern.boottime`), and [Kani, Verus, and Dual Formal CI Gates](/operations/2026-12-19-kani-and-verus-hard-ci-gates/) promoted `sanctum-mlx` to MLX `v0.33.0`. Today's Aqua teardown exposed a subtler boundary: when `WindowServer` dies without a kernel reboot, `kern.boottime` reports twenty-two hours of uptime even while every `gui/501` LaunchAgent storms back in the same second.
+
+The seven seats converged on six structural fixes:
+
+| # | Subsystem | Defect Exposed on `2026-12-20` | Permanent Fix Landed |
+|---:|---|---|---|
+| 1 | `sanctum-mlx` AGX prefill | Concurrent `2048`-token prefills starved `IOGPU` for `40s` | `512`-token prefill chunks plus `0600` cross-process `flock` serialization |
+| 2 | `qwen4_moe.rs` PLE `mmap` | Signed `%` + `debug_assert!` caused negative-offset `SIGBUS` | `.rem_euclid()`, negative token rejection, release-checked `try_slice`, trip counters |
+| 3 | `sanctum-castellan` + reaper | Lima `Virtualization.Framework` (`4.1 GB`) invisible; 8 orphan `crashpad` | Scoped companion `vz` RSS accounting by instance dir; `>4h` orphan crashpad reaping |
+| 4 | `signal-cli` + boot sentinels | macOS 27.3 `/usr/bin/env` `EX_CONFIG` (`78`); `kern.boottime` blind on relogin | Direct `/bin/bash` `ProgramArguments[0]`, verified TLS `:443` gate, `WindowServer` age grace |
+| 5 | `post-reboot-verify.sh` | Single-peer TB5 blocked `--snapshot`; legacy label drift | Skip `--snapshot` only when TB5 `parked_services` is non-empty; alias `quigon-seat` and `haus-bridge` |
+| 6 | `sanctum-cli` Restic doctor | `1.74 MB` Sunday GFS prune table pushed backup start past `256 KiB` tail | Backward `256 KiB` chunked scan up to `64 MiB` to locate last repo run start |
+
+## Metering the firehose without panicking the server
+
+Following Yoda, Windu, and Mothma's guidance, `SealedShardMmap::try_slice` and `MmapNGramTables::lookup_rows` never call `assert!` in release builds; taking down a multi-seat inference daemon on bad input trades a `SIGBUS` for a self-inflicted denial of service. Instead, out-of-range tokens and offsets increment atomic trip counters (`ple_token_oob_trips` and `ple_mmap_oob_trips`), emit a structured `WARN` trace, and return an `Exception` cleanly to the caller.
+
+In `services/sanctum-mlx/src/sampling.rs`, every prompt-prefill chunk `eval` across dense, SSM, TurboQuant, and DFlash2 paths now acquires an exclusive advisory `flock` on `~/.sanctum/private-state/sanctum-mlx-agx-prefill.lock` (`0700` parent directory, `O_NOFOLLOW`, `0600` regular file, owner UID verified). Combined with `SANCTUM_MLX_PREFILL_CHUNK=512` on both `:1337` and `:3301`, each Metal prefill slice finishes well inside `1.0` second and yields the AGX hardware queue between slices so `WindowServer` composites `60 Hz` frames without contention.
+
+We also closed the accounting blind spot that let `21.2 GB` of swap accumulate silently before the summon. On Apple Silicon, [Yoda](/agents/yoda/)'s Lima VM splits into a `92 MB` `limactl` hostagent and a `4.1 GB` `com.apple.Virtualization.VirtualMachine` guest worker. `sanctum-castellan` previously matched only `limactl`, under-reporting Yoda's footprint by four gigabytes; after deploying root `/usr/local/libexec/sanctum/castellan` via `deploy-castellan.sh` and syncing `/Library/Application Support/Sanctum/Castellan/etc/capacity.yaml`, `:2189/status` immediately reported `yoda-vm` at `4,214 MB` physical footprint (`4,352 MB` budget).
+
+Both local seats (`:1337` / `:6669` and `:3301`) restarted on the manifest-pinned release binary (`30/30` binary manifests verified), a zero-delta simultaneous `1,737`-token (`:3301`) plus `1,650`-token ablated (`:6669`) prefill stress probe returned `200 OK` on both seats with zero `gpuEvent` resets, `sanctum doctor` reported `267` operational agents (`0 degraded`, `0 failed`), and `pre-reboot-check.sh` cleared `manoir` (`PASS=13`, `FAIL=0`).
+
+Unified memory is still one firehose for the entire Haus, only now an escapement gear sits on the valve so two thinkers cannot drown the screen.

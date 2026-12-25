@@ -1,0 +1,134 @@
+---
+title: Installing Sanctum Family Pass
+description: "How to install Sanctum on a Mac for your haushold: read the script, check its SHA-256, then run it."
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+![Installing Sanctum Family Pass: a hand placing a uniquely-notched wooden key into a heavy stone door at twilight; family silhouettes warm in the windows above, because the installation has a destination beyond the terminal.](./images/hero-installation-family-pass.png)
+
+You blocked off the afternoon. The tea is steeping. Your terminal is open, and deep in your gut lurks that classic self-hosting PTSD, because every install guide you've ever clicked turned into a 900-line bash nightmare that devoured your Saturday and your faith in humanity. Plot twist: not today. This is one curl pair, one SHA-256 check, and one run that asks before each big step. Put the pitchfork down.
+
+This page is about version <Fact name="cli.checked" />.
+
+## Prerequisites
+
+- A Mac with Apple Silicon (M-series)
+- For the local model: macOS <Fact name="brain.macos" /> or later and <Fact name="brain.memory_gb" /> GB of memory. The command line and the backup work without it.
+- A free [Cloudflare account](https://dash.cloudflare.com/sign-up) for the backup (the 10 GB free tier covers most hausholds). You [add R2 at a checkout](https://developers.cloudflare.com/r2/get-started/), and Cloudflare can ask for a payment card there
+- An afternoon, tea, and the patience to read a green-or-red panel
+
+The installer brings the rest: Homebrew if missing, sanctum-cli, and the Node.js Foundation signed `.pkg`. If something is genuinely outside its reach, such as Apple's Command Line Tools, it stops and tells you exactly what to do.
+
+[Requirements](/getting-started/requirements/) has the download sizes.
+
+## Install
+
+<Steps>
+
+1. **Eyeball the installer before running it.**
+
+   ```bash
+   curl -fsSL https://sanctum.run/install.sh | less
+   ```
+
+   The first lines say what it does: Homebrew if it is missing, `sanctum-cli` from the tap, and Node.js. Then it asks before each other step, and you can say no to all of them. Trust is earned, not curled.
+
+   <Aside type="note">
+     The Node.js version and its SHA-256 are written in the script. The script also checks Apple's signature on that package: Apple Root CA → Developer ID Application: Node.js Foundation `HX7739G8FX`. [TCC Identity Anchors](/architecture/tcc-identity-anchors/) explains why that signature matters.
+   </Aside>
+
+2. **Verify the hash, then run the copy that you verified.**
+
+   ```bash
+   curl -fsSLO https://sanctum.run/install.sh
+   curl -fsSLO https://sanctum.run/install.sh.sha256
+   shasum -a 256 -c install.sh.sha256
+   ```
+
+   Expected output: `install.sh: OK`. If the check fails, **stop**: the download is corrupt, or it is another file. Download both again.
+
+   ```bash
+   bash install.sh
+   ```
+
+3. **Or just run it** *(shorter, without the check)*.
+
+   ```bash
+   curl -fsSL https://sanctum.run/install.sh | bash
+   ```
+
+   You will be asked for your Mac admin password. If you run it a second time, it keeps what is there and updates `sanctum-cli`. When an update fails, it shows the last lines of Homebrew instead of a green check.
+
+4. **Answer the questions.** The answer in capital letters is the default.
+
+   | Question | Say yes if |
+   |---|---|
+   | 1/4 Do you have an invitation? | Somebody sent you a code for the Hive. If not, press Return. |
+   | 2/4 Install the local engine and model? | Your Mac has macOS <Fact name="brain.macos" /> and <Fact name="brain.memory_gb" /> GB of memory, and you want the model now. |
+   | 3/4 Set up Yoda on Signal? | You have a second number for him. |
+   | 4/4 Set up encrypted backups? | You have the Cloudflare account ready, and you read step 5. |
+
+   Each no can become a yes later: `sanctum haus install`, `sanctum yoda setup` and `sanctum onboard --recipe family` do the same work. The last question opens a page in your browser, on your own Mac. That page keeps the terminal busy: press Control-C to type again.
+
+5. **Onboard.** With a yes to question 4, or with this line:
+
+   ```bash
+   sanctum onboard --recipe family
+   ```
+
+   - It estimates the size (~5 GB for the family recipe).
+   - It helps you make a Cloudflare R2 bucket. When you make the API token there, choose **Admin Read & Write**. No account yet? Type `later` and go on.
+   - It offers a copy of your backup key, shows a dry run, and makes the first real backup.
+   - It offers a backup by itself, every day at <Fact name="cli.backup_at" />. Say yes, and click **Allow** if macOS asks about your Documents.
+   - It offers Claude and Gemini. Both are optional, and Claude takes your own Anthropic API key.
+   - If it finds a [Home Assistant](/getting-started/ha-green-setup/), it can send the alerts of the local engine to your phone.
+
+   When it finishes you see a green panel: **"Your Sanctum is alive, &lt;your name&gt;."** That panel is the moment. Take a screenshot.
+
+6. **Move your backup key off this Mac.** Do this before the tea is cold. Did you type `later` when onboarding offered the copy? Make it now:
+
+   ```bash
+   sanctum keys backup ~/Desktop/sanctum-keys.enc
+   ```
+
+   Without a copy, the key that opens your backup exists only in the Keychain of this Mac. The command asks for a passphrase of at least 12 characters, twice, and writes 1 encrypted file (AES-256-GCM, with PBKDF2). The address of the backup is in it too.
+
+   Move that file to a USB drive or to your password manager. Without the key, nobody can open the backup if you lose or wipe this Mac. We mean nobody. There is no recovery email. This is the price of running on hardware you actually own.
+
+7. **Verify.**
+
+   ```bash
+   sanctum self-test
+   ```
+
+   Each line passes, fails, or says `n/a` for a part that you did not install. [First Run](/getting-started/first-run/) tells you which red words are normal on a new Mac.
+
+</Steps>
+
+## After install
+
+A short tour of what you will type:
+
+- `sanctum status`: the age of your backup, and the free disk space.
+- `sanctum backup schedule`: the daily backup, and how it went.
+- `sanctum haus status`: the local engine, service by service.
+- `sanctum council` and `sanctum ui`: talk to the model on this Mac.
+- `sanctum update`: the newest version of everything that you installed.
+
+<Aside type="tip">
+  `sanctum logs proxyd` shows the last lines of the local router, and Control-C ends it. `sanctum logs --list` names the other logs.
+</Aside>
+
+## Next step
+
+Do the [First Run](/getting-started/first-run/) checks while the tea is still warm.
+
+Do you have a Firewalla in router mode? In our own haus it enforces the screen-time schedules, so nobody has to leave passive-aggressive notes. The bridge that talks to it is not in the download yet. [Firewalla pairing](/getting-started/firewalla-pairing/) shows how we do it.
+
+## When something breaks
+
+[Troubleshooting](/getting-started/troubleshooting/) is stop one: it has the symptoms of the first day, in the words that you see on your screen.
+
+If it shrugs at you, run `sanctum bug-report`, or [open an issue](https://github.com/sanctum-haus/sanctum-cli/issues/new/choose) on `sanctum-haus/sanctum-cli`. Actual humans read them, usually fueled by espresso and mild disbelief.

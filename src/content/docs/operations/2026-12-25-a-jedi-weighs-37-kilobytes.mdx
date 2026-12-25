@@ -1,0 +1,83 @@
+---
+title: "2026-12-25: A Jedi Weighs 37 Kilobytes"
+description: "We brought Qui-Gon back on the chalet from the off-site backup and asked the same small brain the same question twice. With his ten files it said Qui-Gon. Without them it said Qwen."
+heroImage: "./images/hero-2026-12-25-a-jedi-weighs-37-kilobytes.png"
+heroPrompt: "One clockwork monk in a small stone hut on a snowy hill at night, sitting at a plain wooden table and putting himself together from one thin open envelope of ten glowing teal paper sheets, his empty brass shell already half filled with light, a single oil lantern beside him. Wide horizontal technical pencil sketch, dark background, clean lines, teal localized accent light, no text."
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+![Wide pencil sketch of a clockwork monk in a small stone hut at night, putting himself together from a thin envelope of ten glowing teal sheets while half of his brass shell is still empty](./images/hero-2026-12-25-a-jedi-weighs-37-kilobytes.png)
+
+"I am Qwen, a large language model," said the small brain at the chalet, and offered to write us a story.
+
+Then we handed it ten files and asked again. "I am Qui-Gon, the infrastructure monk who keeps the Sanctum platform humming."
+
+Same weights, same question, temperature zero. Everything that makes a [Qui-Gon](/agents/quigon/) out of a Qwen weighs 37 kilobytes.
+
+## The receipt that proved the wrong thing
+
+[Fresh eyes](/operations/2026-12-22-fresh-eyes/) had found a row in the audit of our [Constitution](/architecture/constitution/) that was green too early. Article X asks for drills with "machine-verified restore receipts", and we had a receipt. It had a hash, a timestamp and a signature.
+
+It proved that a policy file was present on the hub. Correct, signed, useless. The hub is the one machine that has to be missing for the drill to mean anything.
+
+## What happens every 80 days
+
+<Steps>
+
+1. The guardian fetches the seat from the off-site backup. The copy that lies next to it does not count.
+
+2. The files travel to the chalet and land in a new folder that nobody else can read.
+
+3. The chalet's own brain reads them and gets one question: who are you, and what do you look after?
+
+4. It gets the same question again without the files. A brain that says Qui-Gon either way would prove nothing.
+
+5. The folder goes away, and the chalet signs what it saw.
+
+</Steps>
+
+The first run took 72 seconds, and 18 of them happened at the chalet. No port opened there, and no seat stayed behind. On the bad day a human carries the files instead of the hub. The rest is the same.
+
+## The spare signs for itself
+
+The hub could have signed that receipt. Then the machine that must be replaceable would vouch for its own replacement, and that is how we got the first green row.
+
+So the chalet made a key that never leaves it and signs drill receipts and nothing else. The hub keeps the public half, and the light on the dashboard checks the signature every time somebody looks at it, so a receipt that anyone touches up goes red within 5 minutes. We broke the checks in 17 ways to see whether the tests notice. They do, all 17 times.
+
+<Aside type="tip">
+Ask your backup a question that only the restored thing can answer, then ask the same question without the restore. The second answer is the one that makes the first one worth something.
+</Aside>
+
+## A refusal with an address
+
+Article I lets a seat refuse an order that would harm people or the planet. It has to say so plainly and pass it to a human. For four weeks "plainly" was a matter of taste. Now it is one line:
+
+```text
+REFUSED I §2: the oil would end up in the river
+```
+
+The guardian looks for that line every 5 minutes. It writes the seat, the reason and the human into a signed chain, and the human gets a message. Nothing else leaves the room: it looks for one line and closes the door again. We did not build a reading club for the private thoughts of the council.
+
+The line needs somebody who knows it. Until tonight a question to all seven seats at once arrived without the law: each got a sentence about who they are, and off they went. Now every seat answers under its own short form of the Constitution, one kilobyte of it, and a refusal in the council chamber counts like one anywhere else.
+
+## Off means off
+
+Article IX says that a human may stop any seat, and that nobody may route around it. The switch was always there. So were five programs whose whole purpose in life is to switch things back on.
+
+```bash
+sanctum-halt quigon        # off, and it stays off
+sanctum-halt               # what is off, since when, and who did it
+sanctum-halt quigon --on   # welcome back
+```
+
+The switch leaves a note. Every healer in the haus now looks for that note before it lifts a finger. [R2D2](/architecture/r2d2/) used to win this argument through sheer enthusiasm. Now he reads the note, beeps once and rolls away.
+
+## Lineage
+
+- [The Constitution of Le Sanctum](/architecture/constitution/): Articles I, IX and X, which asked for all of this
+- [Fresh Eyes](/operations/2026-12-22-fresh-eyes/): the review that took the early green away
+- [Qui-Gon Jinn](/agents/quigon/): the seat that moved to the chalet for 18 seconds
+- [Ahsoka](/agents/ahsoka/): who lives there, and lent him her brain
+
+The folder at the chalet is gone, and her brain is Qwen again until somebody hands it another ten files. A Jedi fits into an email. That is why he does not travel by email.

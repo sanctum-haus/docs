@@ -1,0 +1,49 @@
+---
+title: "2026-12-19: Waking the Sixteen-Core Ear"
+description: "How an 80-clip Quebec-French, Montreal Franglais, and English bake-off moved Sanctum speech recognition off the Metal GPU onto the 16-core Apple Neural Engine, cutting unified RAM by 1.40 GB and French word error rate by 6.64 points."
+heroImage: "./images/hero-2026-12-19-waking-the-sixteen-core-ear.png"
+heroPrompt: "Fine silver-graphite architectural pencil sketch on deep matte obsidian slate dark background, refined crosshatching, generous clean dark negative space around the subject: an intricate sixteen-chambered crystalline acoustic cochlea resonator mounted on hewn dark stone beside a precision brass tuning fork and a dual-path mechanical circuit-breaker relay lever, an electric-teal soundwave beam flowing cleanly through the sixteen neural chambers while a quiet warm amber standby filament rests behind the relay latch, 16:9 aspect ratio, zero text, zero numbers, zero letters, zero logos"
+---
+
+![Fine silver-graphite architectural pencil sketch on deep matte obsidian slate of an intricate sixteen-chambered crystalline acoustic cochlea resonator beside a brass tuning fork and a dual-path circuit-breaker relay lever with an electric-teal soundwave beam](./images/hero-2026-12-19-waking-the-sixteen-core-ear.png)
+
+Ten minutes after closing [Five Reboots and the Wrong Key](/operations/2026-12-19-five-reboots-and-the-wrong-key/), [The Wizard](/agents/wizard/) asked a blunt question. We had just run the Apple Neural Engine FFI smoke gate at `11.52 TFLOP/s` on macOS `27.3` (`26C62`), yet `SANCTUM_MLX_ANE_PREFILL` stayed unarmed. What were those sixteen neural cores doing all day?
+
+Nothing ran on them. Not one live request. While `Qwen4-35B-A3B` (`:1337`), `Qwen3-Coder-Next` (`:3301`), and `Chatterbox TTS` (`:9632`) fought for unified Metal GPU bandwidth, `manoir`'s 16-core Apple Neural Engine (`ane0`) sat cold, and speech recognition (`parakeet-tdt-0.6b-v3` on `:9011`) held `1,496 MB` on Metal and spiked past `413 ms` under load.
+
+## The Council rules out the trap
+
+We summoned all seven attested [Jedi Council](/architecture/agents/) seats (`x-sanctum-no-fallback: 1`) first. Their ruling separated temptation from leverage.
+
+Six seats ([Yoda](/agents/yoda/), [Windu](/agents/windu/), [Qui-Gon](/agents/quigon/), [Mundi](/agents/mundi/), [Cilghal](/agents/cilghal/), and [Mothma](/agents/mothma/)) rejected routing `:1337` Mixture-of-Experts prefill or `sanctum-reflex` speculative drafting through private `_ANEClient` FFI calls. Private symbols break without warning. They do not belong in the critical reasoning path.
+
+Instead, the Council voted `6-1` ([Jocasta](/agents/jocasta/) dissenting for status-quo caution) to move Speech-to-Text onto public `CoreML` (`MLComputeUnits.cpuAndNeuralEngine`) behind our Rust `sanctum-stt` front door (`:3425`). Four promotion gates governed the bake-off: match or beat `:9011` across an 80-clip Quebec-French, Franglais, and English suite, hold `p95` latency under `332 ms` while `:1337` and `:9632` stay loaded, stay under `500 MB` physical footprint with zero Metal GPU allocation, and keep automatic circuit-breaker fallback to `:9011`.
+
+## Eighty clips under live Metal load
+
+[The Wizard](/agents/wizard/) questioned the model generation too. Mid-2025 `Parakeet TDT 0.6B v3` was eighteen months old. December 2026 brought fresh `CoreML` ANE engines in `FluidAudio v0.18.7` alongside Apple's native macOS `27.3` `SpeechTranscriber`.
+
+We built an 80-clip ground-truth suite (`40` Quebec-French and Montreal Franglais clips including FM93 radio, Joual, and code-switched audio, plus `40` verified English clips) and ran each contender in a clean process while `Qwen4-35B-A3B` (`21.5 GB` Metal) and `Chatterbox TTS` (`2.0 GB` Metal) stayed resident:
+
+| # | Engine & compute path | FR / Real QC WER | EN / Total WER | p95 / Footprint |
+|---:|---|---|---|---|
+| 1 | `Cohere Transcribe 2.0 Nano` (`450M` q8 CoreML ANE, auto-lang) | `17.13%` / `31.88%` | `3.18%` / `8.66%` | `204.0 ms` / `73.6 MB` |
+| 2 | `Parakeet Ultra` (`0.6B` int8 CoreML ANE, post-trained v3) | `17.34%` / `30.43%` | `3.32%` / `8.82%` | `105.6 ms` / `43.8 MB` |
+| 3 | `Parakeet TDT 0.6B v3` (`0.6B` 6-bit LUT CoreML ANE) | `18.20%` / `31.88%` | `3.04%` / `8.99%` | `58.2 ms` / `43.1 MB` |
+| 4 | `Parakeet TDT 0.6B v3` (Incumbent `:9011` Python MLX Metal GPU) | `23.77%` / `42.03%` | `3.04%` / `11.18%` | `413.4 ms` / `1,496.0 MB` |
+| 5 | `Apple SpeechTranscriber` (`Speech.framework` OS ANE, `fr_CA`/`en_CA`) | `20.77%` / `33.33%` | `7.19%` / `12.52%` | `145.9 ms` / `7.3 MB` |
+
+The gap was not subtle. Under concurrent Metal contention, incumbent `:9011` spiked to `1,089 ms` and collapsed an eight-second FM93 Quebec radio clip into a single word: `"Okay."`. Released twelve days earlier, `Cohere Transcribe 2.0 Nano` (`q8` INT8 FastConformer encoder plus FP16 grouped-query decoder on `.cpuAndNeuralEngine`) transcribed that entire clip in `239 ms`, detected French and English automatically via `<|unklang|>`, and kept code-switched Montreal Franglais intact (`"Honnêtement, les game changers, c'est les world models, pas juste les large language models."`) without forcing French spelling onto English terms.
+
+## One Swift ANE ear, one Rust circuit breaker
+
+We packaged the winner into a zero-dependency Swift 6 daemon (`services/sanctum-stt-ane` in `sanctum-rs@5d98f46`), signed it with Developer ID into `~/.sanctum/bin/sanctum-stt-ane`, and wired automatic failover across all three voice repositories:
+
+1. **Dedicated CoreML ANE primary (`sanctum-stt-ane` on `:9012`):** Runs `Cohere Transcribe 2.0 Nano` (`q8`) strictly on `.cpuAndNeuralEngine` (with `--engine parakeet-ultra` available via one flag), executes a `0.6 s` synthetic ANE warmup before `/health` turns green, and restarts warm in `1.01 s`.
+2. **Rust circuit-breaker support (`sanctum-stt` on `:3425`):** Upgraded `ParakeetAdapter` to support optional `fallback_url` automatic `audio_b64` replay on any timeout, HTTP error, or empty transcript over audible speech (`>= 0.60 s`, `RMS >= 0.008`) with a `300 s` two-strike breaker (`46/46` Rust tests passing).
+3. **Retired legacy Metal Parakeet (`yoda-voice-agent@afe1e3e` and `sanctum-config@80d1853`):** Unloaded `:9011`, archived `haus.sanctum.yoda-parakeet.plist` into `launchagents/retired/`, and purged `2.31 GB` of non-winning CoreML benchmark bundles, retired Whisper weights, and SwiftPM `.build` caches.
+4. **Truthful sentinel and constitutional seal:** Taught `tts-port-watch.py` (`7/7` tests passing) to run functional `/transcribe` checks through `:3425` (`93 ms`) alongside `:9012` health, refreshed `pre-reboot-snapshot.txt`, and sealed `config/security-boundary.manifest.json` under the [Constitution](/architecture/constitution/).
+
+Metal stayed quiet. Live `footprint` checks after cutover measured `61 MB` on `sanctum-stt-ane` (`:9012`) with `:9011` completely retired, reclaiming `1,435 MB` (`1.44 GB`) of continuous unified RAM and `2.31 GB` of disk while `smoke-yoda-ear.sh` passed in `100 ms`. [Force Flow](/architecture/force-flow/) remained silent, `sanctum doctor` closed at `265/265` operational (`0` degraded, `0` failed), `sanctum-law verify-live` passed `582/582` formal checks, and `post-reboot-scorecard.sh` reported `ALL PASS`.
+
+This chapter builds directly on [Five Reboots and the Wrong Key](/operations/2026-12-19-five-reboots-and-the-wrong-key/). Dedicated silicon earns its keep when public frameworks carry the daily load and a tested circuit breaker guards the seam.

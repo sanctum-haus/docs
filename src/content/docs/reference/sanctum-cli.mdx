@@ -1,0 +1,657 @@
+---
+title: sanctum CLI Reference
+description: The Sanctum operator surface. One Python binary (router, wizard, doctor) that drives every host in the haus.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+
+![Sanctum CLI: a vintage Swiss Army knife laid open, distinct hand-tools fanned out from a single pivot, a teal beam catching the hinge at the center. One binary, every host.](./images/hero-sanctum-cli.png)
+
+`sanctum` is the operator surface for every Sanctum host: router, wizard and doctor in one Python binary (Typer + Rich). `brew install sanctum-haus/sanctum/sanctum-cli` installs it from the public Homebrew tap, tapping `sanctum-haus/sanctum` on first use; the maintainer's own host also keeps a dev install at `~/.local/bin/sanctum`. The everyday commands are below, a dozen deeper helpers one level down. `sanctum --help` is the canonical roster, and it moves faster than this page.
+
+```bash
+sanctum <command> [args]
+```
+
+Most commands read `~/.sanctum/instance.yaml` and fail blunt when it's missing or invalid; [`sanctum init`](#sanctum-init) writes a minimal one. The errors are deliberately curt: Sanctum is for technical-friend hausholds, and we trust you with the real line.
+
+<Aside type="note">
+No global `--verbose`; the few commands that need it take `--traceback`. Past what `sanctum doctor` and `sanctum logs <service>` give you, the source is one short Python file per command under `sanctum_cli/commands/`.
+</Aside>
+
+---
+
+## sanctum doctor
+
+The first command you run, the first when something's wrong, and the first we'll ask for when you need help. It probes the three subsystems the host needs healthy.
+
+```bash
+sanctum doctor
+sanctum doctor --full
+sanctum doctor --json
+```
+
+### What it checks
+
+| Group | Probe |
+|-------|-------|
+| LaunchAgents | `launchctl list`, filtered to `haus.sanctum.*`. Each row's status is derived from its PID and last exit code |
+| Providers | Reachability + latency for each configured model provider (`claude`, `gemini`, `mlx_local`) |
+| Backup repos | `restic snapshots` against each configured repo (local SSD + cloud) |
+
+It's **brevity-gated**: one summary line when green (after a `Service principal (wave-1)` line on a hub with the separate system user), the full tables only on a `DEGRADED`, `UNKNOWN` or `FAILED` row or with `--full`. `--json` emits the whole report, for the menu-bar plugin and CI.
+
+### Exit codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | The report printed, whatever it found: a `DEGRADED`, `UNKNOWN` or `FAILED` row leaves the exit code at `0`, so a script reads `overall` from `--json`. A row reads `UNKNOWN` when its probe could not run: a provider that you set up, with no key in the Keychain, or a restic probe that timed out |
+| `5` | `instance.yaml` is missing or does not load |
+
+<Aside type="tip">
+A `DEGRADED` LaunchAgent row is usually a non-zero `last exit` on a job *meant* to exit non-zero on a quiet night: drift sentinels, parity smoke. The row names the label; `sanctum logs <service>` tells you whether to care.
+</Aside>
+
+---
+
+## sanctum self-test
+
+The canonical health suite: is the install still good after an update, a reboot or a drift suspicion? Seventeen probes, three tiers:
+
+```bash
+sanctum self-test
+sanctum self-test --json
+sanctum self-test --only cathedral
+```
+
+### The seventeen probes
+
+| # | Probe | Verifies | Tier |
+|---|-------|----------|------|
+| 1 | network reachability | loopback + DNS resolve | CLI |
+| 2 | node binary identity | the first `node` found (Homebrew's, `/usr/local/bin/node`, then `PATH`) is codesigned. No `node` at all reads `n/a`, or fails with Yoda on Signal, the only part that needs it. On a hub that other tools look after, `/usr/local/bin/node` must be the Node.js Foundation-signed binary | CLI |
+| 3 | sanctum config valid | `~/.sanctum/instance.yaml` parses and validates | CLI |
+| 4 | recent backup snapshot | the daily backup is healthy; without it, the newest backup in your store is under 72 hours old. No backup set up reads `n/a` | CLI |
+| 5 | vault armor unlocked | the volume named in `~/.sanctum/vault-armor/manifest.json` reads `Locked: No` (n/a where Vault Armor isn't set up) | CLI |
+| 6 | satellite local brain | `{url}/models` on the `router.default` backend answers HTTP 200, or 401/403 from a server that wants a key | satellite |
+| 7 | Yoda cathedral (`:1337`) | TLS port reachable, and the model answers 1 question through the local proxy | haus |
+| 8 | Coder cathedral (`:3301`) | TLS port reachable. A Mac without the model for code reads `n/a` | haus |
+| 9 | proxyd routing (`:4040`) | service alive (an HTTP 401 counts; it answered) | haus |
+| 10 | proxy key provisioned | the council's proxyd key is set (environment, Keychain, or the file that `sanctum haus install` wrote), not the fallback | haus |
+| 11 | Force Flow (`:4077`) | listening | haus |
+| 12 | background services | macOS has every service that `sanctum haus install` made, and the file of each one. A service that you stopped is no fault | haus |
+| 13 | service user wave-1 | the wave-1 control plane runs as the `sanctum` service user | haus |
+| 14 | chitti samskara (`:2188`) | listening | haus |
+| 15 | TCC grants | the expected automation grants are present | haus |
+| 16 | R2D2 supervisor heartbeat | the auto-fix supervisor is beating, with a sane success rate | haus |
+| 17 | audit log within budget | the audit log is under its size cap | haus |
+
+The five **CLI-tier** probes run everywhere. The eleven **haus-tier** probes only mean something once the haus services are up; on a CLI-only box they return `n/a`, not `fail`, and `n/a` doesn't count. The **satellite** probe runs only on a satellite and reads `n/a` everywhere else.
+
+### The satellite profile
+
+A machine whose `instance.yaml` says `instance.role: satellite` (written by [`sanctum init --role satellite`](#sanctum-init)) reports the `satellite` tier. Every haus-tier probe reads `n/a` there, because those services run on the hub. Two probes carry the profile instead.
+
+**satellite local brain** resolves `router.default` to its entry under `router.backends` and GETs `{url}/models` directly: no proxy, no redirects, so a 3xx fails. A satellite has no council to fall back on, so this brain is the one it thinks with.
+
+| Backend key | What the probe does with it |
+|-------------|-----------------------------|
+| `url` | The server's OpenAI base URL, ending in `/v1`; the probe GETs `{url}/models` |
+| `ca_cert_path` | Over `https`, verifies the server's certificate against this CA; without it, against the system trust store |
+| `client_cert_path`, `client_key_path` | Presents this certificate and key to a server that demands a client certificate |
+| `api_key_env` | Names an environment variable whose value goes out as a bearer token |
+| any `*_path` key on an `http` url | Fails the probe |
+| `ca`, `client_cert`, `client_key` | Pre-release names; the probe fails and names the replacements (`ca_cert_path`, `client_cert_path`, `client_key_path`); rename them |
+
+**vault armor unlocked**: locked after boot means the witness unlock has not collected its shares yet, and whatever lives on the volume waits until it does.
+
+Beyond the self-test:
+
+| Command | On a satellite |
+|---------|----------------|
+| `sanctum council`, `brainstorm`, the `endocrine` and `bridge` subcommands (such as `sanctum bridge health`), and `chat` and `code` without a key of your own | Print the "needs a full Sanctum haus" banner instead of starting, and exit `0`. Bare `sanctum endocrine` or `sanctum bridge` prints Typer's usage and exits `2`, as a missing subcommand does on any machine. `SANCTUM_HAUS_ON_SATELLITE=1` lifts the rule on a satellite that can reach the hub's council and bridge; the banner names it |
+| Bare `sanctum` | Prints its status line and does not open the council chamber; it prints no banner. The same override lifts this |
+| `sanctum onboard --recipe operator`, `sanctum service-user status` and `check` | Report the hub's service principal as `n/a` |
+| `sanctum service-user install` | Refuses to run and exits `5` |
+
+The satellite profile and both probes ship in sanctum-cli 1.0. The [Satellite Setup guide](/guides/satellite-setup/) shows the router block the brain probe reads.
+
+### Pass rule
+
+No percentage threshold. The suite exits `0` iff **every applicable probe passes**; one real failure exits `1`. `n/a` probes are skipped either way.
+
+```
+  [ 8/17] Coder cathedral (:3301)    ···· fail   no response on :3301. `sanctum haus start` starts it
+
+  1 probe(s) failed.  12/13 applicable probes passed in 185 ms. Each red
+  line above has the actionable detail.
+```
+
+| Flag | Behavior |
+|------|----------|
+| `--only <substr>` | Run only the probes whose names contain the substring |
+| `--json` | Emit the report as JSON; the soak harness reads it |
+
+`sanctum self-test --json` prints the detail of each probe. Run the suite after install, a macOS major upgrade or a reboot you're unsure of, and weekly as hygiene; `sanctum update` runs it as the gate.
+
+---
+
+## sanctum init
+
+Writes the smallest `~/.sanctum/instance.yaml` the CLI accepts, an instance name and its slug, so a fresh Mac can run every other command. With `--role` it also records the machine's role.
+
+```bash
+sanctum init
+sanctum init --yes
+sanctum init --name chalet --role satellite
+```
+
+Run bare, it prompts for an instance name, offers one derived from the hostname, and derives the slug from the name. It honours `$SANCTUM_INSTANCE_FILE`, like the rest of the CLI.
+
+### Flags
+
+| Flag | Behavior |
+|------|----------|
+| `--name` | Instance name; skips the prompt |
+| `--yes` / `-y` | Accept the hostname-derived name; no prompts |
+| `--role` | `hub` or `satellite`, written as `instance.role`. `satellite` switches `sanctum self-test` to the [satellite profile](#the-satellite-profile). `hub` runs the haus-tier probes also before `sanctum haus install`, so a service that is not there is red. The separate system user and the TCC grants read `n/a` on a normal Mac |
+| `--force` | Replace the whole file and drop every other block, the `router:` block too. The old file is kept as `instance.yaml.bak` |
+
+### On an existing file
+
+Without `--force`, `init` never replaces a file that already exists. It edits the `instance:` block in place, keeps every other block and comment, re-parses the result before writing, and saves the previous version as `instance.yaml.bak`.
+
+| The file | What `init` does |
+|----------|------------------|
+| Has no `instance:` block | Adds one: name, slug and any `--role` |
+| Has an `instance:` block | Sets `instance.name` and `instance.role` as `--name` and `--role` ask. An existing slug never changes; a block without one gets a slug derived from its name, even with no flags |
+| Has a slug and gets neither `--name` nor `--role` | Leaves the block as it is |
+| Cannot be edited safely | Leaves the file untouched, prints the lines to add by hand and exits `1` |
+| Cannot be read, or is not valid YAML | Leaves the file untouched and exits `1` with the reason |
+| Parses but fails the schema | Exits `5` with the schema error; an edit it made stays in place |
+
+<Aside type="note">
+`--role` and the in-place update shipped in sanctum-cli 1.0.0. Earlier 0.15.5 releases knew only `--name`, `--yes` and `--force`, and rejected a hand-written `instance.role` with `Extra inputs are not permitted`, so upgrade before you give a Mac a role.
+</Aside>
+
+---
+
+## sanctum status
+
+The thirty-second health glance: the host's own vital signs, with no probes into other services. If you run one command in the morning, run this one.
+
+```bash
+sanctum status
+sanctum status --oneline
+sanctum status --json
+```
+
+### What it reports
+
+| Field | Source |
+|-------|--------|
+| instance / host | `instance.yaml` (instance name, hostname) |
+| default provider | the router's current default (e.g. `claude`) |
+| disk | `df` on `/System/Volumes/Data`; `DEGRADED` at `>=85%` used, `FAILED` at `>=90%` |
+| backups | restic snapshot count + age per repo (local SSD + cloud), oldest age wins. Under 36 hours is `OPERATIONAL`, under 72 hours is `DEGRADED`, then `FAILED` |
+| daily backup | off, or its time, the age of the last one, when it last read files of yours back, and its last problem. Not in `--oneline` |
+| telemetry | 7-day rollup: requests and errors |
+
+The default render is a set of Rich tables; `--oneline` collapses it to the one line a menu-bar plugin and a morning glance want:
+
+```
+sanctum @ manoir.local · backup 7h / ? · router→claude · disk 76% (operational) · telemetry 32r/8e/7d
+```
+
+`status` answers "is this host okay right now?"; `doctor` is what you reach for when it shows red.
+
+---
+
+## sanctum update
+
+Runs `brew update`, then `brew upgrade sanctum-haus/sanctum/sanctum-cli`. Then it updates the parts that you installed: the Rust suite, the local model, and Yoda on Signal. A new Rust suite that gives no answer goes out again, and the old one comes back. `sanctum self-test` is the gate at the end, and the command won't call the update done unless every probe still passes. Run it by hand on a new release; no launchd timer runs it yet.
+
+```bash
+sanctum update
+sanctum update --dry-run
+sanctum update --skip-self-test
+```
+
+### Flags
+
+| Flag | Behavior |
+|------|----------|
+| `--dry-run` | Print every action without executing |
+| `--skip-self-test` | Skip the gate. Operator-grade: use when you know what you're doing |
+| `--cli-only` | Update only the CLI, not the Rust suite, the model or Yoda |
+
+`brew upgrade` exits `0` when nothing changed, so an already-current install falls through harmlessly. If the gate fails after a real upgrade, the command exits non-zero and says so: investigate, then take the Rust suite back with [`sanctum haus rollback`](#sanctum-haus) or fix forward. No command takes the CLI back. [Upgrade Path](/operations/upgrade-path/) has the steps for versions before 1.0.24.
+
+<Aside type="tip">
+A self-test failure right after an update usually means a service wants a manual restart, a probe expects a new env var (check the release notes), or a toolchain bump orphaned a TCC grant. The red line names which.
+</Aside>
+
+---
+
+## sanctum haus
+
+The local engine on your Mac: the Rust suite, the model and the LaunchAgents that run them.
+
+```bash
+sanctum haus install
+sanctum haus status
+sanctum haus rollback
+```
+
+| Subcommand | Purpose |
+|------------|---------|
+| `install` | Check the macOS, the memory and the disk, then download the suite and the model, and start the services. It says "installed" only after the model answered 1 question. `--tier 9b` takes the small model. `--skip-model` takes none: then the memory does not count, and no brain starts. `--dry-run` shows the plan |
+| `status` | 12 services, your suite and the newest one, the one from before, the date of the certificates, each service that is missing, and each one that you stopped |
+| `start` / `stop` | Start all services again, or stop them. `start` names each service that macOS refuses, and exits `1`. Without a suite it says that `sanctum haus install` installs one, and exits `1` too. After `stop`, an update leaves the services stopped. `sanctum agent stop NAME` does the same for 1 service, until you start it or log in again. NAME is a name from `status`, for example `proxyd` |
+| `update` | Update only the Rust suite. `--force` also takes a suite that this Mac went back from |
+| `rollback` | Put the suite from before the last update back. `sanctum update` then leaves out the one that you went back from |
+| `heartbeat` | A LaunchAgent runs it every 5 minutes. Once a day it also renews certificates near their end, cuts long logs, and starts a service that is missing. A service that you stopped stays off |
+
+After an install, every council seat is the model on your Mac. To ask Claude or Gemini, use your own API key: `sanctum onboard`. [Privacy](/operations/privacy/) says where the words go then.
+
+Sanctum no longer connects a subscription. Did you move a seat to one before version 1.0.24? `sanctum haus seats --back` brings it back to the model on your Mac.
+
+---
+
+## sanctum uninstall
+
+Takes the programs off this Mac, but never your data. It shows 2 lists before it asks: what goes, and what stays, with the size and the command that removes it.
+
+```bash
+sanctum uninstall --dry-run
+sanctum uninstall
+sanctum uninstall --purge
+```
+
+### What goes
+
+| Artifact | How it goes |
+|----------|-------------|
+| Every `haus.sanctum.*` LaunchAgent in `~/Library/LaunchAgents/`, the daily backup too | `bootout`, then the plist gets the ending `.uninstalled-YYYY-MM-DD-HHMMSS`, because orphan plists are worse than missing services. Found by glob, so it tracks the roster |
+| Your API keys, the keys of your bucket and your router passwords, in the Keychain | Revoked with `security delete-generic-password` |
+| The programs that `sanctum haus install` put into `~/.sanctum/` | Deleted; an install downloads them again |
+| `SanctumBridge.app`, `SanctumLauncher.app` and `Sanctum Setup.app` | Renamed with the same ending |
+| The `sanctum-cli` formula and the `sanctum-haus/sanctum` tap | `brew uninstall`, then `brew untap`; a later `brew install` re-taps |
+
+### What stays
+
+| Kept | What it holds |
+|------|---------------|
+| `~/.sanctum/` | Your logs, memory, secrets and settings |
+| `~/models/` | The models |
+| The chats of Yoda, the keys of Signal and OpenClaw | Only if you connected him |
+| Node.js, the fonts, and Homebrew | Other programs can need them |
+| Your cloud bucket | Your R2, B2 or gdrive target, untouched |
+| `sanctum-backup-key`, in the Keychain | The only key that opens that bucket |
+
+If a step does not work, the last lines name it, and the command exits `1`.
+
+### What `--purge` adds
+
+`~/.sanctum/` gets the name `~/.sanctum.purged-YYYY-MM-DD-HHMMSS` rather than an `rm -rf`, so a fat-fingered purge has a way back. The rest of the list stays where it is.
+
+<Aside type="caution">
+Uninstall revokes your Keychain credentials. Run `sanctum keys backup` first, or you'll re-mint every key by hand on the next install.
+</Aside>
+
+---
+
+## sanctum logs &lt;service&gt;
+
+A typed shortcut around `tail`. It resolves a short name to its real path and streams it: follow, last 50 lines. It looks in `~/.sanctum/logs/`, where `sanctum haus install` writes, and in `~/.openclaw/logs/`, where an older haus still does. The file that was written last wins.
+
+```bash
+sanctum logs <service>
+sanctum logs --list
+sanctum logs proxyd --once -n 200
+```
+
+### Service names
+
+`sanctum logs --list` prints the canonical map (names, paths, which files exist) and won't go stale:
+
+| Name | File |
+|------|------|
+| `yoda` | `sanctum-mlx.log`, the local model |
+| `coder` | `sanctum-mlx-coder.log`, the model for code |
+| `cathedral` | both of them |
+| `r2d2` | `r2d2-audit.jsonl` + `r2d2-heartbeat.log` |
+| `watchdog` | `watchdog.log` + `watchdog-rust.log` |
+| `signal` | `signal-health.log` + `yoda-signal.log` |
+| `bridge` | `sanctum-bridge.log` |
+| `backup` | `daily-backup.log` + `backup.log` |
+| `proxyd`, `force-flow`, `memory-vault`, `presidio`, `msg-bus`, `chitti`, `castellan`, `thalamus`, `triage`, `endocrine-gland`, `chi`, `dragon`, `kitchen-loop`, `agent-trace`, `ram-sentinel`, `launchd-health`, `self-test`, `log-rotate` | the name, with `.log` |
+
+With the local engine, Sanctum looks at the logs once a day. A `.log` file over 10 MB then starts again at 0, and its last 10 MB stay next to it with the ending `.1`.
+
+### Flags
+
+| Flag | Behavior |
+|------|----------|
+| `--follow` / `--once`, `-f` | Stream (default) or take a one-shot snapshot |
+| `--lines`, `-n` | How many lines of history to show first (default 50) |
+| `--list` | Print every known service + its path, then exit |
+
+Anything not in the map is rejected with a pointer to `--list`. No fuzzy match: know which log you want.
+
+<Aside type="tip">
+A missing log file isn't a crash, it's a clue: usually the LaunchAgent that should have written it never ran. `--list` marks which files exist, so a glance there often settles it before you tail anything.
+</Aside>
+
+---
+
+## sanctum devices
+
+Read-only inventory in three tables: Family (per-person), Shared, and Unassigned (auto-discovered, not yet attributed). It reads the Screen Time module's `devices.yaml`, the source of truth that maps MACs to people and categories.
+
+```bash
+sanctum devices
+```
+
+Lookup order: `$SANCTUM_DEVICES_FILE` (a fixture override, unset in production), then `~/.sanctum/screen-time/devices.yaml`, then `~/Projects/sanctum-screen-time/devices.yaml`; the first that exists wins. It never mutates. To assign a device to a person, edit the YAML.
+
+---
+
+## sanctum schedule
+
+Read-only view of the curfew schedule: weekday and weekend cutoffs per child, plus shared-device hard curfews. Curfews live in the same `devices.yaml` that `sanctum devices` reads.
+
+```bash
+sanctum schedule
+```
+
+It shows; it does not edit. To extend a curfew once, for a school event or a late movie, use the Force Flow override the command prints:
+
+```bash
+curl -X POST http://127.0.0.1:4077/screen/override \
+  -d '{"target":"NAME","minutes":30}'
+```
+
+<Aside type="tip">
+Full curfew schema in the [Screen Time docs](/architecture/screen-time/). To change the standing schedule rather than grant a one-off, edit the `curfew` block in `devices.yaml`.
+</Aside>
+
+---
+
+## sanctum net home
+
+Daily home-network health. One pane (Internet, WAN path, CDN/MSS guard, armor, hub) and a **safe** improve that only re-asserts the Firewalla MSS clamp, never flipping WAN mode or Advanced DMZ.
+
+```bash
+sanctum net home
+sanctum net home status --json
+sanctum net home improve
+sanctum net home doctor --apply
+```
+
+Walkthrough: [Home Network](/guides/home-network/). Deeper NAT and speed tools: `check`, `optimize` and `speedtest` below.
+
+---
+
+## sanctum net check
+
+Read-only audit of your network topology. It changes nothing, so run it as often as you like.
+
+```bash
+sanctum net check
+```
+
+It prints the NAT topology (`single`, `double` or `unknown`), the ISP and default gateway it detected, and one line of reasoning behind the verdict. Read that line: a double-NAT call is only as good as the evidence it cites.
+
+<Aside type="note">
+`check` is the honest first step before `optimize`. Already single-NAT? Then `optimize` agrees and exits clean rather than walk you into a change you don't need.
+</Aside>
+
+---
+
+## sanctum net optimize
+
+The guided path from double-NAT to single-NAT, where your own router (a Firewalla, typically) holds the public IP instead of the ISP's hub. It is **opt-in and reversible**.
+
+```bash
+sanctum net optimize
+sanctum net optimize --plan-only
+sanctum net optimize --yes
+```
+
+It runs `net check` first. Already single-NAT, or no Firewalla to put in front? It says so and exits `0` without prompting. Otherwise it prints the playbook for your detected ISP, snapshots a rollback baseline, warns that the cutover briefly drops your internet, confirms you're physically at the box, and waits while you run the steps.
+
+### Flags
+
+| Flag | Behavior |
+|------|----------|
+| `--plan-only` | Print the ISP-specific plan and stop: no snapshot, no prompt, no verify loop. The dry-read |
+| `--yes` / `-y` | Skip the "are you at the box?" confirmation. For when you already know |
+
+### The verify loop
+
+After the steps, it probes the result and renders one of three verdicts:
+
+| Verdict | Meaning |
+|---------|---------|
+| `VERIFIED` | The cutover took |
+| `APIPA_ROLLBACK` | The box fell back to a self-assigned `169.254.x.x` address: the change failed, and it prints the rollback commands |
+| inconclusive | It can't tell yet, and says so |
+
+<Aside type="caution">
+The Bell traps are real, and the wizard surfaces them. Bell's Advanced DMZ hands out a **`/1` WAN netmask** (`128.0.0.0`) that swallows a whole `10.x` LAN, so the wizard checks your LAN subnet first and steers `10.x` users to PPPoE passthrough. It also sets the **WAN MTU to 1492** as a named step: Bell's fibre carries 1492, and 1500 with no MSS clamp black-holes HTTPS while ping still passes. The forensic is [The Slash-One That Ate the LAN](/operations/2026-06-15-the-slash-one-that-ate-the-lan/).
+</Aside>
+
+---
+
+## sanctum net speedtest
+
+The honest throughput doctor. A multi-gig line routinely "tests slow" because the test is the bottleneck, not the line.
+
+```bash
+sanctum net speedtest
+sanctum net speedtest --streams 16
+sanctum net speedtest --no-test
+sanctum net speedtest --json
+```
+
+It reads the link speed of every hop it can see (your NIC, Wi-Fi or wired, and the Firewalla's WAN and LAN ports when it can reach them over SSH), finds the slowest, then runs a bounded *multi-stream* download and interprets the gap. When a single stream stalls and parallel streams fly, the single number was the artifact. At the link ceiling, it names the hop to fix.
+
+### Flags
+
+| Flag | Behavior |
+|------|----------|
+| `--streams N` | Parallel download streams (default `8`). Raise it on a very fast line or to escape a single-stream artifact |
+| `--no-test` | Ceiling audit only: read every hop's link speed and interpret it, skip the live download entirely |
+| `--json` | Emit the full report as JSON (hops, bottleneck, verdict, advice) for the menu bar or a script |
+
+### What it exposes
+
+The interpreter encodes the field rules so the lie is visible:
+
+| Artifact | What the doctor says |
+|----------|----------------------|
+| Single-stream cap | A single connection stalls near 1-2 Gbps; the multi-stream figure is the real one, so trust it |
+| Wi-Fi ceiling | Wi-Fi caps you at ~1-2 Gbps regardless of the line; go wired and re-test |
+| Slowest port | A 1G switch or a 2.5G NIC anywhere in the chain is your ceiling; no line upgrade moves it |
+| NAT topology | Single- vs double-NAT changes throughput by **zero**; do not chase NAT to go faster |
+| ISP hub test | The hub's built-in test is single-stream on a weak CPU and under-reports; measure from your own machine |
+| PPPoE | CPU-bound on most routers, caps around ~3-3.5 Gbps; the band is named when the WAN uses it |
+
+<Aside type="tip">
+If too few streams complete, `speedtest` calls the number a **FLOOR, not the truth**: the line is at least that fast. Re-run, raise `--streams`, or install the Ookla `speedtest` CLI for a cleaner figure. The whole story of an 8-gig line that benchmarked at 1.8 is in [The Speed Test That Cried Slow](/operations/2026-06-19-the-speed-test-that-cried-slow/).
+</Aside>
+
+---
+
+## sanctum backup schedule
+
+The backup that runs by itself every day, at <Fact name="cli.backup_at" /> or as soon as the Mac is awake again. Without a flag the command shows how it goes, and exits `1` when something is wrong. [Backup & Restore](/operations/backup-restore/#the-daily-backup) has the whole story, with `run`, `snapshots`, `verify` and `restore`.
+
+```bash
+sanctum backup schedule
+sanctum backup schedule --on
+sanctum backup schedule --on --at 21:30
+sanctum backup schedule --off
+```
+
+| Flag | Behavior |
+|------|----------|
+| `--on` | Switch it on, and run it 1 time now. An option that you do not give keeps your earlier choice |
+| `--off` | Switch it off. The backups stay in your store |
+| `--recipe`, `-r` | With `--on`: what to back up. Default: the recipe from `sanctum setup`, else `family`. A Mac has only one: to change it, run `--off` first |
+| `--at` | With `--on`: the time of day |
+| `--keep-all` / `--no-keep-all` | With `--on`: never remove an old backup, or clean up again |
+| `--json` | Emit the state as JSON |
+
+---
+
+## sanctum keys backup &lt;path&gt;
+
+Export an encrypted bundle of your Sanctum Keychain credentials: the key of your backup, then Anthropic, Gemini, OpenRouter, R2 and B2. The single most important command in the CLI, because the key of your backup exists only on this Mac until you make a copy. Onboarding offers one; this command makes one at any time. A dead disk takes that key with it, and then nobody can open your backup. [Backup & Restore](/operations/backup-restore/#save-the-key-first) says where to keep the file.
+
+```bash
+sanctum keys backup ~/Documents/sanctum-keys-2026-06-09.tar.gz.enc
+```
+
+It asks twice for a passphrase of at least 12 characters (the CLI neither generates nor stores it). Then it packs the entries and the address of your backup, encrypts them with AES-256-GCM, and writes 1 file with mode 600 to the path you gave. It refuses to overwrite a file. No copy anywhere, no cloud call.
+
+`sanctum keys restore <path>` puts the entries and the address back. On a new Mac, `sanctum backup snapshots` works right after it. With Google Drive, you sign in again first.
+
+<Aside type="danger">
+Bundle plus passphrase equals restore. Lose either and this copy is gone. You can make new keys at each provider's console, but nobody can make the key of your backup again, and no recovery email or support line can decrypt this for you. Put the passphrase in your password manager. We are deadly serious about this.
+</Aside>
+
+---
+
+## sanctum gtm
+
+<Aside type="note" title="A tool of the maintainers">
+Except `lint`, these commands need `~/.sanctum/bin/sanctum-gtm`. That program is not in the download, so on a new install they stop.
+</Aside>
+
+The Go-To-Market Atelier: live Hive telemetry verification, zero-slop copy linting, docs funnel craft audits, a safe twenty-two-second constitutional sabotage demo, bespoke onboarding passes for invited Founding Circle nodes (`Seed #1` through `Seed #10`), and native X API v2 OAuth 2.0 PKCE video and thread publishing.
+
+```bash
+sanctum gtm pulse
+sanctum gtm lint --text "Try breaking a 66-theorem Lean 4 AI constitution in 22ms."
+sanctum gtm audit ~/Projects/sanctum-docs --scope funnel
+sanctum gtm stunt law-sabotage
+sanctum gtm welcome --seat 1 --builder "@founder" --chip "Apple M4 Max" --ram 128 --out ./seed-1.html
+sanctum gtm x-check
+sanctum gtm publish --concept 1 --video ./seed1-lean4-sabotage-22s.mp4 --execute
+```
+
+### Subcommands
+
+| Subcommand | Purpose |
+|------------|---------|
+| `pulse` | Verify live `hive.sanctum.run/analytics` counters, the `Seed #1` invite gate, and live `SanctumLaw` theorem counts before publishing any metric |
+| `lint` | Enforce zero em dashes, zero en dashes, zero AI filler vocabulary, X `t.co`-weighted 280-character fold limits, and vendor ToS safety on a draft string or file |
+| `audit` | Audit a `sanctum-docs` checkout (`--scope funnel` or `--scope all`) for conversion dead-ends, public ToS exposure, pre-`1.0.17` fact drift, and prose dashes |
+| `campaign` | Render three live-verified bilingual (EN and QC) launch post pairs anchored to current Hive and Lean 4 ground truth |
+| `stunt` | Run a twenty-two-second read-only constitutional mutation rejection demo (`law-sabotage`, `tcc-doors`, or `pq-wall`, `0` live config mutations) |
+| `welcome` | Mint a `0600` single-file offline HTML Sovereign Boarding Pass and welcome message for an invited Founding Circle node (`--seat 1..10`) |
+| `brief` | Compile a live-fact creative brief (or invoke local `sanctum council` drafting with `--studio`) |
+| `x-auth` | Authorise X API v2 OAuth 2.0 PKCE (`tweet.write` + `media.write`) via loopback callback and store rotating tokens in macOS Keychain via `security -i` stdin |
+| `x-check` | Verify macOS Keychain X OAuth 2.0 credentials, SHA-256 token fingerprints, live account identity, and granted write scopes |
+| `publish` | Enforce `sanctum gtm lint` before wire, upload chunked MP4 or image media via X API v2 (`/2/media/upload/initialize` -> `append` -> `finalize` -> `STATUS`), publish Post #1, and chain Reply #1 (`--execute`; dry-run by default) |
+
+---
+
+## sanctum safari
+
+Cast and drive a live Safari co-working session on the best co-located Mac display in your hive. Start an agent session on a MacBook Pro, dock next to a desktop hub driving a 6K Pro Display XDR, and move your live browser workspace onto the big screen in one command.
+
+```bash
+sanctum safari screens
+sanctum safari cast
+sanctum safari cast https://sanctum.run/ --to auto
+sanctum safari js 'document.title'
+sanctum safari pull --close-remote
+```
+
+### Presence rules
+
+Automatic screen selection (`--to auto`) obeys three strict presence gates:
+
+| # | Link | Auto-select rule |
+|---|------|------------------|
+| 1 | Thunderbolt 5 dock (`10.0.5.0/24`) | Physically cabled on the same desk; eligible whenever a larger online display is attached |
+| 2 | Shared LAN only (same `/24` subnet) | Eligible only when the peer display is larger and its console is unlocked |
+| 3 | Remote Tailnet (different LAN, no TB5) | Never auto-selected; requires an explicit `--to <node>` override |
+
+### Subcommands
+
+| # | Subcommand | Purpose |
+|---|------------|---------|
+| 1 | `screens` | Probe local and hive displays, TB5/LAN co-location, console lock state, and Safari JS readiness (`--json`) |
+| 2 | `cast [URL]` | Beam the active local Safari tab (or an explicit URL) to the best co-located display, focus it, and pin `~/.sanctum/state/safari-cowork.json` (`0600`) |
+| 3 | `pull` | Pull the pinned remote tab back to local Safari when unplugging (`--close-remote` optional) |
+| 4 | `target <node>` | Pin a target node (`auto`, `local`, or hive node) and optional `--window`/`--tab` without opening a new tab |
+| 5 | `tabs` / `open` / `goto` / `focus` / `js` / `wait` | Drive the pinned local or remote Safari tab over stdin-safe SSH (audit logs hash JS payloads only) |
+| 6 | `status` / `reset` | Show the active pinned target or clear it back to local Safari |
+
+---
+
+## Options
+
+Global options; everything else routes to the command.
+
+| Option | Behavior |
+|--------|----------|
+| `--version` | Print the CLI version and exit `0` |
+| `--traceback` | Print a full traceback on an uncaught exception (otherwise you get the curt line) |
+| `-h`, `--help` | Print the usage banner and exit `0` |
+
+```bash
+sanctum --version    # → sanctum and the installed version
+sanctum --help       # → command roster
+```
+
+---
+
+## Exit Codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | OK (`--help` and `--version` included) |
+| `1` | User error: bad input. Also a check the command ran that failed: `self-test` with a failing probe, `backup schedule` with a problem, `service-user check` with wave-1 expected and unhealthy, `update` when Homebrew is missing, `brew` fails, a part stays old or the self-test gate fails; and `init` when it cannot read or safely edit the file |
+| `2` | Provider error: a rate limit, a rejected key, a model that is unavailable. Typer's usage errors (an unknown command, a missing argument or subcommand) also exit `2` |
+| `3` | Network error: a DNS lookup or a connection that fails |
+| `4` | Local error: Keychain, disk, a tool or helper script the command needs and cannot find (`restic` for `sanctum backup`, the tailnet-toolkit scripts for `sanctum node ha-check` and `apply-names-local`; `update` without Homebrew exits `1`), or a `sanctum` binary on a world-writable path |
+| `5` | Configuration error: an `instance.yaml` that is missing, cannot be read or fails the schema, or `sanctum service-user install` on a satellite or on a Mac without its programs |
+
+---
+
+## Quick Reference
+
+| Command | Purpose |
+|---------|---------|
+| `sanctum status` | Host vital signs (one line with `--oneline`) |
+| `sanctum doctor` | Are the LaunchAgents, providers, and backups healthy? |
+| `sanctum self-test` | Run the seventeen canonical probes |
+| `sanctum init` | Write a minimal `instance.yaml`; `--role satellite` on a satellite |
+| `sanctum update` | `brew upgrade`, the parts that you installed, then self-test as the gate |
+| `sanctum haus <subcommand>` | The local engine: `install`, `status`, `start`, `stop`, `update`, `rollback` |
+| `sanctum uninstall` | Remove the programs, keep your data, name what stays |
+| `sanctum uninstall --purge` | Also give `~/.sanctum/` another name |
+| `sanctum logs <service>` | Tail a known log (`--list` to see them all) |
+| `sanctum devices` | Read-only haushold device inventory |
+| `sanctum schedule` | Read-only curfew view |
+| `sanctum net home` | Daily home-network health + safe CDN/MSS improve |
+| `sanctum net check` | Read-only NAT-topology + ISP audit |
+| `sanctum net optimize` | Guided, reversible double-NAT → single-NAT cutover |
+| `sanctum net speedtest` | Honest multi-stream throughput doctor that names the real ceiling |
+| `sanctum backup schedule` | The daily backup: show it, or switch it `--on` or `--off` |
+| `sanctum backup restore <snapshot> <folder>` | Bring your files back; `--include PATH` takes 1 file or 1 folder |
+| `sanctum keys backup <path>` | Encrypt your Keychain credentials to a portable bundle |
+| `sanctum council` / `sanctum ui` | Talk to the local model, in the terminal or in the browser |
+| `sanctum chat` | 1 question to the local model, or to Claude or Gemini after you gave that key. `sanctum chat -f notes.txt "Sum this up"` sends a text with it |
+| `sanctum code` / `sanctum vision` | Talk to Claude (`code`) or Gemini (`vision`) with your own key. Your words go there [as you wrote them](/operations/privacy/) |
+| `sanctum onboard` | One-shot first-run: recipe → cloud → copy of the key → first backup → canary → daily backup |
+| `sanctum gtm <subcommand>` | For the maintainers: Go-To-Market Atelier: `pulse`, `lint`, `audit`, `campaign`, `stunt`, `welcome`, `brief`, `x-auth`, `x-check`, `publish` |
+| `sanctum safari <subcommand>` | Multi-Mac Safari co-working: `screens`, `cast`, `pull`, `target`, `tabs`, `open`, `goto`, `focus`, `js`, `wait`, `status`, `reset` |
+| `sanctum bench <subcommand>` | For the maintainers: canonical Real-IQ & Daily-Ops LLM benchmark norm (`sanctum-iq-bench`): `seats`, `run`, `self-test`, `judge`, `rescore`, `history`, `status` |

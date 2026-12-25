@@ -1,0 +1,115 @@
+---
+title: First Run
+description: The checks to do after the install. Which answers are good, which red words are normal, and which ones need work.
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+The installer just printed its last line and went dead silent. Cursor blinking. Somewhere inside that little aluminum box a dozen services either woke up ready for work or tripped over their own shoelaces, and from the outside both look exactly the same. Tommy, on the windowsill, already knows. He is not telling.
+
+This page is how you find out. It is about version <Fact name="cli.checked" />, after the [Quick Start](/getting-started/quick-start/) or the [Installation](/getting-started/installation/) page.
+
+![A freshly powered Mac Mini glowing amber for the first time, a wordless row of health-check dots lighting up above it while Tommy the Abyssinian force-ghost watches from the windowsill: the first heartbeat of a new Sanctum instance](./images/hero-first-run.png)
+
+## The checks
+
+<Steps>
+
+1. **Ask for the version.**
+
+   ```bash
+   sanctum --version
+   ```
+
+   It must say <Fact name="cli.checked" /> or later. If the terminal says `command not found`, go to [Troubleshooting](/getting-started/troubleshooting/#the-terminal-does-not-know-sanctum).
+
+2. **Look at the backup and the disk.**
+
+   ```bash
+   sanctum status
+   ```
+
+   The backup must have an age. The colour follows the clock: green under 36 hours, yellow under 72 hours, red after that. Another line says if the daily backup is on, and when it last read files of yours back.
+
+3. **Look at the engine.** Skip this step if you have only the command line.
+
+   ```bash
+   sanctum haus status
+   ```
+
+   It lists 12 services as `HEALTHY`, `offline` or `not used`. Below the list you see your version of the engine, the newest one, and the date of the certificates. Your Mac renews those itself.
+
+4. **Let the Mac test itself.**
+
+   ```bash
+   sanctum self-test
+   ```
+
+   Each line passes, fails, or says `n/a`. `n/a` means that you did not install that part, or that you stopped it. It is not an error. When a service does not run, the red line names the command that starts it.
+
+5. **Ask it something real.**
+
+   ```bash
+   sanctum council "What is a good first question for a new computer?"
+   ```
+
+   7 seats answer, then Yoda sums them up. Your Mac writes all 8 texts itself, and you see them only when the last one is done, so give it time.
+
+   Without a question, `sanctum council` opens a chat with 1 seat at a time. For a page in your browser, run `sanctum ui`.
+
+6. **Look at your backup from the outside.**
+
+   ```bash
+   sanctum backup snapshots
+   sanctum backup verify
+   sanctum backup schedule
+   ```
+
+   The first command lists each backup with its date. The second one checks the structure of the backup in your cloud bucket. The third one says how the daily backup goes, or how to switch it on.
+
+7. **Save the key.** If you did not do this yet, do it now.
+
+   ```bash
+   sanctum keys backup ~/Desktop/sanctum-keys.enc
+   ```
+
+   Move the file off this Mac. [Backup and Restore](/operations/backup-restore/#save-the-key-first) says why, and where to put it.
+
+</Steps>
+
+## Red words that are normal
+
+Red means a fault, with 1 exception: a model that still loads. This list has the words that can worry you on a Mac where nothing is wrong, so you do not lose an evening to them.
+
+| You see | Why |
+|---|---|
+| `sanctum doctor` marks `mlx_local` as FAILED | The engine is on this Mac and does not answer. After a start, a large model can need some minutes. Does it stay red? Run `sanctum haus status`. |
+| `sanctum haus status` says `not used` next to `mlx-coder` | The model for code needs 64 GB of memory. |
+| `sanctum haus status` says `Stopped on purpose` | You stopped that service. `sanctum haus start` starts it again. |
+| `sanctum haus status` says `Makes room for a model on 2 Macs` | The brain of this Mac rests while 2 Macs share 1 large model. `sanctum hive tb5 down` starts it again. |
+| `sanctum self-test` says `n/a` | You did not install that part, or you stopped it. |
+
+## Restart the Mac once
+
+A setup that works only until the next power cut is a demo. Restart your Mac now, while you are in front of it and calm.
+
+1. Restart, and **log in**. The services belong to your user, so they start after the login and not before.
+2. Give the model a moment to load.
+3. Run `sanctum haus status` again.
+
+If a service stopped by accident, macOS starts it again by itself. If you want to do it by hand, run `sanctum haus start`.
+
+## When a check fails
+
+Start with [Troubleshooting](/getting-started/troubleshooting/). It has the symptom on the left and the command on the right.
+
+If your case is not there, run `sanctum bug-report`. It collects the state of your Mac, takes out keys, email addresses and your user name, and opens a GitHub form. GitHub receives the text when the form opens. To read it first, run `sanctum bug-report --no-open`.
+
+## Where to go next
+
+- [What Is Sanctum?](/getting-started/what-is-sanctum/) tells the why.
+- `sanctum yoda setup` puts the local model on your phone, through Signal. [Yoda chat](/architecture/yoda-chat/) shows how we do it in our own haus.
+- [Privacy](/operations/privacy/) says what leaves your Mac, and how to turn it off.
+
+Close the terminal. The lights on the box do not change, and nobody at dinner will notice anything. Tommy stretches, turns around twice, and lies down on the lid. That is his version of a passing test.

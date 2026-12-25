@@ -1,0 +1,92 @@
+---
+title: Sanctum App
+description: "Preview of the Sanctum App for Mac, iPad, iPhone, Apple TV, Vision Pro, and Watch: rooms, voice walkthroughs, family Wi-Fi, and an offline library. You cannot download it yet."
+heroImage: ./images/hero-sanctum-app.png
+---
+
+import { Aside, Card, CardGrid, Steps } from '@astrojs/starlight/components';
+import CouncilRoster from '../../../components/CouncilRoster.astro';
+import ZoomImage from '../../../components/ZoomImage.astro';
+import storyboardImg from './images/sanctum-app-six-chambers.png';
+
+![Isometric dark-obsidian 3D architectural cutaway of a manor glowing with warm gold room lights and emerald wireless waves linked to a second house across six dark-glass Apple screens](./images/hero-sanctum-app.png)
+
+<Aside type="caution" title="You cannot download the app yet">
+The app runs on the devices of the haus where we build it. There is no public download. You can try a [preview in your browser](/app/). On your own Mac, `sanctum ui` opens a chat with your local model today.
+</Aside>
+
+Ninety-four smart-home toggles on one phone screen will clear a kitchen faster than a smoke alarm. Six ceiling bulbs show up as six separate rows with firmware suffixes. Two mirror DLNA endpoints impersonate one dining-room speaker. Twelve local-only ESPHome relays sit at the top of the network list wearing giant resume buttons.
+
+`Sanctum.app` (`haus.sanctum.app`, v2.4.0) replaces that entire circus with one native Swift 6 and RealityKit cockpit across Mac, iPad, iPhone, Apple TV, Apple Vision Pro, and Apple Watch. Want to feel it before reading the wiring diagram? Open the [interactive live cockpit](/app/).
+
+<ZoomImage
+  src={storyboardImg.src}
+  alt="Four-chamber visual storyboard of Sanctum App: 3D Haus and 1-Tap Rooms, Ask Yoda 169ms Voice Guide, Family Wi-Fi with IoT Local-Only Protection, and the 28.7M-Article Offline Codex"
+/>
+
+## Six Apple screens, one universal codebase
+
+A haus does not live on one desk. You check the front door from an iPhone in the driveway, dim the dining room from an Apple Watch before dessert, read an architecture runbook fullscreen on a Mac Studio, and drop a 3D model of the haus onto your coffee table in Apple Vision Pro.
+
+`SanctumKit` shares one pure-Swift domain, spatial, and cryptographic core across all six Apple operating systems (`macOS 15`, `iPadOS 18`, `iOS 18`, `tvOS 18`, `visionOS 2`, and `watchOS 11`) generated cleanly from `/Users/neo/Projects/sanctum-app/apple/project.yml`:
+
+<CardGrid>
+  <Card title="3D Haus and 1-Tap Rooms" icon="star">
+    `HausSpatialMapper` maps measured room polygons alongside prefix-inferred fixtures so `Kitchen 1`, `Kitchen 4`, and `Kitchen 6` merge into one `Kitchen Lights` card with one dimmer slider and an optional bulb count disclosure. Duplicate DLNA mirror speakers collapse automatically behind the native Sonos coordinator.
+  </Card>
+  <Card title="Ask Yoda Voice Guide" icon="rocket">
+    Tap the floating emerald-and-gold microphone orb anywhere in the app. Speech records at `16 kHz`, transcribes in `169 ms` on the local Apple Neural Engine (`:9012`), speaks back in [Yoda](/agents/yoda/)'s voice (`:8008` with offline `AVSpeechSynthesizer` fallback), spotlights the exact card in gold, and offers a one-tap `Do It For Me` button.
+  </Card>
+  <Card title="Family-First Wi-Fi" icon="approve-check-circle">
+    `Wi-Fi & Devices` puts phones, tablets, laptops, and consoles first across both your primary [Sanctum Firewalla](/architecture/sanctum-firewalla/) Gold Pro and the smaller Firewalla Purple in a second house. Smart bulbs and Nuheat floor thermostats stay locked under `Smart Home Local-Only Protection` so nobody accidentally exposes IoT gear to WAN.
+  </Card>
+  <Card title="Fullscreen Split-Pane Codex" icon="open-book">
+    No modal sheets. The left rail searches `653` compiled Sanctum and [Memory Vault](/guides/memory-vault/) chapters plus `48` offline Kiwix ZIM encyclopedias (`28.7M` articles on `:8888`). The right pane renders clean dark-obsidian editorial HTML alongside air-gapped corridor maps and EcoFlow UPS battery vitals.
+  </Card>
+</CardGrid>
+
+## Windu's zero-token pairing and post-quantum bridge
+
+Sharing a raw Home Assistant long-lived admin token across the family's iPads is how a lost backpack turns into an open front door. When [Windu](/agents/windu/) and [Mothma](/agents/mothma/) reviewed the multi-device threat model, they banned shared bearer tokens outright.
+
+Instead, every Apple device talks exclusively to `haus.sanctum.haus-bridge` (`:8421` on loopback, exposed off-box over Tailscale Serve `X25519MLKEM768` TLS 1.3 at `https://<host>.tailnet.ts.net:8421`):
+
+<Steps>
+1. Open the Unified Control Center (`Control -> Policies & Devices`) on an admin Mac, or visit `http://127.0.0.1:8421/` locally on the hub, and issue a single-use six-digit pairing code (`admin`, `family`, or `guest`, five-minute TTL).
+2. On the new iPhone, iPad, Mac, Apple TV, or Vision Pro, scan or enter the `sanctum-pair://` code. `KeychainTokenStore` generates a fresh `Curve25519` signing key inside Apple Keychain (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`, zero iCloud sync).
+3. Every request signs `METHOD + PATH + TIMESTAMP + NONCE + SHA256(BODY)` with Ed25519 inside a 60-second anti-replay window. Lost a tablet? Revoke that single device key in one tap without rotating a single hub secret.
+</Steps>
+
+<Aside type="caution">
+Locks, garage covers, climate overrides, device quarantine, and Unified Control Center daemon heals require both an `admin` or `family` device scope and live local Touch ID / Face ID verification (`parentUnlocked`). Even when [the Council](/architecture/agents/) deliberates (<CouncilRoster variant="inline" />), AI text routes never hold direct actuator credentials.
+</Aside>
+
+## Unified Control Center and reboot survival
+
+When you sit down at `/Applications/Sanctum.app` in fullscreen mode on macOS, the `Control` chamber gives the operator complete visibility without opening five terminal windows:
+
+| # | Control Surface | Upstream Port | What You Can Inspect and Change |
+|---:|---|---|---|
+| 1 | LaunchAgents and Live Logs | `:8421/v1/control/*` | Inspect all `haus.sanctum.*` daemons, read secret-redacted log tails, trigger `heal_launchagent.sh` |
+| 2 | Subscription-First AI Router | `:4040` / `:1337` / `:3301` | Toggle air-gap local AI, verify Presidio PII scrubbing, inspect live model health |
+| 3 | Deadpool Port Atlas | `19` canonical ports | Probe loopback latency in parallel and edit allowlisted `endpoints.env` keys with `.bak` backups |
+| 4 | Digital Twin and Inner Circle | `:8770` and `:6666` | [Cilghal](/agents/cilghal/)'s readiness quests plus [Jocasta](/agents/jocasta/)'s private relationship circles |
+| 5 | Voice Walkthrough Pipeline | `:9012` and `:8008` | Bilingual Apple Neural Engine transcription plus local `cbx-yoda-mlx-q8` speech synthesis |
+
+Building and deploying locally from `/Users/neo/Projects/sanctum-app/apple` takes three deterministic scripts:
+
+```bash
+# Verify all 6 Apple OS targets (macOS, iPadOS, iOS, tvOS, visionOS, watchOS) + 30 Swift 6 tests
+cd /Users/neo/Projects/sanctum-app/apple
+bash scripts/build-all-platforms.sh
+
+# Build, sign, verify, and install /Applications/Sanctum.app
+bash scripts/deploy-devices.sh --mac-only
+
+# Archive signed iOS (+Watch), visionOS, and macOS bundles for TestFlight
+bash scripts/archive-testflight.sh
+```
+
+[Qui-Gon](/agents/quigon/) keeps the procedural RealityKit geometry under `1,200` triangles so the 3D manor glides at `60` to `120 Hz` without waking a laptop fan. Every upstream service (`haus-bridge`, `yoda-stt-ane`, `tts`, `kiwix-serve`, `jocasta-crm`, `cilghal-coach`, and `firewalla-vmnet-bridge`) runs under `RunAtLoad` and `KeepAlive` from `~/.sanctum/launchagents/live/`.
+
+Walk back into that same kitchen tonight and the ninety-four toggles are gone. One card dims the ceiling, Yoda answers in a blink, the smart bulbs stay locked inside your own walls, and everyone in the haus already knows where to tap.

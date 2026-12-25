@@ -1,0 +1,180 @@
+---
+title: Backup & Restore
+description: What the Sanctum backup holds, how it runs every day, how to save the key that opens it, and how to get your files back on this Mac or on a new one.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+![The stages of backup grief, pencil-sketched: denial, anger, bargaining, testing, acceptance](./images/backup-stages-of-grief.png)
+
+If you're reading this calmly, on a Tuesday afternoon, with a cup of coffee: good. You're doing this right.
+
+If you're reading this at 3 AM because a disk just made a sound disks should never make, go straight to [Get your files back](#get-your-files-back). Past-you was smart enough to set up a backup, and Tommy will sit with you while it downloads.
+
+This page is about version <Fact name="cli.checked" />.
+
+## Save the key first
+
+`sanctum onboard` makes a random key and encrypts your backup with it, before anything leaves the Mac. We do not have that key. Your cloud provider does not have it.
+
+**The key exists only in the Keychain of this Mac, until you copy it away.** If the Mac is lost, stolen or erased before that, nobody can open the backup, not even you.
+
+Onboarding offers to do step 1 with you, right after it makes the key. That file does not hold the AI keys that you give later.
+
+<Steps>
+
+1. **Write the key to an encrypted file.**
+
+   ```bash
+   sanctum keys backup ~/Desktop/sanctum-keys.enc
+   ```
+
+   It asks for a passphrase of at least 12 characters, twice. The file holds the backup key, the address of the backup, the cloud keys and the AI keys.
+
+2. **Move the file off this Mac.** A USB drive in a drawer works. A password manager works.
+
+3. **Keep the passphrase in another place** than the file. Nobody can reset it.
+
+</Steps>
+
+Did you make such a file with version 1.0.22 or older? Make a new one, because the old file does not hold the address of the backup.
+
+Do you want to see the key itself, for example to write it on paper? This command prints it on your screen:
+
+```bash
+security find-generic-password -a sanctum-backup -s sanctum-backup-key -w
+```
+
+## The daily backup
+
+Onboarding makes the first backup, and then it asks: `Back up by itself every day at 02:00?` Did you say no, or did you do the setup with an older version? This command switches it on:
+
+```bash
+sanctum backup schedule --on
+```
+
+The first run starts at once. **macOS can ask if it may read your Documents and your Desktop. Click Allow**, or the backup cannot see them.
+
+After that, your Mac makes a backup every day at <Fact name="cli.backup_at" />. If it sleeps or has no network then, it tries again every hour until the backup is there. This needs no local engine, but you must be signed in to the Mac.
+
+- **It checks itself.** Once a week it checks the store in the cloud. It also reads up to 5 of your own files back, and compares them with the ones on your Mac.
+- **It cleans up.** It removes old backups only after that check passes. It keeps <Fact name="cli.keep_daily" /> daily, <Fact name="cli.keep_weekly" /> weekly and <Fact name="cli.keep_monthly" /> monthly ones, or the numbers that you chose in `sanctum setup`. While files are missing from the newest backup, no old one goes away.
+- **It removes only its own.** A backup that you make by hand stays for good. So does one that another Mac made.
+- **It names a missing folder,** for example on a disk that is not connected. `sanctum status` shows it, and after 7 days you see 1 message a week. The older backups of that folder stay.
+- **It tells you.** When it needs you, or when no backup worked for 48 hours, you see a message with the title `Sanctum backup`. [Troubleshooting](/getting-started/troubleshooting/#backup) says what to do.
+
+```bash
+sanctum backup schedule                    # is it on, and did the last one work?
+sanctum backup schedule --on --at 21:30    # another time
+sanctum backup schedule --on --keep-all    # never remove an old backup
+sanctum backup schedule --off              # stop it; your backups stay in the store
+```
+
+`--on` keeps what you chose before: the recipe, the hour and `--keep-all`. `--no-keep-all` lets it clean up again. A Mac has only 1 daily backup. For another recipe, switch it off first, then on with `--recipe`.
+
+## Make a backup yourself
+
+```bash
+sanctum backup run --recipe family
+```
+
+Each run sends only what changed, so 1 more before a trip or an update costs little.
+
+| Recipe | What it takes |
+|---|---|
+| `family` | Documents, Desktop, ssh keys, `.gitconfig`, `.zshrc`, `.zprofile` |
+| `operator` | `~/.sanctum`, `~/.openclaw`, `~/.claude`, your LaunchAgents, ssh keys and the same dotfiles, without the models and the Claude transcripts |
+| `code` | `~/Projects`, without build folders |
+
+The daily backup takes 1 recipe: the one from your onboarding, or the one that you name with `--recipe` in the `--on` line. If you name none, it takes the one that you chose in `sanctum setup`, else `family`.
+
+Each recipe skips every folder with one of these names, also inside your Documents: `node_modules`, `venv`, `.venv`, `__pycache__`, `target`, `dist`, `build` and `.next`. If such a folder holds something of yours, give it another name.
+
+`--dry-run` copies nothing. It shows the folders of the recipe and the size, not the names of the files. `sanctum backup estimate family` measures the size too.
+
+## Check it
+
+```bash
+sanctum backup schedule      # the daily backup: is it on, and is it well?
+sanctum backup snapshots     # each backup, with its date
+sanctum backup verify        # is the structure of the backup in good order?
+sanctum status               # the age of the last one
+```
+
+`sanctum status` shows the age in green under 36 hours, in yellow under 72 hours, and in red after that.
+
+The best check is a real restore. Do it once, on a calm day, with the next section.
+
+## Get your files back
+
+<Steps>
+
+1. **Find the backup.** `sanctum backup snapshots` shows a short name for each one, with its date and its Mac. `latest` means the newest.
+
+2. **Restore it into an empty folder.** Your current files stay as they are.
+
+   ```bash
+   sanctum backup restore latest ~/restored
+   ```
+
+   Do you need only 1 file or 1 folder? Name it with `--include`. Use the path that it had on the day of the backup:
+
+   ```bash
+   sanctum backup restore latest ~/restored --include ~/Documents/letter.pdf
+   ```
+
+3. **Take what you need.** The files are under `~/restored/Users/`, in the same folders as before.
+
+</Steps>
+
+The command has no time limit. If something stops it, run the same line again: it compares the files that are already there and fetches the rest.
+
+## On a new Mac
+
+<Aside type="note" title="With Google Drive, 1 more command">
+The sign-in to Google is not in the key file. After step 2, run `sanctum cloud setup --backend gdrive`, and sign in again.
+</Aside>
+
+<Steps>
+
+1. **Install the command line.**
+
+   ```bash
+   brew install sanctum-haus/sanctum/sanctum-cli
+   ```
+
+2. **Put the keys back.** Take the file from your USB drive or password manager. The command asks for the passphrase, and it also brings back the address of the backup.
+
+   ```bash
+   sanctum keys restore ~/Desktop/sanctum-keys.enc
+   ```
+
+3. **Look, then restore.**
+
+   ```bash
+   sanctum backup snapshots
+   sanctum backup restore latest ~/restored
+   ```
+
+</Steps>
+
+After that, `sanctum onboard` sets up the new Mac, and it goes on with the same store. It cannot make the old key again, so the key file always comes first.
+
+Is your file from version 1.0.22 or older? It does not hold the address. Put your copy of `instance.yaml` into the folder `~/.sanctum` before step 2. Without that copy, run `sanctum onboard` after step 2: it finds the old store in your cloud account and asks to use it again. Then restore your old backup by its name, because `latest` is a new one by then.
+
+## What it does not do
+
+- **No photos.** The `family` recipe leaves your Photos library out. iCloud Photos or an external drive must hold them.
+- **No files that are only in iCloud.** macOS can keep a file only there, to save room on the disk. The backup leaves it out and says so. In the Finder, right click on the folder and choose **Keep Downloaded**.
+- **No limit on the size.** The free tier of R2 holds 10 GB, and Cloudflare charges for what is above it.
+- **1 place for each recipe.** A second run of `sanctum cloud setup` makes a second place, but the 3 recipes above still write to the first one.
+- **Not a copy of the whole Mac.** Use Time Machine for that. Both together are better than 1 of them.
+
+## The 3 AM test
+
+Strip everything away and 1 question is left, asked at 3 AM when the disk makes the sound: is there a copy that is not on that disk, and can you open it?
+
+The bucket answers the first half. The file on the USB drive answers the second half. Go and look if it is really in the drawer, then close the drawer. Tommy checks it every night anyway, because he likes drawers.
+
+If something on this page answers in red, [Troubleshooting](/getting-started/troubleshooting/#backup) has the messages.

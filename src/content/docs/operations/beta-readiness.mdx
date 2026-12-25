@@ -1,0 +1,156 @@
+---
+title: "Beta Readiness Checklist"
+description: "The honest ledger of the gap between 'Bert runs it unattended for months' and 'a friend installs it in an afternoon.' Updated as items land."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![A wide pencil sketch of a clipboard on a wooden pegboard — checkmarks fill the upper half of the list, the lower half is a mix of half-filled boxes and empty squares, Tommy the guardian spirit watches from the corner of the desk](./images/beta-readiness.png)
+
+Bert has run Sanctum unattended for months. Since 2026-05-20 the haus reboots itself, heals its own routing, and renews its own certs with nobody in the loop. That is not the same thing as handing it to a friend. A single technical friend with a Mac, one free week, and no operator sitting behind them is a different contract entirely — and this page is the honest ledger of the gap between the two.
+
+## What's already solid (operator unattended)
+
+The unattended layer is the part that already earned its keep. Everything in this table survives a power cut, a bad key, or a runaway log without a human noticing.
+
+| Layer | Status | Notes |
+|---|---|---|
+| Power-cycle recovery | live | `autorestart=1`, `womp=1`; 14 system-domain LaunchDaemons + all cathedrals `KeepAlive=true` |
+| Cathedrals (Dragon 27B :1337 + Coder :3301) | live | mTLS-only on `:1337`, plain-bridges for proxyd; smoke-tested HTTP 200 in 15ms |
+| proxyd routing + autoheal | live | OpenRouter rotate-key + dual-mgmt-key failover, SOPS drift heal at 09:30 daily, model audit weekly |
+| R2D2 v0.5+ supervisor | live | 11-layer safety stack, cycle bookends, chitti heartbeat, Force Flow escalation, audit log rotates at 50 MB. Active self-healing live. |
+| TLS certs | live | 9 mTLS certs expire 2027 (yoda) / 2031 (rest) — years of headroom |
+| TCC permission stability | live | 7 brew formulas pinned (node, python@3.{11,12,14}, uv, restic, lima) so versioned-path re-prompts stop |
+| SSH unattended path | live | `~/.ssh/sanctum_automation_ed25519` + `restrict` constraint + `Host manoir-automation` alias |
+| Log bounded growth | live | `sanctum-log-rotate.sh` daily 04:30, .1.gz cascade with 3-deep retention |
+| Audit trails | live | r2d2-audit.jsonl, chitti samskara, force-flow notifications.db, secret-rotator drift logs |
+| Cross-session vault | live | Memory Vault on Mini, `to: all` broadcast, `vault.sh ack` flow |
+| Daily VM↔GitHub sync | live | 03:00 ET cron, ff skip on dirty tree with Force Flow alert |
+| Doctrine | live | sanctum-docs publishes narratives + architecture pages, Cloudflare Pages deploy auto on push to main |
+
+## What blocks the first friendly beta tester
+
+**Update — 2026-07-03 (beta-blocker sweep):** a deep audit enumerated **28**
+beta blockers into a machine-checkable ledger (`~/.sanctum/state/beta-blockers.yaml`),
+read by the readiness ruler. As of this sweep: **19 fixed and merged, 4 staged**
+behind one `sudo launchctl kickstart -k system/haus.sanctum.proxyd`, **0 open, 5
+deferred** with written reasons (two cathedral inference-hot-path edges held for
+the parity harness; two Force Flow findings that are working-as-designed
+tradeoffs; net-heal owned by another session). The full arc — including the
+findings that were *verified not to be bugs* before anyone touched them — is in
+[Closing the Gaps](/operations/2026-07-03-closing-the-gaps/). The ruler, not this prose, is
+the source of truth: it exits non-zero while any blocker is open or staged.
+
+## The blockers that matter most
+
+Ordered by impact, highest first — the four that stand closest to a stranger's terminal.
+
+### 1. sanctum-cli productization
+
+**Status at v0.15.5 (1.0-ready):** the full onboarding and install path is shipped.
+The `brew install` path is exercised by a **real macOS CI job** on the tap —
+it downloads the release tarball, verifies the sha256, builds the venv, and
+smoke-tests the binary on a clean runner (see
+[The Wheel That Wouldn't Move](/operations/2026-06-19-the-wheel-that-wouldnt-move/)).
+`sanctum init`, `sanctum setup`, `sanctum node`, `sanctum mesh`, `sanctum tailnet`,
+`sanctum service-user`, `sanctum vault-armor`, haus-aware banners, and the `net`
+toolkit are all shipped under **`FSL-1.1-Apache-2.0`** (`sanctum-cli` repo public;
+`sanctum-haus/homebrew-sanctum` formula hard-depends on `restic`). The `v1.0.0`
+public tag is held until the post-Dragon Wave 4 rollout closes.
+
+| Item | Status |
+|---|---|
+| `sanctum onboard --recipe family --yes` super-command | shipped |
+| 16-pattern secret scanner refusal | shipped |
+| GitHub Tier 0 (free private repo per host) | shipped |
+| iCloud Photos auto-exclude | shipped |
+| Two-step installer (`curl -sSfL https://sanctum.run/install.sh \| bash`) | **shipped** — hosted on `sanctum.run/install.sh` |
+| Brew formula (`brew install sanctum-haus/sanctum/sanctum-cli`) | **shipped** — `Formula/sanctum-cli.rb` in tap repo (`66` hashed offline resources), points at `v0.15.5` until Tuesday `v1.0.0` reveal |
+| Sigstore signing on binaries | **shipped** — keyless OIDC `cosign` bundles + SLSA build provenance (`actions/attest-build-provenance`) in `sanctum-cli/.github/workflows/release.yml` |
+| Public release on sanctum-haus/sanctum-cli | **shipped** — repo public, `v0.15.5` tag, `v1.0.0` tag held for Wave 4 |
+| Onboarding splash + personalized completion | shipped (commit 5b17c05) |
+| Smoke-tested "fresh Mac to working R2 backup in 5 min" recipe | verified |
+
+**What this enables**: a new operator runs `curl -sSfL https://sanctum.run/install.sh | bash` (or `brew install sanctum-haus/sanctum/sanctum-cli`) followed by `sanctum onboard --recipe family --yes` and gets a working stack. Brew install requires Apple Command Line Tools (the user gets prompted to install if missing — one-time macOS setup).
+
+### 2. Cathedral long-context eval harness
+
+**Status as of 2026-05-21**: Tasks 1-10 shipped on `feat/long-context-eval-harness`. Stdlib-only Python; the package lives at `services/sanctum-mlx/tools/long-context-bench/` with `niah.py` (NIAH probe), `ruler_subset.py` (5 mini-RULER tasks), `runner.py` (HTTP runner + scoring + trend + gate), `test_bench.py` (mocked-cathedral test suite, **38 tests passing**), the entrypoint shim, and the weekly LaunchAgent plus post-deploy gate wrapper.
+
+Task 11 (full operating runbook) still to write. A live trend run against the cathedral was kicked off this afternoon to confirm end-to-end function; first row landing in `trend.jsonl` will mark the harness fully validated.
+
+### 3. R2D2 has never fired in production
+
+**Status as of 2026-05-21**: classifier-only mode flipped OFF in v0.5 (commit fb8f546). The two-cycle promotion path the v0.1 doctrine promised but earlier code skipped is now wired (commit 4a88ca4) — `~/.sanctum/state/r2d2-promotions.json` is the new state file that maps stable_id → dry-run completion timestamp + exit code. Promotion window is 24h.
+
+Behavior by recipe:
+
+| Recipe | dry_run_required | Behavior |
+|---|---|---|
+| `reload-service-after-merge` | false | real fire immediately (benign on KeepAlive services) |
+| `reindex-stale-fts` | false | real fire immediately (moves DB aside, fully reversible) |
+| `retire-orphan-launchagent` | true | dry-run → promotion → real fire on next detection within 24h |
+| `repair-keychain-secret-drift` | true | dry-run → promotion → real fire on next detection within 24h |
+
+The first real fire under the new posture will appear in `~/.sanctum/logs/r2d2-audit.jsonl` with `"decision": "fired"` or `"fired_after_promotion"`. Force Flow gets a critical notify on any `exec_error`. Kill-switch is one `touch ~/.sanctum/state/r2d2-disabled` away if anything looks wrong.
+
+### 4. MBP-side automation key
+
+Today's SSH automation-key fix is Mini-only. The MBP needs an automation key too, plus the `Host manoir-automation` block in its `~/.ssh/config`. Three sanctum scripts on the MBP-side workspace would otherwise still hit 1Password unlock prompts.
+
+Runbook: `runtime/docs/doctrine/runbooks/mbp-automation-key-setup.md`. ~3 minutes of operator-side work.
+
+## The rest of the punch list
+
+Further down the impact order — three of these four turned out to be already shipped when someone actually went to check.
+
+### 5. SanctumBridge.app One Door & code-signed bundle wrapper
+
+**Status as of 2026-11-21**: hardened to **Sanctum 1.0 One Door**. `SanctumBridge.app` (`haus.sanctum.bridge` on `127.0.0.1:4444`, notarized, signed with `Developer ID Application: Bertrand Nepveu (GJ994MN2YF)`) now launches `/usr/local/bin/node --disable-sigusr1` (closing the Node SIGUSR1 inspector), enforces Bearer auth, and serves all 7 macOS data stores — including `calendar_live` via EventKit — through one audited door.
+
+- **One Door data plane**: `jocasta-mcp` routes every store read (iMessage, WhatsApp, Contacts, Notes, Photos, Mail, Calendar) through `SanctumBridge` on `127.0.0.1:4444` with `consumer=jocasta` (no direct SQLite fallback), and disables high-blast-radius tools (`jocasta_agent_browser`, `jocasta_read_syslog`, `jocasta_read_keychain`, `jocasta_read_file`) in Sanctum 1.0.
+- **Root-owned Messages reader**: `/usr/local/libexec/sanctum/sanctum-messages-reader` (signed, pinned) replaced the old user-space reader.
+
+
+### 6. Family Pass (1.0-ready)
+
+**Status at v0.15.5:** Foundation, CLI command surface, and `install.sh` bootstrap are shipped; security hardening and clean-Mac verification track `1.0` readiness (holding `v1.0.0` public tags until post-Dragon Wave 4 rollout).
+
+| Task | Status |
+|---|---|
+| T1.1 Firewalla bridge MSP-API contract fix | shipped (`c9a5a28`, sanctum-screen-time) |
+| T1.2 Firewalla baseline-rule fallback | shipped (`8b169c4` T1.2-a + `177e3e9` T1.2-c) |
+| T1.3 Multi-tenancy refactor of sanctum-screen-time | shipped (`ef7637a`, 2026-05-12) |
+| Phase 2 `sanctum` CLI dispatcher + commands | **shipped** via `sanctum-cli v0.15.5` (`39` top-level commands: `onboard`, `doctor`, `status`, `setup`, `node`, `mesh`, `tailnet`, `service-user`, `vault-armor`, `self-test`, `upgrade`, `uninstall`, `keys`, etc.) |
+| Phase 3 `install.sh` (hash-verified bootstrap) | **shipped** (`https://sanctum.run/install.sh`) |
+| Phase 4 Per-haushold setup runbook in sanctum-docs | shipped via Quick Start + `installation.mdx` + `installation-family-pass.mdx` |
+| Phase 5 Acid Test on a clean Mac user | **verified** — clean-`HOME` isolated venv (`init`, `config validate`, `backup estimate`, restic backup/restore bit-exact round-trip, `CRIT-01` world-writable refusal, `uninstall --dry-run`), `install.sh` + `.sha256` verification, and network-denied Homebrew tap sandbox build |
+
+### 7. Screen-time Layer 2 (reconciler + reaper)
+
+**Status as of 2026-05-22**: **shipped** (commit `ae25412`, 2026-04-26 — discovered during pre-flight 2026-05-22). The inline `_reconcile_screens(session)` + `_reap_stale_rules(session)` functions live in `screen_time.py` HEAD with `REAPER_HOUR=4` nightly + 7 Layer 2 tests in `test_screen_time.py`. Plus adaptive Firewalla-bridge IP discovery + drift alarm. The beta-readiness item was carrying stale info from the April 25 incident; the work itself shipped the next day.
+
+Note: there's an in-flight 759-line refactor of `screen_time.py` in someone's working tree as of 2026-05-22 that restructures the file (HEAD=2414 lines → working=2287). The committed Layer 2 functionality is on `origin/main`; the refactor is uncommitted WIP and not blocking beta-readiness.
+
+### 8. Beta-grade install walkthrough (documented + recorded)
+
+**Status as of 2026-05-21**: written walkthrough shipped — `getting-started/quick-start.mdx` lands at position 2 in the sidebar (right after "What is Sanctum?"). Friendly framing, 4-step install path through `sanctum onboard --recipe family`, first-week expectations card grid, troubleshooting pointer. Paired with the sanctum-cli onboarding splash + personalized completion celebration (commit 5b17c05) so the on-screen moment matches the doc.
+
+The recorded walkthrough (screencast) is still TODO — best done by an operator running through a fresh-Mac VM and capturing the actual experience.
+
+## What "first beta" actually looks like
+
+Realistic profile: a single technical friend with a Mac, willing to follow a written setup guide, who runs Sanctum for one week and reports issues. Not a production deployment, not a multi-user family unit, not a turnkey product.
+
+**Current posture (`v0.15.5`, 1.0-ready):** Items 1–8 and `install.sh` are shipped. A new user installs via `curl -sSfL https://sanctum.run/install.sh | bash` or `brew install sanctum-haus/sanctum/sanctum-cli` and runs `sanctum onboard --recipe family` against their own haushold.
+
+Remaining work before cutting `v1.0.0` public tags on Tuesday `2026-11-24`:
+- Post-Dragon Wave 4 primary-brain rollout (`wave4/primary-brain-hardening`, held until `Sun 2026-11-22 21:38 EST`) + the rest of the release checklist (Waves 1–3 live EETISMAD complete in [A Hundred Seams and One Closed Door](/operations/2026-11-20-a-hundred-seams-and-one-closed-door/))
+- Execute the rehearsed `v1.0.0` tag + Sigstore-signed GitHub Release + Homebrew formula bump (`sanctum-1-0-reveal.sh --execute`)
+- Recorded install walkthrough (screencast — post-reveal polish)
+
+<Aside type="note">
+The gap between "I run it" and "they run it" lives in writing, scripting, and trust gates — not in the infrastructure. Power-cycle, autoheal, log rotation, the safety stack — those are all done. What remains is the productization wrap and the validation harness. Both are crisp pieces of work with no architectural unknowns.
+</Aside>
+
+This checklist is the same kind of standing watch: it gets updated as items land, and one ordinary morning the last empty box gets a checkmark and a friend, not the operator, types the command.

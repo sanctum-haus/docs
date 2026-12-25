@@ -1,0 +1,47 @@
+---
+title: "2026-12-19: One Door for a Young Game Director"
+description: "How two seven-seat Jedi Council rulings put 20 Lean 4 proofs outside the voice loop, wired Master Yoda as a 3-gear conversational game director behind manoir (:1452), and connected all 6 Sanctum Creative Labs safely."
+heroImage: "./images/hero-2026-12-19-one-door-for-a-young-game-director.png"
+heroPrompt: "Architectural graphite and silver technical drawing on dark slate of a creative workbench holding a glowing 3D geometric arena with floating golden crystals and a vintage studio microphone, linked by a single narrow brass conduit through a heavy engraved vault bulkhead to a brass balance scale and clockwork sundial lock on the far side, subtle electric cyan accents, zero text, zero labels"
+---
+
+![Architectural graphite and silver technical drawing on dark slate of a creative workbench holding a glowing 3D geometric arena and studio microphone connected through a heavy stone bulkhead to a brass balance scale and clockwork curfew lock](./images/hero-2026-12-19-one-door-for-a-young-game-director.png)
+
+Picture Alex, who likes games and wants to make one. He needs a studio on a laptop where he can talk into a microphone in English or Quebec French and reshape a 3D world in real time.
+
+He should not have to write a line of code to start. We wanted a player to learn clean software architecture by muscle memory while laughing with a voice-driven Game Master, without ever staring at a wall of red stack traces.
+
+The obvious first sketch put Lean 4 inside the voice loop and opened raw Blender, Godot, and ComfyUI shells across the tailnet. Two full seven-seat [Jedi Council](/architecture/agents/) deliberations (`7` of `7` attested seats on both passes, zero fallback) shaped a much sharper design.
+
+## Seven seats split the law in two
+
+Every seat drew the same boundary first: keep Lean 4 out of the interactive voice loop. A `30`-second proof error breaks the flow of play. Discipline had to split into two non-overlapping tiers.
+
+On the second deliberation, [Yoda](/agents/yoda/), [Mothma](/agents/mothma/), and [Mundi](/agents/mundi/) targeted dead air and frozen frames: a game must never pause while an edit builds, and the render swap must never wait on text-to-speech. [Windu](/agents/windu/) demanded strict parametric allowlists rather than free-form lab scripts, while [Cilghal](/agents/cilghal/) and [Jocasta](/agents/jocasta/) required pre-swap verification and an append-only session change ledger.
+
+| # | Law tier | Where it runs | Latency | What it guarantees |
+|---:|---|---|---|---|
+| 1 | Lean 4 (`SanctumLaw/CreativeStudio.lean`) | `manoir` CI and `sanctum-law` | Build time | Single-port ACL, curfew, spend monotonicity, static-only Lab artifacts, transactional no-op on failure |
+| 2 | `EngineeringLaw` (`verify_turn.mjs`) | The player's laptop, per spoken twist | `577 ms` warm | Syntax parse, JSON schema, `sim` never imports `view`, `4 s` infinite-loop kill, native WebKit non-black frame |
+
+## Twenty proofs, 6 labs, and one narrow HTTPS door
+
+We expanded `SanctumLaw/CreativeStudio.lean` to `20` theorems (`CS-1` through `CS-20`, `0` sorry, `0` custom axioms). The compiled Lean 4.36.0 kernel now proves `107` theorems and verifies `582` live constraints. Theorems `CS-13` through `CS-15` forbid arbitrary code or shell execution in every Lab route. Only magic-byte-verified static `.glb`, `.png`, `.wav`, `.rbxl`, or `.zip` files under `8 MiB` can cross back. Theorems `CS-16` through `CS-18` guard the conversation loop itself. Failed or Q&A turns never touch the live game, and TTS outages fall back to captions without delaying a verified swap.
+
+Zero plain HTTP remains. Atelier Da Vinci serves TLS 1.3 on `https://127.0.0.1:1452` and `https://127.0.0.1:1490`. Youth and adult tokens stay isolated. Raw child audio stays on `manoir` ([Cohere Transcribe 2.0 Nano](/operations/2026-12-19-waking-the-sixteen-core-ear/) on `:3425` with `retained: false`) and replies in fine-tuned Master Yoda voice (`cbx-yoda-mlx-q8` behind [sanctum-tts](/operations/2026-12-19-two-voices-behind-one-brass-door/) on `:8008`). A local ToS shield screens prompts before any cloud call, and a `15`-minute circuit breaker fails over automatically to `$0` local sovereign weights.
+
+Behind that single TLS port, a 3-Gear Studio Orchestrator and Hyperdrive token engine pair Pavlov `sanctum-reflex` (`:1904` single-pass `12 ms` Metal classification across `gear`, `safety`, and `layer_focus`) with `lean-ctx` tree-sitter AST compression and an ES-module Dependency Graph. Untouched neighbor modules compress by up to `98%` into content-addressed AST signatures locked inside an invariant Gemini KV-prefix block, while per-member SHA-256 wire-delta caching avoids re-uploading unchanged game files over Tailscale and auto-expands full source if a model ever touches a neighbor module. Parametric endpoints connect all 6 Sanctum Creative Labs: `threejs-lab` (`UnrealBloomPass` and `GLTFLoader`), `blender-lab` (Blender `5.3.1` `.glb` rigs), `banana-studio` (`.png` skyboxes and wraps), `music-lab` (looping `.wav` synthwave tracks), `roblox-lab` (`Rojo 7.7.1` `.rbxl` places), and `godot-lab` (Godot `4` Metal `.zip` bundles).
+
+## Talking to Master Yoda at sixty frames per second
+
+Alex double-clicks `Atelier Da Vinci.app`, enters a six-digit pairing code inside the two-step *Codex Atlanticus* welcome ritual, hears Master Yoda's `48 kHz` spoken greeting by name, and plays immediately with keyboard, mouse, or a game controller. Holding `Space` on the keyboard or `L1` on the controller opens push-to-talk without leaving the 3D board or sky.
+
+The moment Alex finishes speaking, a pre-rendered Master Yoda clip acknowledges him in under `50` milliseconds while he keeps playing at `60` FPS. In the background, `studio/server.mjs` runs GPU Yoda speech synthesis in parallel with the `577`-millisecond native WebKit `EngineeringLaw` gates. Pure rule remixes hot-patch into Godot in `0` milliseconds without reloading the Cathedral, Jocasta's ledger records the diff, and three fresh follow-up chips keep the riff moving.
+
+## What passed live
+
+1. **Formal proofs:** `sanctum-law prove` compiled `107` theorems (`20` in `CreativeStudio.lean`, `0` sorry, `0` custom axioms) and `sanctum-law verify-live` passed `582` checks with `0` violations.
+2. **Gateway, Labs, Hyperdrive, and 3-Gear Yoda routing:** `gateway/tests/test_gateway.py` passed `25/25` and `studio_admin.py morning-check` passed `8/8` across `:1452`, `:8008` Master Yoda voice, `:3425` ANE STT, `:1904` Pavlov `sanctum-reflex`, `lean-ctx` AST compression (`98.0%` code-byte savings on tune/Q&A turns, `>60%` on physics turns), `$0` Family Ultra, pre-Google ToS deflection, and parametric-only Lab containment.
+3. **Complete Great Hauses Godot 4.7.2 starter, Tuscan Codex UI, and 3D Florence Flight:** [Great Hauses: Cathedral Chess](/architecture/great-hauses/) (`v0.3.5` complete `10`-Haus + secret `Haus Hyrule` Godot `4.7.2` WebGL2 edition with zero-reload `StudioBridge.gd` live custom Haus and Easter-egg remixing) ships as Folio 1 inside an easy-to-read Tuscan *Codex Atlanticus* parchment workshop with an original brass-compass and ornithopter seal, five interactive Leonardo da Vinci learning folios, and *Leonardo's Sky: Flight Over Florence* (`0.000 m` solid Duomo collision and *Codex on the Flight of Birds* 3D lift/drag/stall aerodynamics). `studio/tests/test_engineering_law.mjs` passed `13/13` (`577 ms` warm native WebKit five-gate run, `0` leaked processes), including live Master Yoda `Haus Vinterdread` + Dejarik HoloChess + 3D Master Sword remixing and spoken `"undo"` rollback.
+
+The self-contained `Atelier Da Vinci.app` bundle (`dist/Atelier-Da-Vinci.dmg` with bundled Apple Silicon Node runtime and Hardened Runtime signature) and `PARENT_RUNBOOK.md` five-minute cold rehearsal gate are built and linted. Once a parent tags the laptop in Tailscale Admin and pairs it with a six-digit code, Session 1 begins with one press of `Space` and Master Yoda waiting on the other side.

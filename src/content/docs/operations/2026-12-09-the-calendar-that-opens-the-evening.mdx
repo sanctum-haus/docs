@@ -1,0 +1,29 @@
+---
+title: "2026-12-09: The Calendar That Opens the Afternoon"
+description: "Marked days on the Family calendar open the afternoon once the day's event has ended, and the evening curfew stays as it is; longer evenings open only after the last marked day."
+---
+
+![A paper calendar in a dark study, three blank days circled in amber, a brass key on the desk. No writing is visible.](./images/hero-2026-12-09-the-calendar-that-opens-the-evening.png)
+
+Some days on the Family calendar are marked: the screens wait until the event of that day is over.
+
+An event counts when its title holds one of the words that the family chose. Any other event does not. The reader asks Sanctum Bridge, and only for that calendar. It never opens the calendar database itself.
+
+A cluster of marked days becomes two separate spans so sleep and free afternoons never fight each other. From the first day through the last, the first span keeps devices blocked until the event of that day has ended, opens the afternoon afterward instead of waiting for the usual hour, and keeps the evening curfew every night so nobody starts a marked day tired. Only *after* the last marked day does the second span open longer evenings. A marked day on its own follows the same rules for that single day. Official school holidays are left as they are, and a failed or incomplete read leaves the list alone.
+
+`haus.sanctum.screen-calendar-hours` runs at login and every hour. Booting that label out stops it. A screen that already has a holiday layer follows the same list. The suite sits with the others on [Engineering Discipline](/architecture/engineering-discipline/).
+
+## What EETISMAD looks like here
+
+| Letter | Evidence |
+|--------|----------|
+| Everything E2E Tested | `python3 ~/.sanctum/tests/test-screen-calendar-hours.py` |
+| in Sanctum-docs | This note, and the Family calendar hours row on [Engineering Discipline](/architecture/engineering-discipline/) |
+| Merged | sanctum-config `5243a3d` |
+| And Deployed | `~/Library/LaunchAgents/haus.sanctum.screen-calendar-hours.plist` is a symlink to `launchagents/live/haus.sanctum.screen-calendar-hours.plist`. `launchctl` runs `scripts/screen-calendar-hours.py` |
+
+```bash
+python3 ~/.sanctum/tests/test-screen-calendar-hours.py
+```
+
+The standing weekday hours stay where they are. The calendar only adds marked days, and a quiet bridge does not take them back.

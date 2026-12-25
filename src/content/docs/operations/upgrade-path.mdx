@@ -1,0 +1,132 @@
+---
+title: Upgrade Path
+description: How to move Sanctum to a newer version with 1 command, what that command changes, how to know that it worked, and how to go back when the new engine does not work.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+![Upgrade Path: a staircase climbing out of a darkened cellar into a lit hall, each step a small brass plate; a scientist's notepad firmly closed on a side table because this is not a research project today.](./images/hero-upgrade-path.png)
+
+An upgrade should be the most boring thing you do all week. You type 1 line, you read the last word, you go back to your coffee, and Tommy does not even open an eye.
+
+This page is about version <Fact name="cli.checked" />.
+
+## The rule
+
+Do not upgrade a machine that already has a problem. Run `sanctum status` and `sanctum haus status` first, and fix what is red.
+
+An upgrade on top of a problem gives you 2 problems, and you will blame the wrong one.
+
+## Look at your version first
+
+`sanctum --version` shows it. Two older versions need 1 thing more, 1 time.
+
+**You have 1.0.22?** Run `sanctum update` 2 times. The first run brings the new command line. The second run lets that new version check the engine. After that, 1 run is enough.
+
+**You have 1.0.21 or older?** There `sanctum update` stops and says that Homebrew has no `ogilthorp3/sanctum/sanctum-cli`. Our Homebrew tap has a new name, and the old program does not know it. Run these 2 lines:
+
+```bash
+brew update && brew upgrade sanctum-haus/sanctum/sanctum-cli
+sanctum update
+```
+
+After the update, `sanctum backup schedule --on` switches the [daily backup](/operations/backup-restore/#the-daily-backup) on. The update does not do that for you. The first backup can take longer, because it can read every file again, 1 time.
+
+## Do it
+
+<Steps>
+
+1. **Make a backup.** The daily backup can be almost 1 day old, and 1 more costs little.
+
+   ```bash
+   sanctum backup run --recipe family
+   ```
+
+2. **Look at the plan.** This changes nothing.
+
+   ```bash
+   sanctum update --dry-run
+   ```
+
+3. **Update.**
+
+   ```bash
+   sanctum update
+   ```
+
+4. **Compare the versions.**
+
+   ```bash
+   sanctum --version
+   sanctum haus status
+   ```
+
+   The last lines of `sanctum haus status` show the version that you have and the newest one. If they differ, run `sanctum haus update`.
+
+</Steps>
+
+## What the command changes
+
+| Step on your screen | What it does |
+|---|---|
+| 1 | `brew update`: Homebrew reads the newest list. |
+| 2 | `brew upgrade`: the command line. On macOS 15 or later, Homebrew downloads the finished program. |
+| 2a | The local engine: it downloads the new programs, checks their SHA-256 and our Apple signature, starts the services again and asks the model 1 question. |
+| 2b | The Dragon model adapter, if you have it. |
+| 2c | Yoda on Signal, if you have him: `signal-cli` and OpenClaw. |
+| 3 | `sanctum self-test`: the exam at the end. |
+
+Steps 2a, 2b and 2c run only for the parts that you installed. `sanctum update --cli-only` skips all 3.
+
+Without a newer engine, step 2a still starts a service that macOS had lost. After `sanctum haus stop`, it leaves everything stopped.
+
+The model is offline during step 2a, and its first answer can take some minutes. Do not start an update in the middle of a conversation with it.
+
+<Aside type="tip">
+A plain `brew upgrade` updates the command line too, but not the engine. After that, `sanctum haus update` brings the engine to the newest version.
+</Aside>
+
+## When it stops
+
+The command ends with **Update complete** in green, or with red text. Green means that every part is up to date and that the self-test passed.
+
+- **Step 1 or 2 is red.** Homebrew says above the red line why, often the network. The version from before is still there. Then run `sanctum update` again.
+- **Step 2a, 2b or 2c is red.** The command line is new, and that part is still old. The red line says why: the network, a full disk or your macOS. Then run `sanctum update` again. Does it name a service that macOS did not start? Run `sanctum haus start`.
+- **Step 2a says that it put the old engine back.** The new engine did not answer on your Mac, so Sanctum went back by itself. You can go on with the old one.
+- **Only the self-test is red.** The red lines say what to do. [Troubleshooting](/getting-started/troubleshooting/) has more.
+
+## Go back to the engine from before
+
+Each update of the engine keeps the engine from before it, and only that one. Do you find a problem days later? This puts the old one back:
+
+```bash
+sanctum haus rollback
+```
+
+It starts the services again and asks the model 1 question. After that, `sanctum status` does not offer the engine that you went back from, and `sanctum update` leaves it out and installs the next newer one. `sanctum haus update --force` installs it anyway.
+
+`sanctum haus status` names the engine that you can go back to, in the line that starts with `Before:`. No such line? Then there is nothing to go back to, for example after a first install.
+
+This is for the engine only. The command line has no way back with 1 command, so the rule at the top still matters.
+
+An update does not touch your configuration in `~/.sanctum/instance.yaml`, your keys in the Keychain, or your notes in `~/.sanctum/memory`.
+
+<Aside type="note" title="The certificates of the local engine renew themselves">
+The parts of the engine know each other by certificates that `sanctum haus install` made on this Mac. They last 1 year. Your Mac makes new ones 30 days before the end, between 02:00 and 05:00, and starts the services again. In the last 14 days it does not wait for the night. `sanctum haus status` shows the date.
+</Aside>
+
+## Remove it
+
+```bash
+sanctum uninstall --dry-run
+sanctum uninstall
+```
+
+The first line changes nothing. It shows what goes and what stays, with the size and the command that removes it. Your data, your models and the backup key stay. [Troubleshooting](/getting-started/troubleshooting/#how-do-i-remove-sanctum) has more. Copy your [backup key](/operations/backup-restore/#save-the-key-first) first.
+
+## When to wait
+
+Wait when you need the Mac in the next hour. Wait when something is already red. In all other cases, go: a security fix that stays on our side does nothing for you.
+
+Then read the last words on the screen. If they are green, drink the coffee while it is still hot. Tommy never stopped sleeping, and that was the plan.

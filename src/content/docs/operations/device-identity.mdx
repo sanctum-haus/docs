@@ -1,0 +1,351 @@
+---
+title: Device Identity
+description: How Sanctum keeps enforcing the right devices when MACs rotate, names lie, and consoles hide — columbo pinning, the paused-MAC ledger, and the 2026-07-18 naming audit.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Luggage tags on a wire, one drifting loose from its suitcase](./images/hero-device-identity.png)
+
+A curfew rule is a promise attached to a MAC address. Both halves of that
+sentence rot. iOS and SteamOS rotate MACs by design. Mesh extenders re-translate
+them on every reconnect. And the labels every dashboard shows were copied from
+whichever system guessed first. On 2026-07-18 we found out how far the rot had
+gone — and rebuilt identity handling so it cannot recur silently.
+
+## The discovery: enforcement theater
+
+The consoles' enrolled MACs — PS5, Switch — were absent from the Firewalla's
+**entire post-April host history**. 184 devices. Zero matches. Every console
+"block" since the network migration had been a valid policy applied to an
+address nothing wears: the closed loop verified the *rule*, never the *device*.
+Meanwhile a live Xbox One sat ungoverned on the network, mislabeled as a
+guest's iPhone. Two smart-TV panels streamed nightly past the
+curfew — because the "TV" screens enforced an ESP32 sensor and a lawn sprinkler.
+The rule fired. Nobody was home at the address.
+
+<Aside type="caution" title="The lesson">
+Closed-loop verification must close the loop on the **device**, not the rule.
+A policy can be perfectly applied to a ghost. The fix is identity that follows
+the hardware: names and pins derived from what the device *broadcasts*, not
+what a dashboard once guessed.
+</Aside>
+
+## Columbo screen pinning
+
+Consoles don't advertise mDNS device-info. But their DHCP lease hostnames are
+stable identities: `XboxOne`, `PS5-*`, `steamdeck`. Columbo
+(`~/.sanctum/bin/columbo/phonebook.py`, launchd every 300 s) reads the box's
+dnsmasq leases; each screen's hostname → current MAC gets pinned into
+`phonebook.json` under `_screens`, with a rolling 14-day history of previous
+MACs.
+
+<Aside type="tip" title="Update (2026-11-13): both Bonjour paths are now live">
+This page noted on `2026-08-09` that local Bonjour phone pinning had never
+fired once across 9,722 log lines ([the earlier account](/operations/2026-08-09-four-devices-one-iphone/)).
+Tracing a nameless curfew guest on `2026-11-13` exposed the two silent bugs
+behind that silence: `haus.sanctum.columbo-phonebook` invoked bare Homebrew
+`python3` (losing `zeroconf` on Python minor upgrades across 9,494 ticks), and
+`mac_for_ip()` called `arp -n <ip>` instead of `arp -an` on dual-NIC `manoir`,
+returning `-- no entry` for every `ifscope` ARP row even when iPads and phones
+were awake on Wi-Fi. Pinning `zeroconf==0.154.0` in `requirements-venv.txt`
+with venv self-re-exec plus a `/usr/bin/dns-sd` fallback, switching ARP lookup
+to `arp -an` with Firewalla host-table fallback, persisting all LAN Bonjour
+adverts (including guests) to `mdns-seen.json`, and blocking
+`columbo-identify-quarantine.py` from writing `device-*` / `Watch`
+placeholders into `device-canon.json` brought direct `mdns` pinning live
+alongside Firewalla's 24/7 view.
+</Aside>
+
+The engine enforces **static config ∪ live pins** at every site — curfew loop,
+holds, wake, reconciler ground truth, drift repair, daily reaper, and the
+parent-facing Block Now / override / homework handlers. Worst-case latency from
+a mid-curfew rotation to re-block: ~4 minutes (columbo pass ≤120 s + 60 s
+phonebook TTL + one reconciler tick). A **never-seen console joining
+mid-curfew** is faster. Discovery fires an immediate columbo pass — the
+"nudge" — and busts the phonebook TTL. The pin lands, and the normal curfew
+path blocks it in **~60–90 seconds**.
+
+Hardening that survived a 30-agent adversarial panel (25 confirmed findings,
+3 critical, all fixed pre-deploy):
+
+- **Last-known-good reads** — a corrupt/missing phonebook serves stale pins,
+  never `{}`; columbo aborts its pass rather than save emptiness over pins.
+- **Collision guard** — a pin may never claim a family phone or static device
+  MAC (hostname spoofing, extender aliasing). Refused + alerted.
+- **Stability under multi-lease** — the current pin holds while its lease is
+  live; extra matching MACs merge quietly into history. Notifications throttle
+  to one per (screen, MAC) per 6 h.
+- **DHCPv6 IAID lines are skipped** — field 2 must parse as a MAC.
+
+### At the chalet
+
+| | The hub | The chalet |
+|---|---|---|
+| Columbo tick | `haus.sanctum.columbo`, every ten minutes | `haus.sanctum.columbo`, every 600 s, as the operator: a copy of the hub's `bin/columbo`, not yet pinned by the hub |
+| Phonebook | `haus.sanctum.columbo-phonebook`, every 300 s | `haus.sanctum.columbo-phonebook`, every 600 s, a system job since 2026-11-22. Before that it was a login-session agent, which no headless reboot would start |
+| Naming suite | `test_columbo_naming.py` | runs on the hub only |
+| Where the whole box is listed | — | [Satellite Runtime](/architecture/satellite-runtime/) |
+
+## One device, two network cards
+
+Pinning follows a *name*. And half the hardware a haus shares has none to
+follow — a console's idle second NIC advertises nothing at all. That case, the
+single-target rule it broke, and how nameless TVs, receivers, speakers and
+printers stopped being treated as strangers are covered in
+**[Shared Hardware Identity](/operations/device-identity-shared-hardware/)**.
+
+## The paused-MAC ledger
+
+Firewalla pauses have **no expiry**. Before the ledger, a MAC that rotated away
+while blocked could stay paused forever, with no code path left to release it.
+Now every pause the engine applies is recorded in `paused_macs` and cleared
+only on verified unpause. A per-tick sweep releases any ledger MAC that no
+active enforcement state still claims. The ledger only ever contains Sanctum's
+own pauses. So the sweep can never release a block a parent set in the
+Firewalla app.
+
+## The naming audit
+
+A 6-judge + adversarial-verify panel audited all 181 devices across every
+naming surface. Thirteen Firewalla renames landed. Three `devices.yaml`
+structural defects were fixed: an Apple TV slot collision, an Amazon Echo
+masquerading as an Apple TV, a phantom Orbi-alias device. The classifier
+gained a family-device catalog — console/streamer/TV OUIs plus hostname hints,
+with a new `tv` category so smart-TV panels auto-enroll like consoles instead
+of streaming silently.
+
+**Trust order for device identity** (highest first):
+
+1. **OUI vendor** — authoritative for manufacturer, never for role.
+2. **DHCP lease hostname** — self-reported, strong (`XboxOne`,
+   `bhyve-bh1-*`), but spoofable: never let it *unlock* anything.
+3. **Live mDNS / port fingerprints** — Cast 8009/8443, AirPlay 7000/62078,
+   Roku 8060, Echo 55443+4070.
+4. **HA registry** — good for integrated devices.
+5. **Firewalla user name** — now corrected; keep it corrected.
+6. **Firewalla auto-bname** — junk. Historically the source of every impostor:
+   the Xbox as "a guest's iPhone", the Lutron bridge as "Alex's iPhone", a
+   Nuheat floor thermostat as "Bert's Mac Mini M4 Pro".
+
+The Orbi holds no independent names — it mirrors DHCP. Its toolkit registry
+(`orbi-registry.sh`) is now seeded with the canonical identities. Access the
+Orbi **only** through the Network Control API (`localhost:4007` on the Mini).
+The admin refuses SOAP in AP mode, and direct scraping is what created stale
+copies in the first place.
+
+## The evasion ladder
+
+Windu, who holds the security seat, models this as an adversary who wants one
+more hour of a game. Every way a device can present itself lands on a
+blocking path, ordered here from most to least cooperative:
+
+1. **Enrolled MAC** — blocked directly by static config at curfew.
+2. **Rotated MAC, recognizable hostname** — columbo pin follows it;
+   first-join gets the nudge (~60–90 s), mid-curfew rotation ≤4 min.
+3. **Any MAC, recognizable vendor OUI** — auto-assigned to shared devices,
+   reconciler blocks within ~2 min. If the MAC is a **NIC sibling** of an
+   already-enrolled screen it joins that screen instead, inheriting its
+   schedule; appearing mid-curfew, it is blocked on the spot rather than at the
+   next onset — that window is exactly when a kid switches cable.
+4. **Spoofed MAC and renamed hostname, joining during curfew** — the
+   unknown-device backstop pauses it at the iptables level in ~30 s.
+5. **Spoofed, renamed, and parked online *before* curfew** — the
+   curfew-start sweep catches it: at the rising edge of any child curfew,
+   every present-but-never-reviewed unknown device gets the same guest
+   pause (auto-released at wake, exempted by Holocron approval). This
+   closed the last hole: Xbox's manual "Alternate MAC address" setting plus
+   a console rename plus patience used to survive the night.
+
+The sweep is edge-triggered. A parent's manual mid-curfew unpause is
+respected until the next curfew start. Devices that join during the *day*
+go to the review queue: a deliberate
+operator decision (2026-05-24: review-before-bed, not phone-buzzing). But
+curfew now catches them even when nobody reviewed.
+
+<Aside type="note" title="Xbox and MAC randomization">
+Xbox OS has **no automatic MAC randomization** — the pinned console wears
+its real Microsoft hardware OUI. The threat model is the manual "Alternate
+MAC address" setting: rung 4 and 5 exist because any kid can type a
+MAC. iOS/Android private addresses and SteamOS randomization are rung 2.
+</Aside>
+
+## Display-name renames cannot drop curfew
+
+Renaming a device in the Firewalla app, on AirPlay, or via DHCP hostname
+changes **labels**, not identity. Enforcement keys on the **MAC** (static
+config ∪ columbo pins). A kid who renames `Living Room Apple TV` to
+`Playroom` — or anything else — keeps the same enforce set.
+
+What the engine does on every discovery tick when a known MAC presents a
+new name:
+
+1. **Remember aliases** — old and new labels land in `device_aliases`
+   (SQLite) so rotation matching still finds the device under either name.
+2. **Soft-update the in-memory display name** — Holocron / status stay
+   truthful without rewriting `devices.yaml` mid-flight.
+3. **Never remove the MAC** from known or enforce sets.
+
+Config can also list durable former names under `also_known_as` on a
+screen or personal device. Hostname matching (columbo-style rotation,
+owner re-pin after Private Wi-Fi Address shuffle) uses, in order:
+
+- `hostname_patterns` globs
+- the screen/device `name`
+- `also_known_as`
+- remembered `device_aliases` for that MAC
+
+```yaml
+# devices.yaml (illustrative — real registry is gitignored haus config)
+screens:
+  playroom_appletv:
+    name: Playroom Apple TV
+    also_known_as:
+      - Living Room Apple TV
+      - Upstairs Apple TV
+    macs:
+      - "FA:CE:DE:CA:CA:01"   # identity — rename-proof
+    schedule:
+      holiday: { curfew: "21:45", wake: "08:00" }
+```
+
+<Aside type="caution" title="Rename is not a loophole; ghost MAC still is">
+If the *hardware address* changes and no pin/alias path follows it, that
+is a rotation problem (rungs 2–5 above), not a rename problem. Renaming
+alone never clears a curfew. Treating the Firewalla display name as the
+enrollment key was the bug class this closes.
+</Aside>
+
+### Unknown OUI is not automatically an intruder
+
+Private Wi-Fi Address and some classifiers report a **new MAC with no
+recognizable OUI**. If that host still advertises an enrolled screen's name
+(or matches `hostname_patterns` / `also_known_as`), the engine **pins the
+MAC and does not guest-pause**. Only true strangers hit the
+unknown-during-curfew quarantine. TVs at a second site (shared devices on a
+satellite Purple) stay media, not intruders.
+
+## Flow / OUI screen identity (2026-08-04)
+
+Some screens never give Columbo a usable name. Meta Quest Wi-Fi Private
+Address is the archetype: **no Meta OUI, no DHCP hostname**, only
+`Unknown-…` on the box — while live flows hit `graph.oculus.com`. Steam Deck
+and Switch are better (Valve/Nintendo OUI + hostnames when awake) but still
+rotate and can appear empty for days.
+
+The engine now enrolls those devices the same way parents expect curfew to
+work: **identity follows the hardware signal, then curfew follows the screen.**
+
+### Config surface (`devices.yaml` screens)
+
+| Field | Role |
+|---|---|
+| `macs` | Static pin floor (current known MACs) |
+| `hostname_patterns` | DHCP / Bonjour name globs (`*quest*`, `*steamdeck*`, `*switch*`) |
+| `oui_prefixes` | Hardware vendor blocks (Valve `2C:A1:F2`, Nintendo `48:F1:EB`, …) |
+| `flow_host_patterns` | Distinctive DNS hosts (`oculus.com`, `steampowered.com`, `nintendo.net`) |
+
+Columbo **device-canon** (`~/.sanctum/firewalla/device-canon.json`, exposed as
+`columbo-overrides.json`) holds the Firewalla display name so rename survives
+empty DHCP (`Meta Quest (Alex)`, `Nintendo Switch 1`, …). Engine load seeds
+overrides for every static screen MAC.
+
+### Adoption path
+
+Every discovery tick (host list) and every other tick (flow sample):
+
+1. Score screens that match hostname / OUI / flow host.
+2. Resolve **one** target via `_resolve_identity_screen`:
+   - already enrolled → refresh name only
+   - hostname hit → that screen
+   - NIC sibling of enrolled MAC → that screen
+   - **empty `macs` slot among matches** → fill it (Switch 2 gets the next
+     unenrolled Nintendo device when Switch 1 is already filled)
+   - sole match (Quest, Deck) → adopt
+   - multi-filled ambiguous → **do not auto-adopt**; log `AMBIGUOUS … identity`
+3. `_adopt_mac_to_screen` writes the MAC into `devices.yaml`, Columbo override,
+   bridge rename, clears guest-stranger state, and **blocks immediately** if
+   that screen's curfew is already active.
+
+### Curfew stranger rejoin (same ship)
+
+Unknowns offline at curfew-start used to miss the rising-edge sweep, then
+rejoin later without re-triggering first-discovery (registry restore
+puts them in `_known_macs`). Offline→online during child curfew now
+auto-pauses unreviewed strangers (`unknown-rejoin-during-curfew auto-pause`).
+Parent-approved guests and yaml-enrolled screens are exempt.
+
+### Four screens as an example
+
+| Screen key | Identity | Notes |
+|---|---|---|
+| `meta_quest` | MAC + oculus flow hosts | Private MAC; flows are the reliable signal |
+| `nintendo_switch_1` | MAC `FA:CE:DE:CA:CA:05` + Nintendo OUI/flow | Nightly curfew already closed-loop |
+| `nintendo_switch_2` | Empty slot + same Nintendo signals | First new Nintendo device fills here |
+| `steam_deck` | Empty + Valve OUI + Steam flows | Auto-adopts on first Deck Wi-Fi / Steam host |
+
+Apple Vision Pro advertises `RealityDevice` — classified as **Apple / personal**,
+not Meta Quest. Do not enroll it as a child's screen.
+
+### Operator checks after a rotation
+
+```bash
+# Screen inventory (Quest should show is_screen + Meta Quest name)
+curl -s http://127.0.0.1:4077/screen/devices | jq '.devices[] | select(.is_screen)'
+
+# Status device_count > 0 for quest / switch_1; deck / switch_2 after first sighting
+curl -s http://127.0.0.1:4077/screen/status | jq '.screens[] | select(.key|test("quest|switch|steam|ps5"))'
+
+# Adopt / rejoin lines
+grep -E 'SCREEN IDENTITY ADOPT|unknown-rejoin-during-curfew|AMBIGUOUS'   ~/.sanctum/logs/force-flow.stderr.log | tail -20
+```
+
+Unit coverage: `tests/test_quest_flow_identity.py`,
+`tests/test_unknown_rejoin_curfew.py` in `sanctum-screen-time`.
+
+## Continuous label reconcile (2026-08-05)
+
+Columbo's 10-minute apply tick now treats **`~/.sanctum/screen-time/devices.yaml`
+as the enrollment name SoT**:
+
+1. Load every screen / personal / shared MAC → display name.
+2. Merge into **device-canon** (`columbo-overrides` symlink).
+3. Force Firewalla renames for enrolled MACs (`source=sanctum-registry`).
+4. Repair **vendor/name pollution** (e.g. NETGEAR OUI labeled as an iPhone
+   from stolen Bonjour) with `vendor-mismatch-repair`.
+5. Force-flow discovery also runs `_reconcile_enrolled_labels` each tick so
+   labels cannot drift between Columbo passes.
+
+Placeholder yaml stubs like `iPhone (private)` never overwrite a better live
+Bonjour name. Screens and intentional names (Alex's iPhone, Meta Quest,
+Switch, …) always win.
+
+## Verifying it works
+
+```bash
+# Columbo pins (should show every powered-on console)
+python3 ~/.sanctum/bin/columbo/phonebook.py report | jq ._screens
+
+# A screen's live enforce set = static ∪ pins
+curl -s -H "Authorization: Bearer $(cat ~/.sanctum/secrets/screen-control-token)" \
+  http://127.0.0.1:4077/screen/status | jq '.screens[] | select(.key=="xbox_one")'
+
+# Ledger should be empty when nothing is intentionally blocked
+sqlite3 ~/.sanctum/screen-time/usage.db 'SELECT * FROM paused_macs'
+
+# Rename aliases remembered for a MAC (after a live rename tick)
+sqlite3 ~/.sanctum/screen-time/usage.db \
+  "SELECT alias FROM device_aliases WHERE mac='FA:CE:DE:CA:CA:01'"
+```
+
+Live E2E on ship day: block → box shows the pinned MAC paused → ledger row →
+expiry → verified release → ledger clear, in under 15 seconds — run on the
+Xbox and a smart TV, on the deployed binary.
+
+Rename-resilience E2E (2026-07-23): enrolled Apple TV renamed on the Gold Pro
+while curfew was active — Force Flow still reported blocked, the box kept
+streaming DNS blocks on the same MAC, and hostname match still resolved both
+the old and new labels to the same screen key.
+
+The promise still lives at a MAC address. The difference now is that the MAC
+can't quietly walk away from it.

@@ -1,0 +1,82 @@
+---
+title: "2026-11-22: The Manor Knocked a Hundred and Seventy-Four Times"
+description: "A read-only audit of the chalet finds the hub's own security job asking the satellite to install macOS and restart, 174 times, and traces the November outage to an install of the same kind that went through on 1 November; NuHeat links that die thirty days after each login; and what landed that night."
+heroImage: "./images/hero-2026-11-22-the-manor-knocked-a-hundred-and-seventy-four-times.png"
+heroPrompt: "A technical pencil sketch on dark slate paper of an hourglass resting on the sill of a frosted log-cabin window, its last grain of sand suspended mid-fall, while outside the glass a single trail of footprints in deep snow runs up to the cabin door and back down the slope, again and again, worn into a trench; the hourglass alone is ringed by a soft amber halo. Cinematic sci-fi concept art, dark background, clean lines, pencil sketch style, amber localized accent lighting, no text."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![A pencil sketch of an hourglass on a frosted cabin windowsill, its last grain caught mid-fall in an amber halo, while one trail of footprints wears a trench to the door and back, over and over](./images/hero-2026-11-22-the-manor-knocked-a-hundred-and-seventy-four-times.png)
+
+`Failed to evaluate LAContext, bail.` The chalet wrote that line 174 times in eight days. Each time, something had logged in from the manoir and asked it, with `sudo`, to install macOS and restart. Each time, macOS asked for the owner's password, and the install gave up.
+
+The one time it went through, on the first of November, the chalet restarted and its vault stayed locked for most of the next three weeks. That was the night's biggest finding. It was not the only one.
+
+## Seven auditors and a verdict
+
+The chalet was audited on Sunday afternoon by seven read-only passes, each run on the chalet itself: its launchd jobs, its file system, its hardening, its readiness for Sanctum 1.0, its standing against the EETISMAD bar, what Yoda asks of it, and a last pass that filled the gaps the others left. Nothing changed while they worked. The engine got only GET requests, and nobody went near [Ahsoka](/agents/ahsoka/)'s brain, which was still inside its soak.
+
+The verdict had two halves. Enforcement works: the chalet runs the hub's exact Force Flow build, its gate, policy and fleet receiver are byte-identical to the landed code, and the suites were green again that afternoon, 201 gate tests, 85 broker tests and 33 fleet tests. Everything else was unfinished. None of the nine hardening steps had landed. Only the fleet-managed build met the Deployed letter; seven of the nine system job definitions on the box had no tracked copy anywhere. And the installed `sanctum-cli` still rejected the chalet's own configuration, because the 1.0 that understands it had not been cut.
+
+The inventory that came out of it is now a chapter of its own, [Satellite Runtime: the Chalet](/architecture/satellite-runtime/).
+
+## A hundred and seventy-four knocks
+
+The gap-filling pass followed the logins. About once an hour, six sessions arrived from the manoir on the hub's general automation key, the lane the boundary design keeps for a human at a keyboard. They ran `tailscale`, Homebrew, `softwareupdate --schedule`, `defaults`, `colima status` and `softwareupdate -l`, and left a stamp in `/tmp` named for [Windu](/agents/windu/).
+
+On the manoir, Windu's hourly doctor runs `--armed`, and its runtime check hands off to the threat watch's patcher. For the remote Macs, that patcher upgrades security formulae, rolls pinned runtimes such as `node` and `restic` with Homebrew's cleanup off, re-enables macOS update settings with `sudo`, realigns `tailscaled`, and for one host in a set of one, `REMOTE_MACOS_RESTART_HOSTS = frozenset({"chalet"})`, installs any recommended macOS update with `--restart` when its conditions are met. They were.
+
+From 14 November it tried every hour. It also moved the chalet's runtimes outside fleet parity: two `node` builds on the 15th, the second of them the one the Firewalla bridge has run since the reboot, a new `restic` on the 19th, and, most likely, three in-place swaps of `tailscaled` earlier in the month. Fleet parity checks the build the hub deploys. It had no field for the runtime underneath it, so nobody compared.
+
+## The first of November
+
+At 19:52 on Sunday, 1 November, the same kind of install ran. macOS accepted it, scheduled a restart for after logout, and went down a few minutes later. The vault did not open again until 11 November, and after another reboot on the 12th it stayed shut until the 20th, behind a one-shot unlock that had already given up.
+
+That install is now the recorded root cause of the November outage.
+
+The fix belonged to the hub, and it landed that night, in `sanctum-config` `565b0e5`: the chalet left Windu's installs and runtime rolls.
+
+## The key with a thirty-day clock
+
+In July both hauses moved their floor heating to the `nuheat_conductor` integration after the vendor retired its old API ([The Cloud That Moved Out](/operations/2026-07-24-the-cloud-that-moved/)). The audit found both links dead.
+
+The manoir's dates tell the story. Its NuHeat entry was created on 24 July at 23:03 UTC. It last saved a token on 23 August at 22:45 UTC, 29.99 days later, and never again. A refresh token that dies thirty days after its login, however often it is refreshed, is almost certainly the rule, and every NuHeat link the haus makes dies on that schedule. The manoir's floors have most likely been dark in Home Assistant since late August; the 17 November change on their record was a Home Assistant restart. The chalet's copy last saved a token on 27 July. Its refresh now gets an HTTP 400 from the vendor's identity server, and all nine of its climate entities read `unavailable` across everything the recorder kept.
+
+Nobody noticed, for the reason the July note gave: an `unavailable` entity is a state, not an error. The thermostats kept running on their own; only the haus lost sight of them.
+
+The fix is in two parts. A human signs NuHeat in again, and will have to every thirty days until the vendor changes the rule.
+The second part, a doctor for the chalet's Home Assistant that Ahsoka owns, waits for its own landing.
+
+## The reboot that was Apple's
+
+The chalet rebooted at 03:31 that morning, and this time the hub was innocent. macOS's own automatic install armed itself at 02:54 and committed at 03:21. The vault unlocked itself six and a half minutes after boot through both witnesses, the engine and bridge came up the moment their tokens could be read, and the hub's fleet pulls resumed every 15 minutes.
+It went well this time. The rule stands all the same: OS updates belong in an operator sitting, outside curfew, with the unlock drill.
+
+## What landed tonight
+
+| Piece | Where | State |
+|---|---|---|
+| Gate 1.1: `devices`, `curfews` and `house`, all read-only | `openclaw-skills` `7dbdaa5`; K1 `p03` | In place |
+| A root-owned watchdog that writes the enforcement ledger and never counts a kick as a heal | `sanctum-config` `fb63840`; K1 `p02` | In place |
+| Ahsoka's Home Assistant doctor | `sanctum-config` `fb63840`; K1 `pH` | Waits |
+| A fleet page when the engine answers while its loop is stale or it reports enforcement not ready during a curfew | `sanctum-config` `fb63840` | In place |
+| Hardening, phase by phase, as the [runtime chapter](/architecture/satellite-runtime/#hardening-and-its-kits) lists it | K1 | `p01,p02,p03,p04,p06,p07,p09,p10,p12` |
+| Five orphan jobs retired (Q5) | K1 `p10` | In place |
+| The phonebook made a system job | K1 `p10` | In place |
+| The chalet out of Windu's installs and rolls | `sanctum-config` | In place |
+
+## Status
+
+**Landed, 2026-11-22.** K1's runs installed phases `p01,p02,p03,p04,p06,p07,p09,p10,p12`, and K1-check printed `CLEAN pins=c8d098a9b1dae784eaa0c888e2898a100dcb72d73d59749c7e6f577592ccf468`. The gate, the watchdog and the kits behind them are merged in `openclaw-skills` `7dbdaa5` and `sanctum-config` `fb63840`, and the chalet stays in fleet parity.
+
+## Lineage
+
+- [2026-11-21: Thirteen Knocks From the Pine Outpost](/operations/2026-11-21-thirteen-knocks-from-the-pine-outpost/) — the wall, the lanes, and the night before
+- [2026-07-24: The Cloud That Moved Out](/operations/2026-07-24-the-cloud-that-moved/) — the NuHeat migration whose logins expired in August
+- [2026-10-22: The Sentinel That Patches the Fleet](/operations/2026-10-22-the-sentinel-that-patches-the-fleet/) — where Windu's patching across nodes began
+- [Satellite Runtime: the Chalet](/architecture/satellite-runtime/) — the inventory this audit produced
+- [Vault Armor](/architecture/vault-armor/) — the unlock that waits for the hub
+- [Windu](/agents/windu/) and [Ahsoka](/agents/ahsoka/) — the two agents in this story
+
+Thirteen knocks went out from the pine outpost the night before, and none came back. This count ran the other way: a hundred and seventy-four from the manor, each asking the chalet to restart, each stopped by a password prompt. The rule was always that the hub opens the doors. It never said that every hand on the hub's side should be free to knock.

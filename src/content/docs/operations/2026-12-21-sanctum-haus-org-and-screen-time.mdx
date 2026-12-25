@@ -1,0 +1,45 @@
+---
+title: "2026-12-21: Opening the Sanctum Haus Organization"
+description: "How a seven-seat Jedi Council ruling moved four public Sanctum repositories into the sanctum-haus GitHub organization, built a three-layer PII firewall, and staged a zero-history clean-room export of sanctum-screen-time."
+heroImage: "./images/hero-2026-12-21-sanctum-haus-org-and-screen-time.png"
+heroPrompt: "Architectural silver-graphite sketch on deep matte obsidian slate of four forged brass archive vaults passing cleanly through an illuminated electric-teal glass gateway into an octagonal open-source citadel while a fifth sealed vault sits behind a triple-beam amber security sieve, crisp technical crosshatching, generous dark negative space, 16:9, zero text, zero numbers, zero letters, zero logos"
+---
+
+![Architectural silver-graphite sketch on deep matte obsidian slate of four forged brass archive vaults passing through an electric-teal glass gateway into an octagonal open-source citadel while a fifth sealed vault sits behind a triple-beam amber security sieve](./images/hero-2026-12-21-sanctum-haus-org-and-screen-time.png)
+
+Public software does not belong beside forty private home repositories. One wrong click leaks a lifetime. One mis-scoped token can expose family names, home network identifiers, or a live SQLite database that no force-push can recall once scraped.
+
+We wanted to productize `sanctum-screen-time` under a clean, lowercase, container-safe organization (`sanctum-haus`). Before moving a single repository, we summoned all seven attested [Jedi Council](/architecture/agents/) seats (`x-sanctum-no-fallback: 1`) and encoded their ruling in declarative Org-as-Code tooling.
+
+## The seven-seat Council boundary
+
+All seven seats agreed on two firm rules. Keep `homebrew-sanctum` under its exact name so existing taps and redirects keep working, and never flip the private `sanctum-screen-time` repository public in place.
+
+1. **Public platform org (`sanctum-haus`):** Receives four transferred repositories with full git history preserved in strict order (`sanctum-docs`, `sanctum-haus`, `homebrew-sanctum`, `sanctum-cli`), plus a new org-wide `.github` hub.
+2. **Private home firewall:** Every personal automation, backup, and configuration repository stays private on the personal account. Transferred names are never recreated there, so GitHub 301 redirects stay alive.
+3. **Zero-history clean-room export:** `sanctum-screen-time` ships as a dedicated, single-commit clean-room repository created private first behind automated scans.
+
+| # | Repository | Mode | Live gate verified |
+|---:|---|---|---|
+| 1 | `sanctum-haus/.github` | New public hub | Org profile, `SECURITY.md`, `CONTRIBUTING.md`, SHA-256-verified MIT `gitleaks` + structural guard green |
+| 2 | `sanctum-haus/sanctum-docs` | Transferred (history intact) | `532` pages checked (`0` errors), `install.sh` hash verified, Cloudflare Pages deploy green |
+| 3 | `sanctum-haus/sanctum-haus` | Transferred (history intact) | `FSL-1.1-ALv2` license added, Cloudflare Pages deploy green (`HTTP/2 200`) |
+| 4 | `sanctum-haus/homebrew-sanctum` | Transferred (name preserved) | Apache-2.0 license added, formula bumped to `v1.0.22`, arm64 bottle build queued |
+| 5 | `sanctum-haus/sanctum-cli` | Transferred + `v1.0.22` cut | Keyless Sigstore OIDC + SLSA v1 provenance verified under `sanctum-haus/sanctum-cli` |
+| 6 | `sanctum-haus/sanctum-screen-time` | Clean-room zero-history (private) | `0` findings across all 3 firewall layers; `1,282` tests + `91.45%` coverage green on Ubuntu CI |
+
+## Why the PII firewall stays split
+
+One seat caught a trap everyone else missed. Committing a personal denylist into a public CI workflow publishes the very names it exists to hide. So we split the gate into three fail-closed layers:
+
+- **Public structural guard (`public-leak-guard.py`):** Lives in `sanctum-haus/.github` with zero personal identifiers. It blocks SQLite databases, private keys, non-synthetic MACs, Tailscale MagicDNS names, RFC 6598 CGNAT IPs, real macOS user paths, and real phone numbers.
+- **SHA-256-verified MIT `gitleaks` CLI:** Runs in GitHub Actions without paywalled org-action licenses, scanning both the working tree and full git history.
+- **Private export guard:** Stays inside private local configuration, checking household terms before any clean-room export can push.
+
+We did not trust the firewall on paper. We proved it with fault injection across six planted leak classes (`6/6` blocked with exit code `1`), then ran the full `sanctum-screen-time` suite on the scrubbed export. That run caught two subtle bugs before a byte hit GitHub: PyYAML parsing all-numeric synthetic MACs as base-60 integers, and IEEE OUI prefixes needed by console sibling tests.
+
+## Declarative Org-as-Code (`sanctum-github`)
+
+GitHub blocks free org creation from the API behind web verification. Everything after that click belongs in code. We shipped `sanctum-github` to check lowercase handle availability, open the creation page once, harden the org profile and Push Protection, run mirror-gated transfers, update remotes across all three fleet hosts, and gate every clean-room publish behind the three-layer firewall.
+
+Explore the org at [https://github.com/sanctum-haus](https://github.com/sanctum-haus) or install the latest signed CLI with `brew install sanctum-haus/sanctum/sanctum-cli`.

@@ -1,0 +1,175 @@
+---
+title: Installation
+description: The detailed reference for installing Sanctum on your Mac, step by step, with the edge cases. If you just want the short path, see Quick Start.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+![Tommy supervises the Mac Mini setup: quality assurance by feline](./images/tommy-mac-mini.png)
+
+The Mac Mini has been out of the box maybe four minutes. Tommy is already sitting on top of it like he personally financed the hardware. (He has audited every Mini that ever ran Sanctum and rejected zero: a generous grading curve, though the cat has never missed.) Your terminal is open, the cursor is blinking, and you're about to give a sandwich-sized puck a copy of your documents and a model that answers without the cloud. A backup you've never restored is just fan fiction, and most smart hauses run exclusively on fan fiction. Not yours. Not tonight.
+
+Want the short version? Go to [Quick Start](/getting-started/quick-start/): same installer, zero director's commentary. Stay here for the edge cases. This page is about version <Fact name="cli.checked" />.
+
+## The canonical install path
+
+Sanctum ships through the **Homebrew tap** at `sanctum-haus/homebrew-sanctum`. The tap installs `sanctum-cli`, 1 Python package that handles the backup, the keys, the network pairing and the local engine.
+
+<Steps>
+
+1. **Install Homebrew** if missing.
+
+   ```bash
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   ```
+
+   Homebrew installs under `/opt/homebrew/` and asks once for your administrator password (Apple creating `/opt/` directories, not Homebrew getting nosy). Confirm with `brew --version`.
+
+   <Aside type="tip">
+   A brand-new Mac may prompt for Apple's Command Line Tools on first install. Let Apple have its moment: a one-time macOS tax.
+   </Aside>
+
+2. **Install `sanctum-cli` from the tap.**
+
+   ```bash
+   brew install sanctum-haus/sanctum/sanctum-cli
+   ```
+
+   This installs Python 3.12 and `restic` if missing, and a private venv under Homebrew's `libexec` with `sanctum-cli` and its 66 SHA-256-verified dependencies. It symlinks `/opt/homebrew/bin/sanctum`. On macOS 15 or later, nothing is built on your Mac.
+
+   `curl -fsSL https://sanctum.run/install.sh | bash` does steps 1 and 2 for you, adds the signed Node.js, and asks about the rest.
+
+   Confirm:
+
+   ```bash
+   sanctum --help
+   ```
+
+   The verbs you need first are `onboard`, `status`, `backup`, `keys`, `haus`, `council`, `ui` and `update`.
+
+3. **Run one-shot onboarding.**
+
+   ```bash
+   sanctum onboard --recipe family
+   ```
+
+   Onboarding walks five chapters (**Welcome → Your Data → You → Your AI → Your Network**):
+
+   - **Your Data** measures the `family` recipe (~5 GB), makes a private bucket in your Cloudflare R2 account and tests it. It offers a copy of the backup key and makes the first backup. If you have a `~/.zshrc`, it restores that file and compares it with the original. Then it offers a backup by itself, every day at <Fact name="cli.backup_at" />.
+   - **You** asks for your name, your phone number for alerts, and who lives with you. You can skip each of these.
+   - **Your AI** offers Claude and Gemini. Both are optional. Claude takes your own Anthropic API key, and Anthropic bills what you use. The setup tries a key first. Prompts to them leave your Mac [as you wrote them](/operations/privacy/). With a key, `sanctum chat` and `sanctum code` work without the local engine.
+   - **Your Network** looks for a Bell hub, an Orbi and a [Home Assistant](/getting-started/ha-green-setup/), which can bring the alerts of the local engine to your phone. It skips a Firewalla: its bridge is not in the download yet. Skip the chapter on a friend's Mac.
+
+   No cloud account yet? Type `later` and go on without a backup. After a no to "proceed?" or to the real backup, onboarding stops. You can run it again.
+
+   At the finish, a green panel prints **"Your Sanctum is alive, &lt;your name&gt;."** It also says if the next backups run by themselves.
+
+   <Aside type="note">
+   Other recipes: `operator` (your Sanctum, OpenClaw and Claude settings, with the dotfiles), `code` (`~/Projects`), or your own, under `cli.recipes` in `~/.sanctum/instance.yaml`.
+   </Aside>
+
+4. **Move the copy of the backup key off this Mac.** Did you type `later` when onboarding offered it? Make it now:
+
+   ```bash
+   sanctum keys backup ~/Desktop/sanctum-keys.enc
+   ```
+
+   Without a copy, the key exists only in the Keychain of this Mac. [Save the key first](/operations/backup-restore/#save-the-key-first) says where to put the file.
+
+5. **Install the local engine and the model.** This is optional, and it needs macOS <Fact name="brain.macos" /> or later and <Fact name="brain.memory_gb" /> GB of memory.
+
+   ```bash
+   sanctum haus install
+   sanctum council
+   ```
+
+   The first line checks your Mac before it downloads, and asks the model 1 question at the end. [Requirements](/getting-started/requirements/) has the sizes for each amount of memory.
+
+6. **Verify the install.** [First Run](/getting-started/first-run/) has the checks, and the red words that are normal on a new Mac.
+
+   ```bash
+   sanctum status
+   sanctum haus status
+   ```
+
+</Steps>
+
+## What you just got
+
+| What | Command | What to know |
+|---|---|---|
+| An encrypted backup | `sanctum backup schedule` shows if it repeats | Every day at <Fact name="cli.backup_at" />, if you said yes |
+| The key of that backup | `sanctum keys backup FILE` | On this Mac only, until you copy it away |
+| A health snapshot | `sanctum status`, `sanctum haus status` | You start it. The daily backup tells you itself when it needs you |
+| The local model | `sanctum council`, `sanctum ui` | Your words stay on this Mac |
+| Logs | `sanctum logs --list` | With the local engine, each log starts again at 10 MB |
+
+## What leaves your Mac
+
+- **Your backup**, encrypted on your Mac, to the cloud account that you chose.
+- **Prompts to Claude or Gemini**, if you added one of them. They go as you wrote them.
+- **Install steps.** The installer script sends the name of each step to us, without an identity. `SANCTUM_NO_TELEMETRY=1` turns it off.
+- **Version checks.** `sanctum status` asks at most once a day for the newest version. The `haus` commands ask each time you run them.
+
+There is no account with us, and Sanctum does not send your files or your conversations to us. [Privacy](/operations/privacy/) has the list.
+
+## When something goes sideways
+
+Most install runs work first time. The ones that don't usually hit one of these. [Troubleshooting](/getting-started/troubleshooting/) has more.
+
+### "Your Command Line Tools are too outdated"
+
+`brew install` checks for Xcode's Command Line Tools and refuses to build dependencies if they're missing or stale.
+
+```bash
+# Check what's installed
+xcode-select -p
+pkgutil --pkg-info=com.apple.pkg.CLTools_Executables
+
+# Install or update
+xcode-select --install
+```
+
+If the install dialog doesn't appear, check System Settings → Software Update; Apple sometimes routes CLT updates through there.
+
+### "R2 rejected credentials (403)"
+
+Your R2 API token has the wrong permission. The wizard makes a new bucket, and [Cloudflare allows that](https://developers.cloudflare.com/r2/api/tokens/#permissions) only to **Admin Read & Write**. Make a new token, then run the wizard again:
+
+```bash
+sanctum cloud setup
+```
+
+After a run that failed halfway, look in your Cloudflare dashboard and delete an empty `sanctum-restic-` bucket if there is one.
+
+### The backup key is not found
+
+This shows up if you run `sanctum` with `sudo` (don't) or from a different Mac account. Sanctum stores credentials in the Keychain of the user who did the onboarding. Run it as that user.
+
+### "The brew tap failed to clone"
+
+If `brew install sanctum-haus/sanctum/sanctum-cli` fails to clone (Git LFS or a cloning error), your global Git hooks may be blocking it. Check:
+
+```bash
+git config --global core.hookspath
+```
+
+A custom path there means that those hooks run for Homebrew too. They must not fail when one of their tools is missing.
+
+### macOS asks again and again if node may read something
+
+If you keep seeing "node would like to access X", your node comes from a path that changes with each upgrade. The signed Node.js Foundation `.pkg` lives at `/usr/local/bin/node` and never moves. `sanctum.run/install.sh` checks its signature and installs it when no node is there.
+
+[TCC Identity Anchors](/architecture/tcc-identity-anchors/) explains why macOS remembers a path.
+
+## What's next
+
+- [First Run](/getting-started/first-run/): the checks, 1 by 1
+- [Backup & Restore](/operations/backup-restore/): the daily backup, and how to get your files back
+- [What Is Sanctum?](/getting-started/what-is-sanctum/): context on the why
+- [Family Pass installation](/getting-started/installation-family-pass/): the path that checks the installer before it runs
+
+If something fails and no page helps, `sanctum bug-report` collects what we need to see.
+
+Tommy has not moved. The puck under him has a copy of your documents to guard and a model to run now, and he considers both of them his.

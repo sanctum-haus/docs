@@ -1,0 +1,133 @@
+---
+title: Privacy
+description: What leaves your Mac, where it goes, who can read it, and how to turn each thing off. The honest version, kept in a short ledger.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+![A pencil sketch of a wooden chest with three brass keyholes on a clean desk; Tommy the Abyssinian sits beside it, one paw resting on a small ledger labeled "what crossed the threshold"](./images/privacy.png)
+
+A wooden chest sits on the desk, three brass keyholes, nothing spilled. Beside it, Tommy, the haus's Abyssinian and now a force-ghost, keeps one paw on a ledger titled *what crossed the threshold*. We read it for version <Fact name="cli.checked" />, line by line, against the code.
+
+## The short answer
+
+**Ask the local model, and your words stay on your Mac. Ask Claude or Gemini, and your words go to Anthropic or Google exactly as you wrote them.** No name, email address or phone number is removed first.
+
+**Your backup leaves your Mac encrypted.** The key stays with you. The GitHub option is the exception: it keeps a readable copy of your dotfiles, and only you can start it.
+
+**We count installs and Macs, without names.** We never get your files, your prompts, your replies or your keys.
+
+## Where your words go
+
+| You use | Where the prompt goes | Filter |
+|---|---|---|
+| `sanctum council`, `sanctum ui`, `sanctum yoda chat`, `sanctum chat` without a cloud key | The model on this Mac | Not needed: it does not leave |
+| `sanctum code`, and `sanctum chat` when Claude is your default | Anthropic, `api.anthropic.com` | None |
+| `sanctum vision`, and `sanctum chat` when Gemini is your default | Google, `generativelanguage.googleapis.com`, with the file that you attach | None |
+| Yoda on Signal | Through Signal, end-to-end encrypted, then the model on this Mac | Not needed |
+
+You start with the first row only. The others need a key or a command from you. No command moves a local question to the cloud by itself.
+
+With a key, `sanctum chat` asks your default. The setup says who that is, and `sanctum status` shows it as `default provider`. A second key does not change it, as long as the first one works. `sanctum chat --provider mlx_local` keeps a question on this Mac.
+
+`sanctum chat`, `sanctum code` and `sanctum vision` also work without the local engine, with your own key. Without a key they stop, and they send nothing.
+
+What the 2 companies do with your words:
+
+- **Anthropic** [deletes them within 30 days](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), and that page names the exceptions.
+- **Google** depends on your key. With a free key, [Google can use your words](https://aistudio.google.com/docs/terms) to improve its products, and people can read them. With a key that has billing, it does not.
+
+### What the filter does today
+
+The local router contains a filter for personal data. In this version it works only on a model that you add yourself through OpenRouter, and no setup step adds one.
+
+When the filter does not answer, the router refuses that request. It does not send it without the filter.
+
+If you read somewhere that Sanctum removes personal data before each cloud request, that sentence was wrong. We corrected it here.
+
+## What else crosses the threshold
+
+| What | Where it goes | When | Turn it off |
+|---|---|---|---|
+| Your backup, encrypted on your Mac | The bucket that you chose: Cloudflare, Backblaze or Google | When you run a backup, and every day if you switched that on | `sanctum backup schedule --off`, or do not set up a backup |
+| Your dotfiles, your Sanctum LaunchAgents and the lists of your apps, **not encrypted** | A private repository in your own GitHub account | After `sanctum cloud setup --backend github` and a yes | Do not choose GitHub |
+| Install steps | `hive.sanctum.run` | While the installer script runs | `SANCTUM_NO_TELEMETRY=1` or `DO_NOT_TRACK=1` |
+| Version check | `hive.sanctum.run` | `sanctum status`, at most once a day | `SANCTUM_NO_UPDATE_CHECK=1` |
+| The list of newest versions | `hive.sanctum.run` | `sanctum update`, `sanctum dragon`, and each `sanctum haus` install, status or update | No switch yet |
+| The Hive: your Mac in our count | `hive.sanctum.run` | When you say yes to it, then at most once a day | Say no, or `sanctum hive leave` |
+| The alerts of the local engine, only after you paired a Home Assistant and chose a phone | Your Home Assistant, then the push service of its app. That one is Google's, and [Google can read them](https://companion.home-assistant.io/docs/notifications/notification-details/) | When the engine has an alert | `sanctum onboard` again: `y` at `Change that?`, then `0` |
+| Downloads | Homebrew, GitHub, PyPI, Hugging Face, nodejs.org, and npm for Yoda | Install and update | Do not install that part |
+| A speed test | `speed.cloudflare.com` | `sanctum net speedtest` | Do not run it |
+| Your public address | `api.ipify.org` | Network commands such as `sanctum net` | Do not run them |
+
+### What each count contains
+
+- **Install steps.** The name of the step (8 names, from `bootstrap_started` to `yoda_completed`), the CLI version, the macOS version and a country of 2 letters. Cloudflare hosts our server, and it takes the country from your connection. The count holds no address and no machine ID. Continuous-integration machines are skipped.
+- **Version check.** The CLI version and the word "macos". No ID.
+- **The Hive.** A random ID, your chip, the memory, the macOS version, the country, the CLI version, the list of Sanctum parts that you use, if you finished onboarding, and which command sent it. Never a hostname, a user name, a file or a prompt.
+
+Today the Hive accepts only a Mac with an invitation. If you say yes without one, the server refuses you, but it has received this line 1 time. `sanctum hive leave` stops the count and erases your line on our server.
+
+You can [read the code of our server](/source/hive-pulse.txt). It does not read your IP address. The totals are public at `https://hive.sanctum.run/analytics`. For the first 10 Macs, that page also shows the chip, the memory, the country and the first day of each one.
+
+Each company in the first 2 tables sees what every website sees: the IP address of your connection.
+
+## What stays on your Mac
+
+- **The memory, the logs and the settings**, in `~/.sanctum/`. With the local engine, a log starts again at 10 MB. `du -sh ~/.sanctum/logs` shows their size.
+- **The list of the commands that you ran**, in `~/.sanctum/telemetry/cli.jsonl`. The folder has an unlucky name: Sanctum does not send this file to us. Only the `operator` recipe copies it, with the rest of `~/.sanctum`, into your own encrypted backup.
+- **The name of the app in front.** The local engine asks macOS for it every 30 seconds, so that it can stay quiet while you are in a call or record something. It holds only the newest name, in memory, and writes it nowhere.
+- **Crash reports.** They land in `~/.sanctum/logs/`. We don't see them unless you paste them in a bug report.
+
+## The key of your backup
+
+Your Mac encrypts the backup before the upload, with AES-256 and a random key that `sanctum onboard` makes. The cloud company stores blocks that it cannot read.
+
+That key exists only in the Keychain of this Mac until you copy it away. Onboarding offers that copy, and this line makes one at any time. If you lose the Mac without a copy, nobody can open the backup. There is no `sanctum forgot-password`, because there is no party who could reset something.
+
+```bash
+sanctum keys backup ~/Desktop/sanctum-keys.enc
+```
+
+That file is encrypted with a passphrase that you choose. It also holds the address of your backup and your other keys. [Backup & Restore](/operations/backup-restore/#save-the-key-first) says where to put it.
+
+## Credentials, and what a thief could do with them
+
+They live in the macOS Keychain, except the 3 lines marked "file".
+
+| Name | What it does for you | What a thief gets |
+|---|---|---|
+| `anthropic-api-key` | `sanctum code`, and `sanctum chat` when Claude is your default | Your credit at Anthropic, up to the limit in your console |
+| `google-ai-api-key` | `sanctum vision`, and `sanctum chat` when Gemini is your default | The same at Google |
+| `r2-access-key-id`, `r2-secret-access-key` | Writes your backup bucket | He can delete the backup. He cannot read it without the next line. |
+| `sanctum-backup-key` | Opens the backup | Your files, if he has the bucket too |
+| `bell-hub-admin`, `orbi-admin` | Lets the network commands sign in to your router | The admin page of your router |
+| `rclone.conf` (file), only with Google Drive | Writes your backup folder | All of that Google Drive |
+| `~/.sanctum/secrets/` (file) | The passwords that the local services use with each other, and the token of your Firewalla or your Home Assistant if you gave one | Your local network commands, and your Home Assistant |
+| `~/.sanctum/certs/` (file) | The certificates of the local engine | Access to the local model, from inside your Mac |
+
+If your Mac is compromised, don't deliberate. Make new keys on the website of each company, from another device, and delete the old ones there.
+
+## What we do not do
+
+- **No account with us.** You don't sign in to Sanctum. The programs run under your own macOS user.
+- **No tracker, no advertising, no crash reporter from another company.**
+- **No recovery through us.** We cannot open your backup, and nobody can order us to.
+- **No sale of data.** We do not have your files or your words. We have the counts on this page.
+
+## When you file a bug
+
+`sanctum bug-report` writes the report for you. It contains the versions, your chip, the memory, the state of the services and the self-test. It takes out keys, email addresses, your user name, your private network addresses, and phone numbers that start with a plus sign. Then it copies the text and opens a GitHub form in your browser.
+
+The text is in the address of that form, so GitHub receives it when the form opens. It becomes public only when you press the button. To read it before anything leaves your Mac, run `sanctum bug-report --no-open`.
+
+## The doctrine
+
+We learned this one the hard way. Our first family-facing service made an honesty mistake in April 2026: it claimed success when the work underneath had silently failed. The rule since then is short. We say what the code does, and nothing more.
+
+So hold us to it: if a line here does not match what Sanctum does, [open an issue](https://github.com/sanctum-haus/sanctum-cli/issues/new/choose). We fix the code or we fix the line. Tommy puts his paw back on the ledger either way.
+
+<Aside type="note">
+[TCC Identity Anchors](/architecture/tcc-identity-anchors/) explains the signatures on the programs that you install. [Security](/operations/security/) describes how the maintainers protect their own haus.
+</Aside>

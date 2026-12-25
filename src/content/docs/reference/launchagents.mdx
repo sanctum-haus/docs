@@ -1,0 +1,89 @@
+---
+title: LaunchAgents & LaunchDaemons
+description: Reference for all Sanctum-managed macOS LaunchAgents and LaunchDaemons. XML plists, because Apple said so.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![The template forge — where XML plists are stamped into existence with the precision of a bureaucracy that runs on cron](./images/launchagents-assembly.png)
+
+Sanctum manages a set of macOS LaunchAgents (user-level) and LaunchDaemons (root-level) that form the boot chain for the haus intelligence platform. Each plist is rendered from templates at `~/.sanctum/templates/launchagents/` by the `generate-plists.sh` script, which pulls values from `instance.yaml` and tokens from the macOS Keychain.
+
+You might wonder why these aren't written in a friendlier format. The answer is that Apple chose XML for process management configuration in 2005 and has been politely pretending that was fine ever since. The template system exists so you never have to touch raw plist XML. You're welcome.
+
+<Aside type="tip">
+Services with `KeepAlive: true` are automatically restarted by launchd if they exit. Services without KeepAlive run once at load and are not restarted. KeepAlive is the difference between "runs at boot" and "runs forever, whether it likes it or not."
+</Aside>
+
+## Boot Chain Overview
+
+LaunchAgents are loaded at user login. The ordering below reflects the logical dependency chain — launchd does not guarantee ordering, but `RunAtLoad: true` ensures all agents start promptly after login.
+
+In practice, everything starts within seconds of each other and sorts itself out. It's less of a chain and more of a stampede in roughly the right direction.
+
+## LaunchAgents
+
+Every Sanctum-managed user-level agent worth knowing has its own
+paragraph in the [LaunchAgent Catalog](/reference/launchagents-catalog/)
+— grouped by role (Core Infrastructure, AI & Voice, Network & Tunnels,
+System & Maintenance), each with port, KeepAlive setting, purpose, and
+the specific 3 AM incident that earned the paragraph. Twenty-three
+entries is a lot to scroll past on the way to a config tweak, so the
+catalog gets its own room.
+
+The catalogued labels all live in `~/Library/LaunchAgents/`, all
+follow the `com.sanctum.*` namespace, and all load at user-session
+start via `launchctl bootstrap gui/$(id -u)`. The documented core also
+renders from templates at `~/.sanctum/templates/launchagents/` —
+twenty-two templates today, against a long tail of hand-rolled and
+one-off plists that the generator has never met. The convention is the
+only thing standing between the haus and a screenful of little XML
+islands all doing roughly the same thing slightly differently.
+
+## LaunchDaemons
+
+Everything above runs as your user. Everything below runs in the `system/` domain. Sanctum runs a strict set of root/service-user daemons (`proxyd`, `force-flow`, `firewalla`, `castellan`, `watchdog-rust`, `vmnet`, `pfctl`, `bootstrap`), each documented on its own architecture page. The former plain-HTTP `:80` root reverse proxy was permanently retired on `2026-12-11` when every human-facing surface moved behind post-quantum TLS 1.3 (`X25519MLKEM768`), leaving zero listeners on port `80`.
+
+---
+
+## Plist Generation
+
+All plists are rendered from Mustache-style templates using values from `instance.yaml` and tokens from the macOS Keychain:
+
+```bash
+# Preview what would be generated (dry run)
+~/.sanctum/generate-plists.sh --dry-run
+
+# Generate and install all plists for enabled services
+~/.sanctum/generate-plists.sh
+```
+
+The generator:
+1. Reads each template from `~/.sanctum/templates/launchagents/`
+2. Checks if the corresponding service is enabled in `instance.yaml`
+3. Expands `{{PLACEHOLDER}}` tokens with config values
+4. Pulls secrets from the macOS Keychain using the configured `keychain_account`
+5. Writes the rendered plist to `~/Library/LaunchAgents/`
+
+The generator only manages user agents and never writes to `/Library/LaunchDaemons/`; system daemons are installed explicitly by `sanctum service-user install` and manifest-pinned setup scripts.
+
+---
+
+## Managing Agents
+
+Load or unload agents using `launchctl`:
+
+```bash
+# Load an agent
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sanctum.memory-vault.plist
+
+# Unload an agent
+launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.sanctum.memory-vault.plist
+
+# Check if an agent is running
+launchctl print gui/$(id -u)/com.sanctum.memory-vault
+```
+
+<Aside type="caution">
+The gateway (`com.sanctum.gateway`) should always be managed via `openclaw gateway start/stop`, not via raw `launchctl` commands. The CLI handles cleanup of state files and port locks. This is the third time these docs have told you this. There will not be a fourth.
+</Aside>

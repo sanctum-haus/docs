@@ -1,0 +1,68 @@
+---
+title: "2026-12-21: The Hidden Button That Severed the Mesh"
+description: "How a naive HTML form scraper inside a Sunday 4:00 AM resilience test rotated the Orbi 960 hidden backhaul password twice in 62 seconds, uncovered a false-positive Firewalla IoT quarantine on our mesh backbone, and drove a five-layer Wi-Fi hardening sprint."
+heroImage: "./images/hero-2026-12-21-the-hidden-button-that-severed-the-mesh.png"
+heroPrompt: "Isometric nocturnal cutaway of two illuminated houses linked across snow-covered pines by three glowing emerald and electric-teal wireless light bridges, each tower shielded inside a crystalline geometric prism dome against a faint crimson firewall lattice below, zero text, zero letters, zero numbers, dramatic volumetric chiaroscuro"
+---
+
+![Isometric nocturnal cutaway of two illuminated houses linked across snow-covered pines by three glowing emerald and electric-teal wireless light bridges, each tower shielded inside a crystalline geometric prism dome against a faint crimson firewall lattice below](./images/hero-2026-12-21-the-hidden-button-that-severed-the-mesh.png)
+
+Three mesh satellites turned magenta at 4:01 on Sunday morning.
+
+Not one alert fired. Throughout the day, the primary router carried forty-four devices alone while its three satellites sat dark. When [The Wizard](/agents/wizard/) walked past one of them late Sunday night after wrapping [One App to Rule the Haus](/operations/2026-12-20-one-app-to-rule-the-haus/), the satellite ring glowed solid magenta. Same symptom as the Sunday before. Two identical Sunday outages are never cosmic rays. Nobody touched the cables. Nobody changed a password.
+
+We pulled the router's encrypted diagnostic bundle over leaf-pinned TLS and read the timestamps line by line.
+
+## A form scraper that clicked the one button no human ever touches
+
+Every Sunday at 04:00, [Qui-Gon](/agents/quigon/)'s scheduled resilience test called `POST /reboot` and `POST /reboot_restore` on our local network-control daemon to verify that offline services survive a full mesh bounce.
+
+Months ago, before we discovered Netgear's native confirmation endpoint, an early helper implemented `orbi_reboot_mesh()` by scraping `name="..." value="..."` attributes out of `WLG_adv_qca.htm` and toggling the daisy-chain checkbox to force a radio restart. Buried deep inside that advanced page sits a submit button nobody meant to press:
+
+```html
+<button type="submit" id="gen_backhaul_pwd" name="gen_backhaul_pwd" value="1">
+  Generate a new hidden password
+</button>
+```
+
+The regex scraped `<button>` tags alongside `<input>` fields. At `04:00:40`, `POST /reboot` submitted `gen_backhaul_pwd=1` to `wlg_adv.cgi` and rotated the hidden 5 GHz-2 backhaul passphrase on the router alone. Sixty-two seconds later, `POST /reboot_restore` rotated it a second time. All three RBSE960 satellites woke up speaking the Friday passphrase from [The Mesh That Listened](/operations/2026-12-18-the-mesh-that-listened-and-the-models-that-adapted/) and spent the next nineteen hours rejected at the door.
+
+Fixing the root cause took three surgical cuts and one walk from satellite to satellite:
+
+1. **Native reboot form only:** `orbi_reboot_mesh()` now posts exclusively to `Reboot_confirm.htm` (`newgui_adv_home.cgi`), while `strip_forbidden_wlg_adv_keys()` strips `gen_backhaul_pwd` and `gen_bk_pass` at the parser boundary so backhaul credentials can never be rotated by code.
+2. **Fail-closed reboot interlock:** `POST /reboot` now returns `HTTP 409` unless the caller supplies explicit confirmation (`{"confirm": "REBOOT_ORBI_MESH"}`), and every mutator logs a `0600` record to `orbi-control-audit.jsonl`.
+3. **Serialized admin sessions:** Because Orbi's `lighttpd` allows only one authenticated admin session at a time, concurrent polls from [Yoda](/agents/yoda/) and `Sanctum.app` previously kicked each other into `multi_login.cgi` storms. A re-entrant `_ORBI_SESSION_LOCK` paired with a 15-second read cache cut concurrent poll latency under one millisecond.
+
+With the credential bug dead, we triggered the router's two-minute WPS sync window remotely over `:4007/satellites/sync` while [The Wizard](/agents/wizard/) tapped the physical sync button on each satellite. One by one, all three rings pulsed white, turned solid blue, and rejoined the mesh.
+
+## The firewall trap hiding underneath dynamic DHCP
+
+Re-syncing the satellites solved the wireless layer, then exposed a second silent fault right underneath it on [Sanctum Firewalla](/architecture/sanctum-firewalla/).
+
+Only the main router sat in Firewalla's `Infra` group with a static reservation. All three satellites still used dynamic DHCP leases, and Firewalla's cloud fingerprint engine had misclassified them as smart speakers. That triggered IoT Device Active Protect (`purpose: "dap"`), installing bidirectional MAC and IPset quarantine rules across our own Wi-Fi backbone. Worse, when one satellite rotated to a new lease, another device inherited its old address and had `3,517` packets silently dropped, TLS handshakes included.
+
+[Windu](/agents/windu/) and [Mothma](/agents/mothma/) locked down the perimeter so backbone radios can never be treated like untrusted gadgets again:
+
+| # | Layer | Fragile State Before Tonight | Military-Grade Posture Now |
+|---:|---|---|---|
+| 1 | Sunday 04:00 resilience timer | Unattended double mesh reboot | Disarmed; runs non-disruptive `3/3` satellite health check nightly |
+| 2 | Orbi HTTP control plane | Concurrent `multi_login.cgi` collisions | Global `_ORBI_SESSION_LOCK`, `15s` read cache, `HTTP 409` reboot interlock |
+| 3 | Firewalla classification | Dynamic DHCP + IoT `dap` block (`3,517` drops) | All 4 mesh nodes pinned to static IPs in `Infra` group (`0` `iptables` blocks) |
+| 4 | Config disaster recovery | Manual ad-hoc `.cfg` downloads (`0644`) | Daily `0600` `NETGEAR_RBRE960.cfg` snapshots taken only when `3/3` nodes are healthy |
+| 5 | Autonomous drift detection | Magenta LEDs went unnoticed for 19 hours | 5-minute `orbi-mesh-sentinel` + R2D2 `heal-orbi-magenta` auto-recovery |
+
+## Five-minute watchdogs that heal before anyone wakes up
+
+Silent failure was the real indictment. Nineteen hours went by. Zero alerts fired. A nineteen-hour satellite outage without a single page violated our core operational rule.
+
+We deployed `haus.sanctum.orbi-mesh-sentinel` on a five-minute `launchd` schedule (`Nice=15`, `LowPriorityIO=true`, zero hardcoded addresses via [Endpoint Resolution](/architecture/endpoint-resolution/)) and registered `heal-orbi-magenta` inside R2D2's deterministic supervisor (`25/25` recipes passing `--self-check`, `149/149` R2D2 tests and `11/11` Orbi and sentinel tests green). Every 300 seconds, the sentinel verifies five invariants:
+
+1. **AP-mode DNS health:** Probes `currentsetting.htm` over SPKI-pinned TLS and automatically invokes `heal-orbi-magenta.sh` if an empty AP-mode DNS field ever triggers the router magenta state.
+2. **Certificate pin integrity:** Verifies the live router leaf SHA-256 fingerprint against L2 ARP identity and `Model=RBRE960`.
+3. **Full satellite presence:** Asserts all three RBSE960 satellites report `online` with zero disconnected nodes.
+4. **Radio security invariants:** Confirms that every Wi-Fi network still uses the security mode it should, and that daisy-chain routing is active.
+5. **Firewalla backbone hygiene:** Automatically deletes any rogue `dap` or MAC block policy targeting an Orbi backbone radio and restores `Infra` group membership.
+
+Alerts debounce across two consecutive degraded ticks with a six-hour cooldown, paging both the shared Vault inbox and Signal only when a real fault persists, followed by a single recovery confirmation once all three satellites return green.
+
+Good infrastructure never asks a family to wonder what color a plastic tower is glowing in the dark. The cron job no longer kicks the cord at four in the morning, the firewall knows its own backbone by name, and the sentinel watches every five minutes so nobody else has to.

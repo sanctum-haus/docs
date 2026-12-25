@@ -1,0 +1,93 @@
+---
+title: ds4max - Local Flash at Haus Scale
+description: Memory-aware DwarfStar agent launcher on the 128 GB MacBook Pro for DeepSeek-V4.1-Flash-1214 (IQ2_XXS/Q2_K imatrix + Vision) with SSD streaming, haus doctrine injection, read-only fail-safes, and TB5 Auto-Dock synergy.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Pencil sketch of a MacBook memory gauge forking into a solid full-resident path and a dashed SSD-streaming path under a small bright star.](./images/hero-ds4max.jpg)
+
+`DeepSeek-V4.1-Flash-1214` (`IQ2_XXS/Q2_K` imatrix + Vision) runs cleanly on a 128 GB M4 Max MacBook Pro via `antirez/ds4 --ssd-streaming`. Fitting is not the same as shipping: launching a 104 GiB Metal workload blindly beside another wired GPU job or a 90 GiB desktop invites swap thrashing or Jetsam. `ds4max` is the admission gate and doctrine wrapper for `ds4-agent` in `~/Projects/Claude_Code`.
+
+**Updated:** 2026-12-17 · **Status:** Active · **Host:** MBP (M4 Max 128 GB)
+
+Weights stay on disk under `~/Projects/ds4/gguf/`. Wrappers live in `~/.sanctum-mbp/bin/` and reach `PATH` through `~/.local/bin` symlinks under the same durability rule as [gitsync](/architecture/gitsync/). Admission follows the [Capacity Doctrine](/architecture/capacity-doctrine/): measure wired RAM first, refuse bad loads before Metal allocates, and share the checkpoint cleanly with [TB5 Cluster Mode](/architecture/tb5-cluster-mode/).
+
+## What You Run
+
+```bash
+ds4max --check                         # read-only plan: never kills a running ds4
+ds4max --dry-run                       # read-only plan + exact exec line
+ds4max                                 # plan + launch ds4-agent with haus doctrine
+ds4max -p "..."                        # launch with an initial prompt
+ds4max --ssd-streaming-cache-experts 64GB  # cap expert cache for extra desktop RAM
+ds4max --ablate                        # attach v41-flash-1214.f32 (--dir-steering-ffn 0.65)
+test-ds4max                            # E2E smoke (planner + install + vault seam)
+```
+
+Defaults filled when you do not override them:
+
+| # | Knob | Default |
+|---:|---|---|
+| 1 | Model | `DeepSeek-V4.1-Flash-1214-IQ2_XXS-Q2_K-imatrix.gguf` (`340.60 GiB` on disk, `151.76 GiB` non-engram) |
+| 2 | Vision | `DeepSeek-V4.1-Flash-1214-Vision.gguf` (`--vision`, suppress with `--no-vision`) |
+| 3 | Residency | `--ssd-streaming` (auto 80% Metal budget on 128 GiB; `--prefer-full` refused with exit 2) |
+| 4 | Context & Thinking | `-c 131072`, `--think`, `--chdir ~/Projects/Claude_Code` |
+| 5 | System prompt | `ds4-agent` default sentence + `~/.sanctum-mbp/ds4/doctrine/doctrine.md` (fail-closed) |
+
+## Measured Capacity Math (2026-12-17)
+
+Measured on M4 Max 128 GiB (`antirez/ds4@f9d70f7` + Sanctum vault seam `@828b6ac`) with `--ssd-streaming` and `ctx=131072`:
+
+| # | Component | Measured Footprint | Notes |
+|---:|---|---:|---|
+| 1 | Engram tables (`blk.1`, `blk.14`) | `188.83 GiB` on SSD | Disk-only row lookup; `0 GiB` Metal RAM |
+| 2 | Static non-routed weights | `9.37 GiB` wired | Locked resident in Metal |
+| 3 | Routed expert cache (auto 80%) | `85.62 GiB` wired | `7.12 GiB` prefill reserve + `78.51 GiB` dynamic cache (`8,469` experts) |
+| 4 | Context buffers (`131072` ctx) | `9.03 GiB` wired | `0.79 GiB` compressed KV + `8.24 GiB` scratch buffers |
+| 5 | Total `ds4max` admission plan | **`104.53 GiB`** | `104.03 GiB` engine plan + `0.50 GiB` agent overhead (`7.67 s` cold boot, `1.86 s` warm) |
+
+Because `151.76 GiB` of non-engram weights exceeds 128 GiB unified RAM, `1214` always runs under `--ssd-streaming`. Pass `--ssd-streaming-cache-experts 48GiB` (or `64GB`) to trade expert cache hit rate for more desktop headroom; the planner parses the override and lowers the admission threshold accordingly.
+
+<Aside type="tip">
+The planner counts wired Metal memory in full (it cannot be compressed) and estimates room after macOS squeezes other apps (`DS4MAX_SQUEEZE_RATIO=4`, keeping a `4 GiB` hot remainder uncompressed). Passing `gpu-share` lease headroom via `DS4MAX_HEADROOM_GIB` / `DS4MAX_NEAR_FULL_GIB` raises every tier, including the tight tier.
+</Aside>
+
+## Doctrine Injection, Read-Only Safety, and TB5 Synergy
+
+- **Fail-closed haus doctrine:** Before killing or planning anything, `ds4max` validates `doctrine.md` (UTF-8, no NUL, `<= 64 KiB`, exact header/version/trailer). Any corruption exits `2` without touching running processes. Passing `--no-doctrine` (or `DS4MAX_DOCTRINE=0`) opts out cleanly for A/B testing so doctrine-on and doctrine-off launches differ only by the doctrine text.
+- **Read-only fail-safes:** `--check`, `--check-only`, `--plan`, and `--dry-run` automatically set `--no-kill`, leaving a live `ds4-server` or `ds4-agent` untouched while accounting for its wired RAM.
+- **TB5 Auto-Dock handoff:** When the laptop is docked, `haus.sanctum.tb5-autodock` runs `ds4-server` on `:31337` using the same `1214` GGUF and Vision encoder. Launching interactive `ds4max` reclaims `ds4-server` cleanly, Auto-Dock pauses while `ds4-agent` is active, and once you exit `ds4-agent`, Auto-Dock brings `:31337` back online hands-free in under 2 seconds warm.
+
+## Install Surface (Durability)
+
+| # | Path | Role |
+|---:|---|---|
+| 1 | `~/Projects/ds4/` | `antirez/ds4@f9d70f7` + Sanctum vault seam (`sanctum` remote) + `gguf/` weights |
+| 2 | `~/.sanctum-mbp/bin/ds4{,-agent,-server,-heretic,max}` | Tracked wrappers with absolute `DS4_METAL_*_SOURCE` paths |
+| 3 | `~/.local/bin/ds4*` | Symlinks into `sanctum-mbp` (live equals repo) |
+| 4 | `~/.sanctum-mbp/tests/test_ds4max_{doctrine,planner}.sh` | Hermetic contract suites (`42/42` doctrine, `37/37` planner) |
+| 5 | `~/.sanctum-mbp/bin/test-ds4max.sh` | Live E2E smoke (`32/32` checks: symlinks, GGUF/Vision, planner, vault seam) |
+
+## EETISMAD
+
+**Everything E2E Tested, in Sanctum-docs, Merged And Deployed.**
+
+| # | Letter | Verification for `ds4max` |
+|---:|---|---|
+| 1 | **E**verything **E**2E **T**ested | `test_ds4max_doctrine.sh` (`42/42`), `test_ds4max_planner.sh` (`37/37`), and `test-ds4max.sh` (`32/32`) green |
+| 2 | **i**n **S**anctum-**d**ocs | This page + [TB5 Cluster Mode](/architecture/tb5-cluster-mode/) updated and built clean |
+| 3 | **M**erged | Committed and pushed to `sanctum-mbp` and `sanctum-docs` `main` |
+| 4 | **A**nd **D**eployed | Symlinks live on `PATH`; `1214` GGUF + Vision + steering verified by SHA-256; `ds4max --dry-run` verified |
+
+If any letter fails, the launcher is not shipped. A local wrapper outside `sanctum-mbp` is fragile, a broken doctrine file refuses before touching any live process, and a plan that has not passed all three suites is unverified.
+
+## Related
+
+- [TB5 Cluster Mode](/architecture/tb5-cluster-mode/) - tandem `:31337` serving of the same `1214` checkpoint over Thunderbolt 5
+- [Capacity Doctrine](/architecture/capacity-doctrine/) - refuse bad loads before the kernel panics
+- [Engineering Discipline](/architecture/engineering-discipline/) - tests, secrets, shipping bar
+- [gitsync](/architecture/gitsync/) - how wrappers and docs land
+- [Sanctum MLX](/architecture/sanctum-mlx/) - the desktop hub local-inference seats (`:1337`, `:6669`, `:3301`)
+
+Upstream engine: [antirez/ds4](https://github.com/antirez/ds4). Quant weights: [antirez/deepseek-v4.1-flash-gguf](https://huggingface.co/antirez/deepseek-v4.1-flash-gguf).

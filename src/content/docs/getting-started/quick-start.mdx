@@ -1,0 +1,201 @@
+---
+title: Quick Start
+description: From a fresh Apple Silicon Mac to a working Sanctum, step by step. What you get today, which prompts leave your Mac, and how to save your backup key.
+---
+
+import { Steps, Aside, Card, CardGrid } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+![A small lit lantern on a wooden desk beside a closed Mac Mini, pencil sketch with a teal halo around the lantern](./images/quick-start.png)
+
+The Mac Mini is box-fresh on your desk. Default wallpaper, zero apps, an innocent little aluminum puck with no idea it's about to inherit the workload of a small municipality. You have a hot mug of tea and a free evening before somebody in the haus yells your name. At the end of it, that puck answers questions with a language model that runs on its own chip, and 1 encrypted copy of your documents sits in your own cloud bucket. No static IP. No domain. No SaaS ransom note.
+
+This page tells you what you get today, in version <Fact name="cli.checked" />. Where a part is not finished, it says so. The edge cases are on [Installation](/getting-started/installation/).
+
+## Before you start
+
+You need:
+
+- **A Mac with Apple Silicon.** The local model needs macOS <Fact name="brain.macos" /> or later and <Fact name="brain.memory_gb" /> GB of memory. With <Fact name="brain.memory_27b_gb" /> GB you get the larger model. The command line and the backups work without the model. The full list is on [Requirements](/getting-started/requirements/).
+- **A free [Cloudflare account](https://dash.cloudflare.com/sign-up)** for the backup. The free tier of R2 holds 10 GB. You [add R2 at a checkout](https://developers.cloudflare.com/r2/get-started/), also for the free tier, and Cloudflare can ask for a payment card there.
+- **Your Mac's administrator password.** Homebrew and Node.js ask for it.
+- **Patience for 1 download.** The model is 5.5 to 20 GB. The command line comes ready to run.
+
+You do **not** need a static IP, a domain name, an Apple Developer account or a subscription. There is no account with us, and no login for Sanctum itself.
+
+## Install it
+
+<Steps>
+
+1. **Run the installer.** It installs Homebrew if it is missing, `sanctum-cli` with `restic`, and Node.js signed by the Node.js Foundation.
+
+   ```bash
+   curl -fsSL https://sanctum.run/install.sh | bash
+   ```
+
+   Then it asks about the optional parts, 1 question at a time. If you say yes to the local engine there, skip the command of [the local model](#turn-on-the-local-model) below. The backup question starts [the onboarding](#make-your-first-backup). Read that part before you say yes, and do not run its command a second time.
+
+   The last question opens a page in your browser. That page keeps the terminal busy: press Control-C to type again.
+
+   Do you want to read the script or check its SHA-256 first? Use the [verified path](/getting-started/installation-family-pass/). Do you want only the command line? Run this instead:
+
+   ```bash
+   brew install sanctum-haus/sanctum/sanctum-cli
+   ```
+
+   If Homebrew 7 refuses the tap, look at the formula and accept it once with `brew trust --formula sanctum-haus/sanctum/sanctum-cli`.
+
+2. **Check that `sanctum` answers.**
+
+   ```bash
+   sanctum --version
+   sanctum --help
+   ```
+
+   <Aside type="tip">
+   A brand-new Mac may ask for Apple's Command Line Tools. Let Apple finish, then run the installer again. It skips what is already there.
+   </Aside>
+
+</Steps>
+
+## Make your first backup
+
+<Steps>
+
+1. **Run onboarding.**
+
+   ```bash
+   sanctum onboard --recipe family
+   ```
+
+   It has 5 chapters: **Welcome → Your Data → You → Your AI → Your Network**.
+
+   - **Your Data** measures your Documents, Desktop, ssh keys and dotfiles. It makes a private R2 bucket, tests it with a small file that it writes and reads back, and makes the first backup. It also offers 2 things that deserve a yes: a copy of your backup key, and a backup by itself every day at <Fact name="cli.backup_at" />.
+   - **You** asks your name, your phone number for alerts, and who lives with you. For a child it also asks for a phone number and the addresses of the devices. You can skip each of these.
+   - **Your AI** offers Claude and Gemini. Both are optional: to skip them, press Return each time. Claude takes your own Anthropic API key, and Anthropic bills what you use. With a free Gemini key, Google can use your words to improve its products, and people can read them. Read [which prompts leave your Mac](#which-prompts-leave-your-mac) before you add one.
+   - **Your Network** looks for a Bell hub, an Orbi and a Home Assistant, and it asks before it scans the whole network. Your [Home Assistant](/getting-started/ha-green-setup/) can bring the alerts of the local engine to your phone. A Firewalla is skipped, because the download does not contain the bridge for it yet. You can skip the chapter.
+
+   For the bucket, Cloudflare gives you 3 values to paste. When you make the R2 API token there, choose **Admin Read & Write**. The wizard makes a new bucket, and [Cloudflare allows that](https://developers.cloudflare.com/r2/api/tokens/#permissions) only with this permission. No cloud account yet? Type `later`, and onboarding goes on without a backup.
+
+   When the daily backup starts, macOS can ask if Python may read your Documents and your Desktop. Click **Allow**, or the backup cannot see them.
+
+   At the end a green panel says **"Your Sanctum is alive, &lt;your name&gt;."** It also says if the next backups run by themselves.
+
+   The last question is about the Hive, our count of Macs. The default is no. Today the server accepts only a Mac with an invitation.
+
+2. **Get a copy of your backup key off this Mac.** Do not skip this step.
+
+   Onboarding made a random key for your backup, and it offered to save a copy. Without a copy, that key exists only in the Keychain of this Mac. If the Mac is lost or stolen then, nobody can open the backup, not even you.
+
+   Did you type `later`? Or did you give a Claude or Gemini key after that? Make the file now:
+
+   ```bash
+   sanctum keys backup ~/Desktop/sanctum-keys.enc
+   ```
+
+   The command asks for a passphrase of at least 12 characters, twice. It writes the backup key, the address of your backup, the cloud keys and the AI keys into 1 encrypted file.
+
+   Move that file to a USB drive or to your password manager, and keep the passphrase in another place. [On a new Mac](/operations/backup-restore/#on-a-new-mac), the 2 of them bring your files back.
+
+</Steps>
+
+## Turn on the local model
+
+<Steps>
+
+1. **Install the local engine and the model.**
+
+   ```bash
+   sanctum haus install
+   sanctum haus status
+   ```
+
+   The first command looks at your macOS, your memory and the free room on the disk. Then it downloads <Fact name="brain.programs" /> signed programs and the model from Hugging Face, and checks each file. It makes the certificates for this Mac, starts the background services, and asks the model 1 question. The first answer can take some minutes.
+
+   | Memory | Model | Download |
+   |---|---|---|
+   | <Fact name="brain.memory_gb" /> GB | 9B | about 5.5 GB |
+   | <Fact name="brain.memory_27b_gb" /> GB | 27B | about 15 GB |
+   | 64 GB | 27B, and a 9B model for code | about 20 GB |
+
+   The second command lists 12 services. On a Mac with less than 64 GB, `mlx-coder` says `not used`. That is normal.
+
+2. **Talk to it.**
+
+   ```bash
+   sanctum council        # 7 seats, all on this Mac
+   sanctum ui             # a chat page in your browser: http://127.0.0.1:1119
+   sanctum chat "hello"   # 1 question, 1 answer
+   cat notes.txt | sanctum chat "Sum this up"   # a question about a text
+   ```
+
+   `sanctum chat` asks the model on this Mac, until you give it a Claude or a Gemini key. After that it asks them. `sanctum chat --provider mlx_local "hello"` always stays on this Mac.
+
+3. **Connect Yoda on Signal (optional).**
+
+   ```bash
+   sanctum yoda setup
+   ```
+
+   The guide installs `signal-cli` and OpenClaw, and pairs a Signal number for Yoda. The local model writes the answers.
+
+   <Aside type="note" title="Why a separate number?">
+     On your own number, Yoda would take your messages for his own and ignore them. Give him a prepaid number or an eSIM.
+   </Aside>
+
+</Steps>
+
+## Which prompts leave your Mac
+
+| You use | Where your words go |
+|---|---|
+| `sanctum council`, `sanctum ui`, `sanctum yoda chat` | They stay on this Mac. |
+| `sanctum chat` | They stay on this Mac, until you give a Claude or a Gemini key. Then they go there. |
+| Claude, for example `sanctum code` | To Anthropic, as you wrote them. |
+| Gemini, for example `sanctum vision` | To Google, as you wrote them, with the file you attach. |
+
+Nothing removes names, email addresses or phone numbers from a prompt to Claude or Gemini. If a prompt must stay private, ask the local model. [Privacy](/operations/privacy/) has the list, with what we count and how to turn it off.
+
+With your own key, `sanctum chat`, `sanctum code` and `sanctum vision` also work without the local model.
+
+## What you have now
+
+- **An encrypted backup that repeats itself**, if you said yes: every day at <Fact name="cli.backup_at" />, or as soon as your Mac is awake again. `sanctum backup schedule` shows how it goes. If you said no, `sanctum backup schedule --on` starts it.
+- **A local model** that answers without a cloud account, if you installed it.
+- **2 health checks.** `sanctum status` shows the age of your backup and the free disk space. `sanctum haus status` shows the engine.
+- **Logs you can read**, in `~/.sanctum/logs/`. `sanctum logs --list` shows their names. With the local engine, each log starts again at 10 MB.
+
+<Aside type="caution" title="Not in this version yet">
+The bridge for a Firewalla. The Sanctum App for iPhone and Mac is not available for download either.
+</Aside>
+
+## The first week
+
+<CardGrid>
+  <Card title="Day 1" icon="rocket">
+    Move the key file off the Mac. It is the only step on this page that you cannot repair later.
+  </Card>
+  <Card title="Day 2 or 3" icon="laptop">
+    Ask the council something. Try `sanctum ui` with somebody who never opens a terminal.
+  </Card>
+  <Card title="Day 7" icon="document">
+    Run `sanctum backup schedule`. It says how old the last backup is, and when files of yours came back from it.
+  </Card>
+  <Card title="After a restart" icon="moon">
+    Log in to the Mac. The background services start after the login, not before.
+  </Card>
+</CardGrid>
+
+To move to a newer version, run `sanctum update`. [Upgrade Path](/operations/upgrade-path/) says what it changes, and how to go back.
+
+## When something goes wrong
+
+1. Run `sanctum haus status`. It shows which service is offline.
+2. Run `sanctum haus start`. It starts them all again.
+3. Read the log of that service, for example `sanctum logs proxyd`. Control-C ends it.
+4. Look for the symptom in [Troubleshooting](/getting-started/troubleshooting/).
+5. Still stuck? `sanctum bug-report` writes a report, takes out keys, email addresses and your user name, and opens a [GitHub issue](https://github.com/sanctum-haus/sanctum-cli/issues/new/choose) form. GitHub receives the text when the form opens. To read it first, run `sanctum bug-report --no-open`. The maintainers read it too.
+
+That is the entire contract, and we didn't even hide it behind a forty-page EULA. Where this version says more than it does, this page tells you. A green light that nobody can prove is theater.
+
+Refill the mug. Then do the [First Run](/getting-started/first-run/) checks, or read [What Is Sanctum?](/getting-started/what-is-sanctum/) for the why. The puck on your desk has work now, and you know exactly what it does and what it does not.

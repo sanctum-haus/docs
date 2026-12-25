@@ -1,0 +1,64 @@
+# The facts sheet.
+#
+# One place for every number or name that more than one page repeats. Pages do
+# not type these values, they read them:
+#
+#   in prose        <Fact name="hub.price" />
+#   in a code block  import { fact } from '…/lib/facts.mjs'  then  {fact('hub.price')}
+#
+# Change a value here and every page that reads it follows on the next build.
+# A name that does not exist fails the build, so a typo cannot ship a blank.
+#
+# Only raw inputs live here. Anything computed from them (a formatted price, an
+# amortization) or counted from the repo (pages, field notes) is a formula in
+# src/lib/facts.mjs. `pnpm facts` prints every name with its current value.
+
+hub:                          # the reference hub, as bought
+  name: Mac Mini
+  chip: M4 Pro
+  cpu_cores: 14
+  gpu_cores: 20
+  memory_gb: 64
+  storage: 1 TB
+  footprint: five-inch        # the 2024 enclosure; jokes about the box read this
+  bought: early 2025
+  price: 3149                 # as paid, before tax
+  currency: CAD
+  amortization_years: 5       # Mundi's schedule
+
+floor:                        # the least that runs the whole thing, Dragon included
+  memory_gb: 32
+
+cli:                          # the download
+  checked: "1.0.25"           # the user pages were read against the code of this version
+  backup_at: "02:00"          # the daily backup starts then; `sanctum backup schedule --on --at` changes it
+  keep_daily: 7               # what the daily backup keeps: the setup writes these 3 numbers
+  keep_weekly: 4              #   into cli.cloud_backup.retention
+  keep_monthly: 12
+
+brain:                        # the local model in the download, Rust suite rust-v1.0.13
+  macos: "15"                 # mlx.metallib is built for it; public/install.sh has the same number, as 15.0
+  memory_gb: 16               # loads the 9B model
+  memory_27b_gb: 32           # loads the 27B model
+  programs: 30                # signed programs in the suite; the install also brings 4 files
+
+# The representative month on Mundi's page. Rows are [label, amount, note].
+# The hub's own hardware line is not listed: it is computed from hub.price.
+mundi_report:
+  month: February 2026
+  days: 28
+  agents: 6
+  cloud:
+    - [Anthropic (Claude), 14.22, Claude Code sessions]
+    - [OpenRouter, 11.87, "agent council, 5 agents"]
+    - [Gemini, 0.41, vision tasks]
+  compute:
+    - [Mac Mini M4 Pro, 4.80, "24/7, ~40W avg"]
+    - [VM overhead, incl.]
+  subscriptions:
+    - [Tailscale (free tier), 0.00]
+    - [Domain (example.net), 0.92, amortized annual]
+    - [Cloudflare (free tier), 0.00]
+  hardware_other:
+    - [Storage & peripherals, 4.50]
+    - [Network gear, 6.83]

@@ -1,0 +1,75 @@
+---
+title: Requirements
+description: What your Mac needs for the Sanctum command line, for the local model and for the backup, and how to check it in 1 minute.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+Tommy chose his Mac Mini by 1 rule: it was warm. You have 3 more things to check, and you want to know them before a 15 GB download, not after it.
+
+![Inside the Mac Mini: every layer has a job](./images/mac-mini-cutaway-v2.png)
+
+This page is about version <Fact name="cli.checked" />.
+
+## The Mac
+
+Sanctum runs only on Apple Silicon (M1 or later). An Intel Mac does not work: the model uses Apple's own MLX library, and that library needs an Apple chip.
+
+| You want | macOS | Memory | Model download |
+|---|---|---|---|
+| The command line and the backup | A version that [Homebrew supports](https://docs.brew.sh/Installation) | Any | None |
+| The local model, 9B | <Fact name="brain.macos" /> or later | <Fact name="brain.memory_gb" /> GB | about 5.5 GB |
+| The local model, 27B | <Fact name="brain.macos" /> or later | <Fact name="brain.memory_27b_gb" /> GB | about 15 GB |
+| The 27B and a 9B model for code | <Fact name="brain.macos" /> or later | 64 GB | about 20 GB |
+
+`sanctum haus install` reads the memory of your Mac and takes the model that fits. `sanctum haus install --tier 9b` forces the small one.
+
+<Aside type="note" title="The command checks your Mac first">
+The model library in the download is built for macOS <Fact name="brain.macos" />. We ran it on macOS 15, 26 and 27. `sanctum haus install` stops before the download when the macOS is too old, the memory is too small or the disk is too full, and 1 sentence says which one. It wants 18 GB of free room for the 9B, 29 GB for the 27B, and 35 GB for both.
+</Aside>
+
+The model shares its memory with your other apps. On a <Fact name="brain.memory_27b_gb" /> GB Mac, close the large ones before a long talk.
+
+## The software
+
+The installer brings what is missing. You install nothing by hand.
+
+| Software | What it is for |
+|---|---|
+| [Homebrew](https://brew.sh) | It installs and updates `sanctum-cli`. |
+| Apple's Command Line Tools | Homebrew needs them. Apple shows its own window. |
+| Python 3.12 and `restic` | Homebrew installs them with `sanctum-cli`. |
+| Node.js, signed by the Node.js Foundation | Yoda on Signal runs on it. No other part needs it. |
+
+You do not need Docker, a virtual machine or a Linux server.
+
+## For the backup
+
+- **A cloud account.** A free [Cloudflare account](https://dash.cloudflare.com/sign-up) is the default. You [add R2 at a checkout](https://developers.cloudflare.com/r2/get-started/), also for the free tier, and Cloudflare can ask for a payment card there. Backblaze B2 and Google Drive work too.
+- **About 5 GB of room there.** The `family` recipe takes your Documents, Desktop, ssh keys and dotfiles. It does not take your Photos library. `sanctum backup estimate family` measures yours.
+- **A place that is not this Mac**, for the [backup key](/operations/backup-restore/#save-the-key-first): a USB drive or a password manager.
+
+## Only if you want them
+
+| Extra | You need it for |
+|---|---|
+| A second Signal number, prepaid or eSIM | Yoda on Signal, with `sanctum yoda setup` |
+| A Firewalla in router mode | Nothing yet. [The bridge](/getting-started/firewalla-pairing/) that talks to it is not in the download. |
+| A Home Assistant, and its app on your phone | The alerts of the local engine on that phone. [Home Assistant Green](/getting-started/ha-green-setup/) has the steps. |
+| A Claude or Gemini key | Questions to those models. Your words go there [as you wrote them](/operations/privacy/). They do not need the local engine. |
+
+## Check your Mac
+
+```bash
+sw_vers -productVersion        # the macOS version
+uname -m                       # must say arm64
+sysctl -n hw.memsize           # 17179869184 is 16 GB, 34359738368 is 32 GB
+df -h /System/Volumes/Data     # the free space
+```
+
+Leave some room after that. An update of the engine wants 2 GB for a moment, and it keeps the engine from before.
+
+If the first number is too low, you still get the command line and the backup today. The model can wait for a macOS update.
+
+Everything fits? Then go to the [Quick Start](/getting-started/quick-start/). Tommy has already found the warm spot on the lid, and it will be a little warmer tonight.

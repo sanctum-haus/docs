@@ -1,0 +1,184 @@
+---
+title: "Démarrage rapide"
+description: "D'un Mac Apple Silicon neuf à un Sanctum qui répond, une étape à la fois : c'que t'as pour vrai astheure, quelles questions sortent de ton Mac, pis comment sauver ta clé de backup."
+---
+
+import { Steps, Aside, Card, CardGrid } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+![Vue en plongée d'un établi en noyer sombre avec un Mac Mini et un MacBook Pro reliés par un arc lumineux ambre, entourés de blocs de construction translucides, d'un chronomètre mécanique pis d'une bière ambrée fraîche](./images/hero-qc-demarrage-rapide.png)
+
+Le Mac Mini sort juste de sa boîte su ton bureau. Fond d'écran de base, zéro app, une petite puck d'aluminium ben innocente qui a aucune idée qu'a va bientôt gérer la charge de travail d'une MRC au complet. T'as un café chaud pis une soirée devant toi. Au boutte, c'te boîte-là répond à tes questions avec un modèle qui roule su sa propre puce, pis 1 copie chiffrée de tes documents dort dans ton propre bucket cloud.
+
+C'te page-là te dit c'que t'as pour vrai astheure, en version <Fact name="cli.checked" />. Quand un morceau est pas fini, a te le dit. Pas d'IP statique. Pas de nom de domaine. Pas de rançon mensuelle.
+
+*La version anglaise est icitte : [Quick Start (EN)](/getting-started/quick-start/). Les cas limites sont dans [Installation (EN)](/getting-started/installation/).*
+
+## C'qui faut su ton établi
+
+| Morceau | Minimum | C'que ça te donne |
+| :--- | :--- | :--- |
+| Puce | Apple Silicon (M1 ou plus) | La ligne de commande pis les backups |
+| macOS | <Fact name="brain.macos" /> ou plus | Le cerveau local. Su un macOS plus vieux, le reste marche pareil. |
+| Mémoire | <Fact name="brain.memory_gb" /> Go | Le modèle 9B, environ 5,5 Go à télécharger |
+| Mémoire | <Fact name="brain.memory_27b_gb" /> Go | Le Dragon 27B, environ 15 Go |
+| Mémoire | 64 Go | Le 27B pis un modèle 9B pour le code, environ 20 Go |
+
+Ça te prend aussi un [compte Cloudflare gratuit](https://dash.cloudflare.com/sign-up) pour le backup (10 Go gratuits) pis ton mot de passe d'administrateur. R2 s'ajoute à [une page de paiement](https://developers.cloudflare.com/r2/get-started/), même pour les 10 Go gratuits, pis Cloudflare peut te demander une carte. T'as **zéro** besoin d'IP statique, de domaine, de compte Apple Developer ou d'abonnement. Y'a pas de compte Sanctum non plus.
+
+## On installe ça
+
+<Steps>
+
+1. **Part l'installeur.** Y pose Homebrew au besoin, `sanctum-cli` avec `restic`, pis Node.js signé.
+
+   ```bash
+   curl -fsSL https://sanctum.run/install.sh | bash
+   ```
+
+   Après, y te demande pour chaque morceau facultatif, 1 question à la fois. Si tu dis oui au moteur local là, saute la première commande de [ton modèle local](#allume-ton-modèle-local). La question du backup part [l'onboarding](#fais-ton-premier-backup). Lis c'te partie-là avant de dire oui, pis roule pas sa commande une deuxième fois.
+
+   La dernière question ouvre une page dans ton navigateur. C'te page-là garde le terminal occupé : fais Control-C pour ravoir la main.
+
+   Tu veux checker le hash SHA-256 avant (Windu te félicite)? C'est dans le [chemin vérifié (EN)](/getting-started/installation-family-pass/). Tu veux juste la ligne de commande?
+
+   ```bash
+   brew install sanctum-haus/sanctum/sanctum-cli
+   ```
+
+   Si Homebrew 7 refuse le tap, lis la formule pis accepte-la une fois avec `brew trust --formula sanctum-haus/sanctum/sanctum-cli`.
+
+2. **Checke que `sanctum` répond.**
+
+   ```bash
+   sanctum --version
+   sanctum --help
+   ```
+
+   <Aside type="tip">
+     Un Mac neuf peut te demander les Command Line Tools d'Apple. Laisse Apple finir pis repars l'installeur : y saute c'qui est déjà là.
+   </Aside>
+
+</Steps>
+
+## Fais ton premier backup
+
+<Steps>
+
+1. **Lance l'onboarding.** Cinq chapitres : **Welcome → Your Data → You → Your AI → Your Network**.
+
+   ```bash
+   sanctum onboard --recipe family
+   ```
+
+   - **Your Data** mesure tes Documents, ton Bureau, tes clés ssh pis tes dotfiles. Y crée un bucket R2 privé, le teste avec un p'tit fichier qu'y écrit pis qu'y relit, pis fait le premier backup. Y t'offre aussi 2 affaires qui méritent un oui : une copie de ta clé de backup, pis un backup tu-seul chaque jour à <Fact name="cli.backup_at" />.
+   - **You** te demande ton nom, ton numéro de téléphone pour les alertes, pis qui reste avec toi. Pour un enfant, y demande aussi un numéro de téléphone pis l'adresse de ses appareils. Tu peux sauter chaque question.
+   - **Your AI** t'offre Claude pis Gemini. Les deux sont facultatifs : pour les sauter, pèse su Return chaque fois. Claude prend ta propre clé API d'Anthropic, pis Anthropic te facture c'que tu prends. Avec une clé Gemini gratis, Google peut prendre tes mots pour améliorer ses produits, pis du monde peut les lire. Lis [quelles questions sortent de ton Mac](#quelles-questions-sortent-de-ton-mac) avant d'en ajouter un.
+   - **Your Network** cherche un modem Bell, un Orbi pis un Home Assistant, pis y te demande avant de fouiller tout le réseau. Ton [Home Assistant (EN)](/getting-started/ha-green-setup/) peut amener les alertes du moteur local su ton cell. Pour un Firewalla, y'a pas de question : son pont est pas encore dans le téléchargement. Tu peux sauter le chapitre.
+
+   Pour le bucket, Cloudflare te donne 3 valeurs à coller. En faisant ton R2 API token, prends **Admin Read & Write** : l'assistant crée un nouveau bucket, pis [Cloudflare permet ça](https://developers.cloudflare.com/r2/api/tokens/#permissions) juste avec c'te permission-là. T'as pas de compte cloud encore? Tape `later`, pis l'onboarding continue sans backup.
+
+   Quand le backup de chaque jour part, macOS peut te demander si Python a le droit de lire tes Documents pis ton Bureau. Clique **Autoriser**, sinon le backup les voit pas.
+
+   Le panneau vert à la fin te dit aussi si les prochains backups se font tu-seuls. La dernière question, la Hive, c'est non si t'as pas d'invitation.
+
+2. **Sors ta clé de backup du Mac.** Saute pas c'te étape-là.
+
+   L'onboarding a fait une clé au hasard pour ton backup, pis y t'a offert d'en garder une copie. Sans copie, a existe juste dans le Keychain de c'te Mac-là. Si tu te le fais voler ou qu'y meurt, personne peut ouvrir le backup. Pas même toi.
+
+   T'as tapé `later`? Ou t'as donné une clé Claude ou Gemini après ça? Fais le fichier astheure :
+
+   ```bash
+   sanctum keys backup ~/Desktop/sanctum-keys.enc
+   ```
+
+   La commande te demande une phrase de passe de 12 caractères ou plus, deux fois. A met la clé du backup, son adresse, les clés cloud pis les clés AI dans 1 fichier chiffré.
+
+   Mets le fichier su une clé USB ou dans ton gestionnaire de mots de passe, pis la phrase ailleurs. Avec les deux, un Mac neuf ramène tes affaires.
+
+</Steps>
+
+## Allume ton modèle local
+
+<Steps>
+
+1. **Installe le moteur local pis le modèle.**
+
+   ```bash
+   sanctum haus install
+   sanctum haus status
+   ```
+
+   La première commande regarde ton macOS, ta mémoire pis la place su le disque. Après, a télécharge <Fact name="brain.programs" /> programmes signés pis le modèle de Hugging Face, pis a checke chaque fichier. A fait les certificats de ton Mac, part les services pis pose 1 question au modèle : la première réponse peut prendre quelques minutes.
+
+   La deuxième commande montre 12 services. En bas de 64 Go, `mlx-coder` dit « not used » : c'est normal.
+
+2. **Jase avec.**
+
+   ```bash
+   sanctum council       # 7 sièges, tous su ton Mac
+   sanctum ui            # une page pour jaser : http://127.0.0.1:1119
+   sanctum chat "allô"   # 1 question, 1 réponse
+   cat notes.txt | sanctum chat "Résume-moi ça"   # 1 question su un texte
+   ```
+
+   `sanctum chat` demande au modèle de ton Mac, tant que t'as pas donné une clé Claude ou Gemini. Après ça, ta question s'en va chez eux. `sanctum chat --provider mlx_local "allô"` reste toujours su ton Mac.
+
+3. **Branche Yoda sur Signal (facultatif).** Ça y prend son propre numéro : su le tien, y prendrait tes messages pour les siens pis y les ignorerait.
+
+   ```bash
+   sanctum yoda setup
+   ```
+
+</Steps>
+
+## Quelles questions sortent de ton Mac
+
+| Tu prends | Où s'en vont tes mots |
+| :--- | :--- |
+| `sanctum council`, `sanctum ui`, `sanctum yoda chat` | Y restent su ton Mac. |
+| `sanctum chat` | Y restent su ton Mac, tant que t'as pas donné une clé Claude ou Gemini. Après, y s'en vont là. |
+| Claude, comme `sanctum code` | Chez Anthropic, tels quels. |
+| Gemini, comme `sanctum vision` | Chez Google, tels quels, avec le fichier que t'attaches. |
+
+Y'a rien qui enlève les noms, les courriels ou les numéros de téléphone d'une question envoyée à Claude ou à Gemini. Si ça doit rester privé, demande au modèle local. La liste est dans [Privacy (EN)](/operations/privacy/).
+
+Avec ta propre clé, `sanctum chat`, `sanctum code` pis `sanctum vision` marchent aussi sans le modèle local.
+
+## C'que t'as astheure
+
+- **Un backup chiffré qui se refait tu-seul**, si t'as dit oui : chaque jour à <Fact name="cli.backup_at" />, ou dès que ton Mac se réveille. `sanctum backup schedule` te dit comment ça va. T'as dit non? `sanctum backup schedule --on` le part.
+- **Un modèle local** qui répond sans compte cloud, si tu l'as installé.
+- **2 check-ups.** `sanctum status` montre l'âge du backup pis l'espace disque. `sanctum haus status` montre le moteur.
+- **Des logs que tu peux lire**, dans `~/.sanctum/logs/`. `sanctum logs --list` te donne leurs noms. Avec le moteur local, chaque log repart à zéro rendu à 10 Mo.
+
+<Aside type="caution" title="Pas encore dans c'te version-là">
+Le pont vers un Firewalla. L'app Sanctum se télécharge pas encore non plus.
+</Aside>
+
+## Ta première semaine avec la bête
+
+<CardGrid>
+  <Card title="Jour 1" icon="rocket">
+    Sors le fichier de la clé du Mac. C'est la seule étape de la page que tu peux pas réparer plus tard.
+  </Card>
+  <Card title="Jours 2 pis 3" icon="laptop">
+    Pose une question au Conseil. Ouvre `sanctum ui` avec quelqu'un qui touche jamais à un terminal.
+  </Card>
+  <Card title="Jour 7" icon="document">
+    Roule `sanctum backup schedule`. Ça te dit l'âge du dernier backup, pis quand y'a relu de tes fichiers pour vrai.
+  </Card>
+  <Card title="Après une panne d'Hydro" icon="moon">
+    Ouvre ta session su le Mac. Les services partent après le login, pas avant.
+  </Card>
+</CardGrid>
+
+Une nouvelle version sort? `sanctum update` met à jour la ligne de commande, le moteur pis Yoda. Le nouveau moteur file pas? `sanctum haus rollback` ramène celui d'avant.
+
+## De quoi a brisé? Dis-nous-le sans gêne
+
+Commence par `sanctum haus status`, pis repars les services avec `sanctum haus start`. Y'en a un qui reste à terre? Lis son log, comme `sanctum logs proxyd`, pis fais Control-C pour ravoir la main. Encore pogné? `sanctum bug-report` fait un rapport, enlève tes clés, tes courriels pis ton nom d'usager, pis ouvre un [billet GitHub](https://github.com/sanctum-haus/sanctum-cli/issues/new/choose). GitHub reçoit le texte dès que la page ouvre. Pour le lire avant, roule `sanctum bug-report --no-open`. On les lit toutes.
+
+C'est ça, le contrat au complet, pis on l'a même pas caché en arrière de quarante pages de clauses. Quand c'te version-là en dit plus qu'a en fait, c'te page-là te le dit. Une lumière verte sans preuve en arrière, c'est du théâtre.
+
+Passe voir [L'Architecture en 5 minutes](/qc/architecture/), ou va saluer [Tommy](/qc/), qui dort déjà su la boîte chaude.

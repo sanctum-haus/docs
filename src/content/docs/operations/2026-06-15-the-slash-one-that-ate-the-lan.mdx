@@ -1,0 +1,88 @@
+---
+title: "2026-06-15: The Slash-One That Ate the LAN"
+description: "A single-NAT cutover went dark, and the obvious suspect was innocent. The real culprit was a /1 WAN netmask that the hub's Advanced DMZ hands out — 128.0.0.0, which swallows every 10.x address and collides with the LAN. Hiding behind it was a second, quieter bug: a 1492 MTU black-hole where ping passed and HTTPS didn't. Both are now baked into the network wizard."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![A home network drawn as a constellation of glowing house-windows on a dark background, half of it going dark as a giant diagonal slash — a "/1" — cuts across and swallows the near devices, while one small router-box keeps a single teal halo on the far side of the cut; pencil sketch, one teal accent](./images/2026-06-15-the-slash-one-that-ate-the-lan.png)
+
+The plan was one line: move the public IP off the provider's hub and onto the Firewalla.
+Double-NAT to single-NAT. Textbook. The execution went sideways in minutes. The
+haus dropped onto the bare ISP Wi-Fi, the LAN behind the Firewalla handed out
+DHCP leases that went nowhere, and every device that mattered quietly roamed back
+to the exact gateway it was supposed to be hiding behind. We had made the network
+worse by making it correct — the [single-NAT cutover](/getting-started/single-nat-setup/)
+that reads like a five-minute chore and isn't.
+
+## The suspect who confessed too easily
+
+The Firewalla app handed us a suspect on a plate. It flagged a *subnet conflict*
+between the OpenVPN server and the LAN — both sitting in `10.x`. Tidy. Plausible.
+Wrong. The OpenVPN subnet was `10.8.0.0/24` and the LAN was `10.0.0.0/24`:
+different `/24`s that do not overlap each other at all. We turned the VPN server
+off, exactly as the theory demanded, and nothing changed. A clean confession from
+the wrong man.
+
+## Read the whole sentence
+
+The real weapon was in the same alert, one clause up, waiting for anyone who
+read past the headline: `IPS1 (x.x.x.x/1)`. A **`/1`**. The WAN netmask was
+`128.0.0.0` — a single bit. That makes the "local" subnet `0.0.0.0/1`: every
+address from `0.0.0.0` to `127.255.255.255` — half the routable internet, quietly
+declared to be next door.
+
+The provider does this on purpose. Advanced DMZ pairs a public IP with a `10.x`
+carrier gateway, and the *only* netmask wide enough to put both
+on the same wire is `/1`. The side effect is brutal: that `/1`
+swallows the entire `10.x` LAN. The Firewalla saw its WAN and its LAN as one
+subnet and refused to route between them. Packets to `1.1.1.1`? It decided
+`1.1.1.1` was a neighbour on the WAN, ARPed for it, and dropped into silence.
+
+There is no *fixing* the `/1` — it is mandatory for the gateway to be reachable.
+So we rolled back: disabled Advanced DMZ through the hub's own Sagemcom JSON API,
+and the Firewalla, finding its public lease gone, re-DHCPed itself back to a sane
+`192.168.2.10/24`. Double-NAT. Known-good. The network that worked yesterday.
+When something that worked breaks, you [diff the working twin](/operations/2026-07-03-verify-before-you-fortify/)
+and back out the change — you don't invent new physics.
+
+## The second bug wearing the same trenchcoat
+
+And then it *still* didn't work. The WAN was healthy, the box reached the
+internet — but LAN clients got a lease and no web. This is where ping lies to you.
+ICMP to `1.1.1.1` passed. HTTPS to it timed out. A DF-ping told the truth: a
+1492-byte packet went through, a 1500-byte one did not.
+
+**The path MTU was 1492; the new Gold Pro's WAN was set to 1500 with no MSS
+clamp.** The provider's network — fibre, GPON, all of it — carries 1492. Every small
+packet sailed; every TLS handshake and every real web page hit the eight-byte
+cliff and vanished. Pings are small. The internet is not.
+
+MTU to 1492, clamp the MSS, and the web came back — Netflix and all. Two bugs
+wearing one trenchcoat: a `/1` that ate the LAN and a 1492 that ate the large
+packets, stacked so the second hid behind the first until the first was gone.
+
+## The lesson didn't stay in a postmortem
+
+It went into the wizard, so you never have to earn it the way we did.
+[`sanctum net optimize`](/guides/diagnosing-your-network/) now refuses to walk
+you into the `/1` trap: it checks the LAN subnet first, warns that Advanced
+DMZ is incompatible with a `10.x` LAN, and offers the PPPoE-passthrough path that
+keeps the LAN exactly where it is. It sets the WAN MTU to 1492 as a named step,
+and a `classify_mtu` check catches the black-hole where ping passes and the web
+does not. The missing bridge mode of the newest hub — a firmware update
+removed it — is in the gotchas, so nobody hunts for a toggle that no longer exists.
+
+<Aside type="tip" title="Two doctrines, earned the hard way">
+**Ping is not connectivity.** A reply to a 64-byte ICMP echo proves a route
+exists; it proves nothing about whether a 1500-byte TLS record survives the
+path. When small works and large does not, suspect MTU before anything else.
+
+**Read the whole sentence before you name a suspect.** The first conflict the
+app named was real-looking and innocent. The actual culprit was one clause away
+in the same message. Confirm the mechanism; don't pattern-match the headline.
+</Aside>
+
+One `/1` and one 1492, stacked so the second hid behind the first — and the
+network that broke was the one we had just made technically correct. The wizard
+remembers so you don't have to.

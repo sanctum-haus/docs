@@ -1,0 +1,51 @@
+---
+title: "2026-12-19: Nineteen Kani Proofs on Apple Silicon"
+description: "Why we kept Rust over Anthropic's Rattle research preview, wired Kani 0.68.0 into our P0 Apple Silicon crates, proved nineteen safety invariants, and caught three real edge-case defects."
+heroImage: "./images/hero-2026-12-19-nineteen-kani-proofs.png"
+heroPrompt: "Fine silver-graphite architectural pencil sketch on deep matte obsidian slate dark background, refined crosshatching, asymmetric isometric drafting composition ascending diagonally from lower-left to upper-right: on the lower left, a flat rectangular silicon die wafer workbench with three interlocking hexagonal tessellation tiles sealed by a warm amber emblem; rising diagonally toward the upper right, a stepped stone plinth holding faceted crystalline polyhedron prisms measured by a straight horizontal brushed-brass vernier slide bar while three diagonal electric-teal refraction beams slice left to right across the facets, 16:9 aspect ratio, zero text, zero numbers, zero letters, zero logos"
+---
+
+![Fine silver-graphite architectural pencil sketch on matte obsidian slate of a rectangular silicon wafer workbench with three hexagonal tessellation tiles and a warm amber seal ascending diagonally to faceted polyhedron prisms under a straight brushed-brass vernier bar and three electric-teal refraction beams](./images/hero-2026-12-19-nineteen-kani-proofs.png)
+
+A formally verified compiler that only speaks x86-64 Linux does nothing for a haus full of Apple Silicon Macs.
+
+At `16:04 EST`, [The Wizard](/agents/wizard/) pasted a `15:05 EST` Force Flow CRITICAL alert flagging `tts-engine` for a Rust port after four restarts in six hours. Disk logs cleared the worker fast. Zero crashes. Flat `-3.7 MB/hr` memory. All four stops were clean shutdowns during our macOS 27.3 cold-boot runs from [Five Reboots and the Wrong Key](/operations/2026-12-19-five-reboots-and-the-wrong-key/), and commit `be038a5` had already clamped `tts-port-watch.py` to `kern.boottime` twenty-two minutes after the page fired.
+
+Then came the sharper question. Anthropic had just open-sourced Rattle (`anthropics/rattle`) as a formally verified Rust alternative. Should Sanctum switch?
+
+## Why Rattle stays on the shelf and Kani moves in
+
+Read Anthropic's own README and the answer lands in three lines. Rattle is an unmaintained, unaudited research preview. It accepts no contributions, targets only x86-64 Linux with no glibc, and requires a Bazel monorepo with no Cargo registry. Every node in our Haus runs macOS on Apple Silicon (`arm64`), where production daemons depend on Cargo, `rustls`, and Apple frameworks.
+
+Still, the core thesis behind Rattle is dead right. When AI agents write systems code at full throttle, unit tests miss dark corners. Our Rust services already run `2,500`-vector differential fuzzing against our Lean 4 `sanctum-law` kernel. Bolting bounded model checking directly onto our existing Cargo crates upgrades sampling into mathematical proof today.
+
+| # | Verifier on `arm64` macOS | Production Fit for `sanctum-rs` | Decision |
+|---:|---|---|---|
+| 1 | Rattle (`anthropics/rattle`) | x86-64 Linux only, unmaintained, no Cargo | Watch as research only |
+| 2 | Verus (`0.2026.12.13`) | Unbounded Z3 proofs, requires `verus!` rewrites | Reserve for isolated pure cores |
+| 3 | Kani (`0.68.0`, `CBMC 6.11.0`) | Native `aarch64-apple-darwin`, zero code rewrites | Ship now on P0 crates |
+
+## Three real defects caught on the first pass
+
+We installed Kani `0.68.0` into an isolated `~/.kani` sysroot (leaving host `rustc 1.100.1` untouched) and pointed it at four P0 surfaces: [Sanctum Triage](/architecture/sanctum-triage/), shared bearer auth (`sanctum-common`), [Vault Armor](/architecture/vault-armor/) Shamir math, and the Home Assistant airlock gateway (`sanctum-airlock`).
+
+Math earned its keep immediately.
+
+1. **Signed clock-skew overflow in `sanctum-triage`:** Kani's first run failed on `cold_boot_grace_within` with `attempt to subtract with overflow` on `(now_epoch - boot_epoch)` under extreme negative `i64` clock skew. Switching to `saturating_sub` proved the function panic-free across every `i64 x i64 x i64` triple in `0.096s`.
+2. **Missing zero-index and parameter guards in Vault Armor Shamir math:** Extracting pure `GF(2^8)` arithmetic into a zero-allocation `sanctum_common::gf256` module surfaced two gaps in `crypto.rs`. `gf256_shamir_split` could underflow `t - 1` when `threshold < 2` or panic above `255` shares, and `gf256_shamir_combine` rejected duplicate coordinates while accepting forbidden share coordinate `x == 0` (reserved for `f(0) = secret`). Both now fail closed with typed `ShamirError` variants.
+3. **Byte-level bearer trimming and zero-heap percent decoding:** Rewriting `trim_ascii_ows` to scan ASCII bytes safely and moving `percent_decode_bytes_into` onto caller-owned buffers dropped CBMC memory from `7.2 GB` to under `250 MB` while proving UTF-8 boundary safety across all `1,112,064` Unicode scalar values.
+
+## Nineteen P0 proofs wired into one command
+
+Every proof harness lives behind `#[cfg(kani)]` with crate-level `check-cfg` lints so regular builds stay warning-free. One runner (`scripts/verify_kani.sh`, wired to `just kani`) executes all three suites and fails closed on any counterexample.
+
+| # | P0 Proof Suite | Verified Harnesses | Core Invariants Proved |
+|---:|---|---:|---|
+| 1 | `sanctum-triage` | `5/5` (`0.14s`) | `P0` never unloaded under `SYS-9`, monotonicity, total `cold_boot_grace`, `interval >= 5s` |
+| 2 | `sanctum-common::auth` | `4/4` (`14.2s`) | Multi-byte UTF-8 bearer parse panic-free (Mantis M1), blank-secret rejection, OWS idempotence |
+| 3 | `sanctum-common::gf256` (`vault-armor`) | `5/5` (`15.6s`) | `GF(2^8)` field laws, exact inverse for all `255` nonzero bytes, 2-of-3 and 3-of-3 recovery, `x == 0` ban |
+| 4 | `sanctum-airlock` | `5/5` (`10.7s`) | `PUT`/`DELETE`/`PATCH` route ban, traversal-free segments, escape-proof `%XX` decode, shift-safe CIDR |
+
+All `48/48` unit tests (including `2,500` Lean 4 differential vectors and exhaustive `GF(2^8)` basis associativity), `cargo deny check`, and `house-paths-ratchet.py` stayed green. We rebuilt and manifest-pinned `sanctum-triage`, `sanctum-vault-armor`, and `sanctum-ha-gateway` in `~/.sanctum/bin/` and confirmed `haus.sanctum.triage` running live.
+
+Rattle showed us the destination. Kani put the proof on our real Apple Silicon binaries tonight.

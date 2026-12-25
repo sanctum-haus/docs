@@ -1,0 +1,59 @@
+---
+title: "2026-12-19: Kani, Verus, and Dual Formal CI Gates"
+description: "How we expanded Kani to 37 proofs across eight P0 daemons, scaled Verus Z3 to 128 unbounded proofs wired into live proxyd and Force Flow binaries, promoted sanctum-mlx to MLX v0.33.0, and locked both provers into military-grade CI."
+heroImage: "./images/hero-2026-12-19-thirty-seven-kani-proofs-ci.png"
+heroPrompt: "Fine silver-graphite architectural pencil sketch on deep matte obsidian slate dark background, refined crosshatching, generous clean dark negative space around the subject: an armored modular fortress vault gate forged from matte obsidian stone and brushed brass plates, surrounded by thirty-seven fine geometric prism facets arranged in five concentric precision verification rings linked by crisp electric-teal light threads converging on an illuminated emerald central lock, subtle amber circuit traces shielding a miniature glass filter lens and an encrypted tunnel conduit, 16:9 aspect ratio, zero text, zero numbers, zero letters, zero logos"
+---
+
+![Fine silver-graphite architectural pencil sketch on matte obsidian slate of an armored circular obsidian and brushed-brass fortress vault gate surrounded by geometric prism facets linked by electric-teal verification beams converging on an illuminated emerald central lens](./images/hero-2026-12-19-thirty-seven-kani-proofs-ci.png)
+
+A proof script you only run by hand rots the week a rushed patch skips it.
+
+Two hours after [Nineteen Kani Proofs on Apple Silicon](/operations/2026-12-19-nineteen-kani-proofs-on-apple-silicon/) landed, [The Wizard](/agents/wizard/) approved Wave 2: push Kani across the remaining P0 boundary daemons, lock it into `.github/workflows/military-grade.yml`, bring Verus online for unbounded deductive proofs, and promote `sanctum-mlx` to MLX `v0.33.0`.
+
+First, we cleared the two toolchain snags blocking a green board on our self-hosted `arm64` runner. Installing Xcode `MetalToolchain 27C47` unblocked `sanctum-mlx` and `sanctum-reflex` shader builds (`xcrun -sdk macosx metal` now reports `Apple metal version 32023.928`), and factoring `FastModelRank` in `services/sanctum-sub-proxy/src/agy.rs` cleared the pre-existing `clippy::type_complexity` failure. Every workflow turned green.
+
+## Four more bugs caught by Kani on the P0 edge
+
+Pointing `cargo kani` at `sanctum-presidio` and `sanctum-pq-terminator` hit one clean boundary in Kani `0.68.0`. Any binary crate depending on `clap v4.6.1` trips an internal `kani-compiler` assertion in `intrinsics.rs` before CBMC starts. Extracting their pure security cores into `crates/sanctum-common` (`psk.rs` and `pii_guards.rs`) kept every proof running on the real production path with zero `clap` coupling.
+
+Running CBMC across [Sanctum Proxy](/architecture/proxy/) (`proxyd :4040`), `sanctum-presidio`, `sanctum-pq-terminator`, and [Force Flow](/architecture/force-flow/) surfaced four real edge cases that 800+ unit tests had missed.
+
+Math delivered again.
+
+1. **Unsanitized Sanctum spend cap in `proxyd`:** `budget_policy.rs` sanitized `claude_cli.daily_cap_usd` on YAML reload, yet left `sanctum.daily_cap_usd` unchecked. A `NaN`, `Inf`, or negative YAML typo could disable the Sanctum cap; both fields now pass through one proved `sanitize_cap_usd` guard.
+2. **IEEE-754 `NaN` from `0.0 * inf` in cost estimation:** Kani found a counterexample where zero tokens multiplied by a non-finite rate produced `NaN` in `compute_clamped_cost_usd`. Validating both rates before multiplication makes cost output total, finite, and nonnegative across every `u64` and `f64`.
+3. **Signed hex inside Unicode escapes in `sanctum-presidio`:** `unicode_escape_at` used `u32::from_str_radix`, which accepts a leading `+` in Rust. Input like `\u+041` decoded to `A`; strict 4-nibble decoding now rejects signs and UTF-16 surrogates.
+4. **Silent `NaN` pass-through in PII score filtering:** `keep_hit` tested `if score < threshold { return false }`, letting `f64::NAN` bypass the score floor. Switching to `score_meets_threshold` (`score >= threshold`) proves `NaN` fails closed.
+
+## Moving beyond finite bounds with 128 Verus Z3 proofs
+
+Bounded model checking has one structural ceiling. CBMC unrolls loops to a fixed depth (`len <= 12`, 3 shares, 8 basis vectors). Proving an invariant for every slice length from `0` to `usize::MAX` takes deductive SMT induction.
+
+We installed native Apple Silicon Verus `0.2026.12.13` (`Z3 4.16.0`, targeting our exact host `rustc 1.100.1`) into `~/.verus/verus-arm64-macos` and built `crates/sanctum-verified` with nine pure modules (`triage`, `auth`, `airlock`, `psk`, `gf256`, `pii_guards`, `budget`, `proxy_policy`, `force_flow`) totaling 128 verified obligations with zero errors. Zero shadow models. Standard `rustc` erases all ghost proofs at compile time, so `sanctum-common`, `sanctum-triage`, `sanctum-airlock`, `sanctum-proxy`, and `sanctum-force-flow` link and execute the exact Z3-verified machine code in production.
+
+Wiring `budget`, `proxy_policy`, and `force_flow` directly into live `proxyd :4040` and `sanctum-force-flow :4077` closed three high-risk boundary classes and caught two more bugs in `sanctum-force-flow`:
+
+1. **Exact nanodollar accounting in `proxyd`:** `AgentBucket` and `SharedUsdPool` replaced floating-point `f64` spend accumulation with Verus `BudgetLedger` (`$1 = 1,000,000,000` nanodollars, fail-closed `ceil` on spend and `floor` on cap), eliminating drift across arbitrarily many reservations and settlements.
+2. **Unbounded privacy and host-tools fences in `proxyd`:** `proxy_policy` proves seat canonicalization (`A.3` privacy boundary), `skip_host_tools` (`PR-2`), `agent_id` character bounds, and loopback-only on-box allow checks for every byte slice length `0..=usize::MAX`.
+3. **Two standing-suppression bugs fixed in `sanctum-force-flow`:** Replacing `Standing` with Verus `StandingChain` eliminated unchecked `u32` counter overflow (`entry.count += 1`) and fixed an `f64::NAN` silent-suppression hole in `standing_check`, which now fails open to `Page`.
+
+## Promoting `sanctum-mlx` to MLX `v0.33.0`
+
+With the formal stack green, we promoted `sanctum-mlx` through all nine gates of `deploy-sanctum-mlx.sh`. Gate 2b enforced upgrading our vendored `ml-explore/mlx` pin from `v0.32.5` to `v0.33.0`, where `mlx::core::quantized_matmul` added an optional `global_scale` argument before `StreamOrDevice`.
+
+Passing `std::nullopt` in `vendor/mlx-rs/mlx-sys/src/mlx-c/mlx/c/ops.cpp` restored compilation with zero `clippy -D warnings` issues and passed 649 `sanctum-mlx` tests plus 55 `sanctum-reflex` tests single-threaded on Metal. Both live local seats (`haus.sanctum.mlx` on `:1337` and `:6669` serving `Qwen4-35B-A3B-4bit-text` with 310/310 Dragon-4 LoRA and DFlash2, plus `haus.sanctum.quigon-seat` on `:3301` serving `Inkling-2-Mini-oQ3e-mtp` with 56/56 Pi-oMLX LoRA and DSpark MTP) restarted cleanly with rollback snapshots retained.
+
+## Three layers of formal assurance in hard CI
+
+`.github/workflows/military-grade.yml` enforces five hard gates on every push to `main`: `deny`, `clippy` (`-D warnings`), `house-paths`, `kani` (`37/37` bounded proofs across 5 suites), and `verus` (`128/128` unbounded Z3 proofs in `crates/sanctum-verified`).
+
+| # | Formal Layer | Engine on `arm64` | Coverage | Role in Sanctum |
+|---:|---|---|---|---|
+| 1 | Lean 4 (`sanctum-law`) | Lean 4 + `2,500`-vector diff fuzz | Constitutional kernel | High-level law and differential oracle |
+| 2 | Kani (`scripts/verify_kani.sh`) | Kani `0.68.0` / `CBMC 6.11.0` | `37/37` harnesses, 8 P0 daemons | Bit-vector, IEEE-754 float, and boundary checks |
+| 3 | Verus (`scripts/verify_verus.sh`) | Verus `0.2026.12.13` / `Z3 4.16.0` | `128/128` verified, 9 P0 modules | Unbounded lengths `0..=usize::MAX` and algebra |
+
+All local and CI gates, unit tests, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo deny check`, and `house-paths-ratchet.py` passed. Hardened binaries are deployed and manifest-pinned on `manoir` with live health verified across `:4040`, `:4077`, `:1337`, `:6669`, `:3301`, `:5001`, `:5002`, `:1111`, and `:4078`.
+
+Tests catch the bugs you imagined. Kani catches the dark corners in existing code. Verus proves the corners do not exist at any length.

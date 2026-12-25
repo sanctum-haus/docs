@@ -1,0 +1,215 @@
+---
+title: Le Sanctum
+description: Ton assistant AI privé su ton Mac Apple Silicon. Le modèle local répond su ta machine, pis ton backup est chiffré avant de sortir. Bêta publique, gratis.
+template: splash
+banner:
+  content: |
+    Sanctum 1.0 est une bêta publique. Le modèle local pis le backup de chaque jour marchent astheure. L'app est pas encore là. <a href="https://github.com/sanctum-haus/sanctum-cli/issues">Viens la briser pis dis-nous c'qui a lâché.</a>
+sidebar:
+  hidden: true
+hero:
+  tagline: "Ta cabane. Tes données. Tes règles.™<span class='sanctum-hero-lede'>Ton propre assistant AI privé, su un Mac Mini dans le garde-robe. Demande au modèle local, pis tes mots restent su c'te Mac-là.</span>"
+  image:
+    dark: ../../assets/sanctum-logo-dark.svg
+    light: ../../assets/sanctum-logo-light.svg
+  actions:
+    - text: Démarrage rapide
+      link: /qc/demarrage-rapide/
+      icon: right-arrow
+      variant: primary
+    - text: L'app Sanctum (aperçu)
+      link: /app/#qc
+      icon: laptop
+      variant: secondary
+    - text: Essaie de le casser
+      link: '#constitutional-breaker'
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+import { Image } from 'astro:assets';
+import ConstitutionalBreaker from '../../components/ConstitutionalBreaker.astro';
+import HiveCounter from '../../components/HiveCounter.astro';
+import LatestFieldNotes from '../../components/LatestFieldNotes.astro';
+import wizardSketch from './agents/images/wizard-the-human.png';
+
+<div class="sanctum-hero-cmdbar not-content">
+  <code class="sanctum-hero-cmd-text">
+    <span class="cmd-chrome">$</span> <span class="cmd-accent">curl</span> <span class="cmd-dim">-sSfL</span> https://sanctum.run/install.sh <span class="cmd-chrome">|</span> <span class="cmd-accent">bash</span>
+  </code>
+  <a href="#install" class="sanctum-hero-cmd-jump">Vérifier SHA-256 ↓</a>
+</div>
+
+<div class="holocron-portal">
+  <div class="holocron-core">
+    <div class="holocron-diamond"></div>
+    <div class="holocron-ring"></div>
+    <div class="holocron-ring holocron-ring-outer"></div>
+  </div>
+  <div class="holocron-channels">
+    <a href="/" class="holocron-channel">
+      <span class="holocron-glyph">🐻</span>
+      <span class="holocron-label">English</span>
+      <span class="holocron-beam"></span>
+    </a>
+    <a href="/index-qc/" class="holocron-channel active">
+      <span class="holocron-glyph">⚜️</span>
+      <span class="holocron-label">Québécois</span>
+      <span class="holocron-beam"></span>
+    </a>
+  </div>
+</div>
+
+<div class="sanctum-narrative">
+
+*Pause su l'image. Bruit de vinyle qui dérape.* Ouin, ça c'est toi. Il est 02 h 47. Les lumières du corridor viennent de flasher comme si le Canadien venait de scorer en prolongation dans NHL '94 sur un one-timer, pis personne a touché à une switch. Tu te demandes sûrement comment tu t'es ramassé icitte. Ta cabane intelligente, c'est un Frankenstein patché au tape gris avec douze services qui se sont jamais serré la pince. Home Assistant contrôle les lumières. Un NAS accumule les photos de famille. Pis ton assistant AI dans le cloud? Y ship joyeusement chaque conversation que t'as jamais eue (les devoirs des enfants, le term sheet, la question de 1h du mat que tu dirais jamais tout haut) direct su un serveur en Virginie. *(Oui. Celui-là. Allô.)*
+
+Ça pète toujours à 2h du mat, jamais à midi, parce que la domotique sent la peur pis ton cycle REM. Te v'là en bobettes devant cinq dashboards, à essayer de te rappeler quand exactement ton p'tit hobby de fin de semaine est devenu un quart de nuit pas payé avec des pires snacks.
+
+</div>
+
+<p class="sanctum-mono-label">Sanctum ferme le cirque.</p>
+
+<div class="sanctum-divider"></div>
+
+<CardGrid>
+  <Card title="Un YAML pour toute driver" icon="document">
+    Tes réglages vivent dans un seul `instance.yaml`. Tes clés, elles, dorment dans le Keychain de macOS, pas dans c'te fichier-là. Fini les `.env` éparpillés partout, les usernames hardcodés, pis les scripts bash maudits pondus à 3h du mat en bobettes sur un double espresso en priant le p'tit Jésus que ça plante jamais. Un fichier. Un seul coupable dans le lineup.
+  </Card>
+  <Card title="Gros cerveaux. Bar ouvert." icon="rocket">
+    Des LLM locaux su Apple Silicon via MLX gardent tes affaires privées entre tes quatre murs à 0 $ du token, là où personne peut les scraper, les distiller, pis te les revendre comme si c'était leur idée. Besoin de gros jus cloud? Branche ta propre clé Claude ou Gemini pis paye le fournisseur direct. Ces questions-là sortent de ton Mac telles quelles, [sans filtre](/operations/privacy/) (EN), fait que garde les affaires privées pour le modèle local. Les géants de la tech peuvent ben aller jouer dans le trafic.
+  </Card>
+  <Card title="Debout à 2h du mat" icon="approve-check-circle">
+    Quand un service local plante, macOS le repart. Quand de quoi reste brisé, 2 commandes te le disent : `sanctum status` pour le backup pis le disque, `sanctum haus status` pour le moteur. Quand le backup du jour a besoin de toi, y met un message su ton écran. Le reste, tu le regardes quand ça te tente, après ton café, ou dans un montage au ralenti pendant que tu ouvres une microbrasserie frette.
+  </Card>
+  <Card title="Gère la cabane. Gère la business." icon="setting">
+    Dans la cabane où on bâtit ça, la main gauche fait le temps d'écran, le couvre-feu, pis un agent qui juge ton thermostat comme un beau-père qui paye l'Hydro. La main droite fait le dealflow VC, les rapports exécutifs, pis une excuse à peine légale pour tester chaque modèle de pointe su de la vraie job. Même conseil, même garde-robe. La tienne commence avec un conseil de 7 pis les questions que t'amènes.
+  </Card>
+  <Card title="Post-quantique su la ligne locale" icon="seti:lock">
+    Le routeur local pis le modèle local se parlent en TLS 1.3 avec `X25519MLKEM768`, un échange de clés post-quantique. Le routeur accepte encore un échange classique d'un vieux programme, pis les p'tits services de ton Mac se parlent en HTTP ben simple qui sort jamais de la machine. Le « ramasse astheure, décrypte plus tard » va ramasser de la neige su c'te ligne-là. [Voir la sécurité](/operations/security/) (EN).
+  </Card>
+  <Card title="Une Constitution prouvée en Lean 4" icon="puzzle">
+    Nos agents roulent pas su des bonnes intentions pis des promesses d'ivrogne. Chaque ligne rouge (souveraineté des données, quorum neurodivers du Conseil, accès macOS TCC à une seule porte pis garde-fous *fail-closed*) est prouvée mathématiquement à travers 66 théorèmes Lean 4 et 568 vérifications actives (`0` `sorry`, `0` axiome maison). Lis [la Constitution](/qc/constitution/).
+  </Card>
+  <Card title="Year One : toutes les cicatrices" icon="open-book">
+    Huit mois de vraies pannes, de nuits blanches pis de choix de vie discutables, de la cascade de mars pis des watchdogs en Rust jusqu'à l'inférence locale pis la garde du Dragon. Toutes les factures sont dans [Year One](/year-one/) (en anglais). Amène du popcorn pis un verre de rouge.
+  </Card>
+  <Card title="Un Conseil Jedi.*<br/>Pis un chat à sa dixième vie." icon="star">
+    Oui, on a nommé notre pare-feu d'après Mace Windu, notre consigliere d'après Yoda, pis on a donné une dixième vie, immortelle par cron, à [Tommy](/qc/), un Abyssin qui a passé les neuf premières à patrouiller notre cabane. Viens rencontrer [toute la gang du Conseil](/qc/le-conseil/) : chacun son caractère, zéro patience pour ton routeur. Su ton Mac, les 7 virent en local.
+  </Card>
+</CardGrid>
+
+<p class="sanctum-whisper">* Les avocats de Disney, si vous lisez ça : c'est de la parodie, on a zéro financement VC, pis le chat est votre boss. (Sur un clavier? Essaie de taper <code>habs</code> ou <code>lean4</code> n'importe où.)</p>
+
+<div class="sanctum-divider"></div>
+
+<div class="sanctum-narrative">
+
+*Même corridor. Même 02 h 47.* Un daemon plante. Quelques secondes plus tard, macOS l'a reparti. Les lumières restent fermées. Toi, tu dors. La seule affaire de déposée avant le déjeuner, c'est la météo.
+
+> -4°C. Couvert. Vent du norouêt, qui charrie l'humidité particulière qui veut dire de la neige dans six heures. Y'a rien qui a bougé dehors depuis hier, ce qui est correct. Un corbeau. Rien d'inquiétant.
+
+</div>
+
+<p class="sanctum-mono-label">Déposé à 6h27. Par un chat. <a href="/qc/">Voir Tommy&nbsp;→</a></p>
+
+<div class="sanctum-divider"></div>
+
+<div class="sanctum-constellation">
+  <svg class="constellation-svg" viewBox="0 0 600 200" preserveAspectRatio="xMidYMid meet">
+    <line class="constellation-line" x1="100" y1="100" x2="300" y2="100" />
+    <line class="constellation-line" x1="300" y1="100" x2="500" y2="100" />
+    <line class="constellation-line-data" x1="100" y1="100" x2="300" y2="100" />
+    <line class="constellation-line-data" x1="300" y1="100" x2="500" y2="100" />
+    <line class="constellation-line-faint" x1="100" y1="100" x2="500" y2="100" />
+    <circle cx="100" cy="100" r="2" fill="#d4952e" opacity="0.6">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="3s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="300" cy="100" r="2" fill="#d4952e" opacity="0.6">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="3s" begin="1s" repeatCount="indefinite" />
+    </circle>
+    <circle cx="500" cy="100" r="2" fill="#d4952e" opacity="0.6">
+      <animate attributeName="opacity" values="0.4;1;0.4" dur="3s" begin="2s" repeatCount="indefinite" />
+    </circle>
+  </svg>
+  <div class="constellation-nodes">
+    <div class="constellation-node">
+      <div class="constellation-star">
+        <span class="constellation-star-inner constellation-star-amber">◆</span>
+      </div>
+      <div class="constellation-node-label">Hub</div>
+      <div class="constellation-node-sub">Mac Mini M4</div>
+    </div>
+    <div class="constellation-node">
+      <div class="constellation-star">
+        <span class="constellation-star-inner constellation-star-gray">◣</span>
+      </div>
+      <div class="constellation-node-label">VM</div>
+      <div class="constellation-node-sub">Ubuntu / Lima</div>
+    </div>
+    <div class="constellation-node">
+      <div class="constellation-star">
+        <span class="constellation-star-inner constellation-star-gray">◻</span>
+      </div>
+      <div class="constellation-node-label">Satellite</div>
+      <div class="constellation-node-sub">Mesh Tailscale PQ</div>
+    </div>
+  </div>
+</div>
+
+<div class="sanctum-narrative-epigraph">
+
+*Un seul fichier pour les runner toutes. Un seul fichier pour les trouver. Un seul fichier pour les ramasser pis dans le garde-robe les barrer.*
+
+</div>
+
+<p class="sanctum-whisper">(La succession de Tolkien, svp voir notre mémo à Disney. On s'excuse pantoute.)</p>
+
+<div class="sanctum-divider"></div>
+
+<div class="sanctum-brand-statement">
+
+Le nom veut dire *chambre sacrée*. Un carré sombre qui protège un diamant ambre au centre : le monde que t'aimes le plus, dans une forteresse assez paranoïaque pour veiller su eux autres.
+
+Dans une année où chaque géant de la tech passe la balayeuse dans ta vie privée pour engraisser son prochain modèle, barrer tes données entre tes quatre murs, c'est pus un délire de geek. C'est de l'autodéfense de base.
+
+</div>
+
+<p class="sanctum-whisper">Deux formes. Deux couleurs. Zéro boule fluo d'AI-slop, zéro dégradé mauve. Comme un sleeper monté propre sans aileron géant : la retenue clanche tout le monde à la lumière.</p>
+
+<ConstitutionalBreaker lang="qc" />
+
+<HiveCounter lang="qc" />
+
+<p id="install" class="sanctum-mono-label">Colle ça à soir.<br/>Au prochain 02 h 47, tu dors.</p>
+
+<div class="sanctum-install">
+  <div class="sanctum-install-cmd">
+    <span class="cmd-chrome">$</span> <span class="cmd-accent">curl</span> <span class="cmd-dim">-sSfL</span> https://sanctum.run/install.sh <span class="cmd-chrome">|</span> <span class="cmd-accent">bash</span>
+  </div>
+  <p class="sanctum-install-note">
+    Requiert un Mac Apple Silicon. Le cerveau local veut macOS 15 ou plus pis 16 Go de mémoire; avec 32 Go, t'as le gros modèle. Le reste s'installe su moins.<br/>
+    Vas-y, colle un curl-pipe-bash d'un site mené par un chat rendu à sa dixième vie. (Ou checke le SHA-256 avant. Windu t'a à l'œil.)
+    <span class="sanctum-install-links"><a href="/qc/demarrage-rapide/">Démarrage rapide&nbsp;→</a> · <a href="/qc/cest-quoi-sanctum/">C'est quoi Sanctum?&nbsp;→</a> · <a href="/qc/une-journee-dans-la-cabane/">Une journée dans la cabane&nbsp;→</a> · <a href="/qc/">Voir Tommy&nbsp;→</a> · <a href="/qc/architecture/">L'Architecture&nbsp;→</a> · <a href="https://discord.gg/eyZacpRaZh">IRC / Discord&nbsp;→</a> · <a href="https://github.com/sanctum-haus/sanctum-cli/issues">Signaler c'qui a brisé&nbsp;→</a></span>
+  </p>
+</div>
+
+<div class="sanctum-footer-whisper">
+  <span>la cabane, pas le cirque.</span>
+</div>
+
+<p class="sanctum-postcredits-tag">Scène post-générique</p>
+
+<div class="sanctum-portrait">
+  <Image src={wizardSketch} alt="Le Wizard qui s'en va dans la poussière, tuque à panache, longues dreads, bâton à la main, pendant que Tommy le regarde partir" widths={[480, 960, 1408]} sizes="(max-width: 680px) 92vw, 640px" />
+</div>
+
+<div class="sanctum-narrative">
+
+> Tout empire de serveurs maison un peu sauté commence par un humain qui manque de sommeil pis qui règle une affaire gossante un mardi soir. Nous autres, on a juste gardé les factures.
+
+</div>
+
+<p class="sanctum-mono-label">Bâti devant le monde. Par un humain.<br/><a href="/agents/wizard/">Voir le Wizard (EN)&nbsp;→</a></p>
+
+<LatestFieldNotes lang="qc" />

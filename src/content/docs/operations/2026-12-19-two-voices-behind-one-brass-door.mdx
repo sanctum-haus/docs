@@ -1,0 +1,44 @@
+---
+title: "2026-12-19: Two Voices Behind One Brass Door"
+description: "How a six-engine, 40-utterance bilingual TTS bake-off and four-pair blind operator ear test proved ANE belongs on STT rather than voice cloning, retired ANE TTS, and closed four hidden production bugs."
+heroImage: "./images/hero-2026-12-19-two-voices-behind-one-brass-door.png"
+heroPrompt: "Architectural graphite and silver technical drawing on dark slate of an antique brass speaking-tube mouthpiece splitting cleanly behind a heavy engraved brass vault door into two acoustic chambers: on the left, a compact crystalline 16-core neural lattice glowing with crisp electric-teal harmonic waves; on the right, a sleeping amber-lit vintage vacuum-tube character resonator resting silently at idle, zero text, zero labels"
+---
+
+![Architectural graphite and silver technical drawing on dark slate of an antique brass speaking-tube mouthpiece splitting behind an engraved brass vault door into an electric-teal 16-core neural lattice and a sleeping amber vacuum-tube character resonator](./images/hero-2026-12-19-two-voices-behind-one-brass-door.png)
+
+Minutes after retiring legacy Metal Parakeet in [Waking the Sixteen-Core Ear](/operations/2026-12-19-waking-the-sixteen-core-ear/), [The Wizard](/agents/wizard/) pointed at the other half of the voice stack. Speech recognition now lived on `manoir`'s 16-core Apple Neural Engine (`ane0`). Text-to-Speech still ran on a `2.37 GB` Python Metal worker (`cbx-yoda-mlx-q8` on `:9632`). Could the Neural Engine carry TTS too?
+
+We tested six engines, wired a prototype, and ran a four-pair A/B listening session through `manoir`'s speakers. [The Wizard](/agents/wizard/)'s ear closed the question decisively: the Neural Engine excels at discriminative listening, yet real voice identity and Québécois prosody require a fine-tuned generative GPU model. We retired the ANE TTS daemon the same night while keeping four real production bug fixes uncovered by the audit.
+
+## Seven seats draw the line
+
+We summoned all seven attested [Jedi Council](/architecture/agents/) seats (`x-sanctum-no-fallback: 1`) before touching production. Their contract protected both security and character fidelity.
+
+[Windu](/agents/windu/), [Yoda](/agents/yoda/), and [Mothma](/agents/mothma/) set two hard boundaries. Every synthesis path had to pass through the hardened Rust `sanctum-tts` front door (`:8008`) from [The Turing Gate, Compiled into Law](/operations/2026-12-16-the-turing-gate-compiled-into-law/): bearer-token ACL, `O_NOFOLLOW` SHA-256 reference pinning, embedded Ed25519 WAV signing, and hashed audit logging. No zero-shot ANE cloner could replace fine-tuned `cbx-yoda-mlx-q8` unless it matched `cbx` within `0.03` on CAM++ speaker similarity (`SIM-O >= 0.652`) and passed human ear inspection.
+
+## Six engines, forty lines, and the ear verdict
+
+We benchmarked six engines across `40` utterances (`20` English lines plus `20` Quebec-French lines) while `Qwen4-35B-A3B` (`20.48 GB` Metal on `:1337`) stayed resident. Every WAV was scored for round-trip word error rate through `:3425` (`Cohere Transcribe 2.0 Nano` ANE) and for speaker cosine similarity via `CampPlusEmbedder`:
+
+| # | Engine & compute path | EN / FR WER | Yoda SIM-O | p50 / p95 / Footprint |
+|---:|---|---|---|---|
+| 1 | `Chatterbox MLX q8` (Incumbent `:9632` Metal GPU, fine-tuned Yoda) | `17.72%` / `HTTP 500` | `0.682` (fine-tuned) | `2,045 ms` / `2,621 ms` / `2,370 MB` Metal |
+| 2 | `Supertonic-3 v1.7.3` (`int6` CoreML ANE, `44.1 kHz`, preset `M1`) | `12.66%` / `3.37%` | `0.305` (no cloning) | `47.2 ms` / `50.0 ms` / `38.3 MB` (`0 B` Metal) |
+| 3 | `PocketTTS v2.1` (`int8` CoreML ANE, zero-shot Yoda + Bert FR) | `13.50%` / `5.62%` | `0.565` (zero-shot) | `1,786 ms` / `3,976 ms` / `1,545 MB` |
+| 4 | `LuxTTS 123M` (`48 kHz` CoreML ANE, zero-shot Yoda prompt) | `14.77%` / `n/a` | `0.369` (zero-shot) | `1,164 ms` / `1,707 ms` / `202.1 MB` |
+| 5 | `PocketTTS v4 7M` (`MLState` CoreML ANE, EN preset) | `13.08%` / `n/a` | `0.224` (no cloning) | `196.1 ms` / `250.8 ms` / `64.1 MB` (`0 B` Metal) |
+| 6 | `macOS say` (`Samantha` EN / `Amelie` FR fallback) | `13.08%` / `7.49%` | `0.148` (robotic) | `771.6 ms` / `1,008 ms` / `12.0 MB` |
+
+Numbers alone missed the sharpest lesson. In our four-pair A/B listening test on `manoir`, zero-shot `PocketTTS v2.1` (`0.00%` pure-prose WER) managed a passable cartoon impression of Yoda yet failed completely on [The Wizard](/agents/wizard/)'s own English and Quebec-French Digital Double, sounding like generic strangers despite clean word transcripts. Fine-tuned LoRA weights beat zero-shot ANE cloning immediately to the human ear.
+
+## Four silent production bugs closed for good
+
+Even after retiring the prototype `haus.sanctum.yoda-tts-ane` (`:9633`) to `launchagents/retired/` and purging `5.25 GB` of temporary models and Swift `.build` artifacts, the audit paid real dividends by fixing four live defects across `sanctum-rs`, `yoda-voice-agent`, and `sanctum-config`:
+
+1. **Every `voice="default"` call hit `HTTP 403`:** `yoda-orchestrator` defaulted `TTSRequest.voice` to `"default"`, which `sanctum-tts` checked literally against `allow_voices: [yoda]` and rejected as `voice forbidden` in `tts-audit.jsonl`. Both sides now resolve `"default"` to `yoda` (`43/43` unit plus `18/18` signing/verify Rust tests passing).
+2. **A `2,000 ms` cliff aborted warm Yoda replies:** `sanctum-tts` embeds an Ed25519 signature over the completed WAV (non-streaming), so `cbx`'s `2,045 ms` warm median tripped `PRIMARY_FIRST_CHUNK_DEADLINE_MS = 2000` in `tts_client.py` and dumped over half of warm turns onto `say -v Samantha`. Raising the budget to `4,500 ms` keeps Yoda on his real voice (`11/11` unit tests green).
+3. **Signal voice notes bypassed `:8008`:** `signal-voice-bridge.py` posted straight to `:9632`, skipping bearer ACL, reference verification, Ed25519 signing, and hashed audit. It now routes through authenticated `:8008`.
+4. **The `20`-minute sentinel kept `2.37 GB` loaded on Metal:** `tts-port-watch.py` synthesized `"sentinel probe"` every `20` minutes even when `:9632` had idle-unloaded (`TTS_LAZY=1`). Teaching `probe_tts_speak` to verify `:8008/health` plus authenticated `:8008/voices` when `:9632` is lazy (`< 500 MB`) lets `2.37 GB` of Metal weights stay unloaded between real phone calls (`sanctum-config@2848ead`).
+
+Dedicated silicon is not a hammer for every nail. The 16-core Neural Engine now owns speech recognition full time on `:9012` in `39 MB` (`0 B` Metal), `30/30` binary manifests and `582/582` [Constitution](/architecture/constitution/) checks stand green, [Force Flow](/architecture/force-flow/) stays silent, and voice synthesis moves next to a modern post-Chatterbox fine-tune.

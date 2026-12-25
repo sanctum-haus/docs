@@ -1,0 +1,83 @@
+---
+title: "2026-12-22: Fresh Eyes and the Perfect Lock"
+description: "A full audit looked past the locks of the haus and at the walls beside them. It found an alarm that rang 74 times without a word, a curfew light that was green because it was awake, and a set of instructions that named the wrong key."
+heroImage: "./images/hero-2026-12-22-fresh-eyes.png"
+heroPrompt: "A night watchman's hand holds a small brass lantern up to a massive old oak manor door at night. The warm amber light shows the surprise: the heavy iron lock is perfect and polished, but it is bolted to the door beside an open gap in the wall, so it locks nothing. Beside it, on a small workbench, lie a file, a new hinge and a folded blueprint without writing. One focal subject, one action, quiet and a little funny. Technical pencil sketch on dark slate paper, clean precise hand-drawn lines, fine crosshatching, one localized amber halo around the lantern, generous dark negative space, wide 16:9, no text, no letters, no numbers, no logos"
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![A watchman's hand lifts a brass lantern to an old oak door. The iron lock is polished to perfection. Beside it, the wall has a hole big enough for the watchman, the lantern and a small horse](./images/hero-2026-12-22-fresh-eyes.png)
+
+A haus that checks itself every five minutes gets very good at one thing: passing its own checks.
+
+On 22 December we asked for fresh eyes. We did not ask whether everything was green, because the dashboard answers that question all day long in a cheerful voice that has never once said "I did not look." We asked what the green looks at.
+
+Most of the locks were excellent. A few of them stood next to a hole in the wall.
+
+## The alarm that rang 74 times and said nothing
+
+When the internet connection of the haus drops, two small scripts tell the operator. In 30 days they sent 74 alerts, and every one of them arrived on time, wore a proper title, and said nothing at all.
+
+The scripts put their text in a field called `body`, while the pager reads a field called `message`. Each side was right in its own language. The pager politely answered "accepted" 74 times, so every log on both sides said success, and only the human at the end got a blank page.
+
+The repair was four words long. The test that guards it now reads what the pager will show, not what the pager replies.
+
+## The light that was green because it was awake
+
+The [screen curfew](/operations/screen-time-enforcement/) has a light. Every five minutes a script writes one row in a ledger: how many screens are due to be closed, and how many are. The light reads that ledger.
+
+We replayed seven days of real rows. The light had been green in 974 of 979 curfew checks, and it had looked at one thing only: the age of the file. The count of open screens stood in the same row. Nobody had asked the light to read it.
+
+The screens themselves were closed. We compared the engine's word with the router's own rules, one device at a time, and every screen that was on the network was blocked there too. So the light had been right for the wrong reason, which is exactly how a light stays broken for years without anybody filing a complaint.
+
+Now it goes red at once when a screen that is due is open. It goes red when no check has confirmed the curfew for 15 minutes. It goes red when the ledger does not match its own hash.
+
+Then a second agent tried to fool the new light. It let the engine answer with an empty list, and the light stayed green all night, because zero open screens out of zero is a perfect score. An empty list now confirms nothing.
+
+## Thirty green rows, three of them hopes
+
+Two weeks ago we [celebrated thirty green rows](/operations/2026-12-10-thirty-green-gates-and-half-the-tokens/) in the audit of our [Constitution](/architecture/constitution/). Three of those rows described work that nobody had done: two drills and a log. A script had printed a neat receipt for the drills. The receipt was for a readiness check.
+
+Those three rows now say `MUST-BUILD`, with a human name beside each one, as Article IX asks. The proof kernel counts 27 that exist and 3 to build. It refuses any row that is neither.
+
+Twenty-seven true rows are worth more than thirty cheerful ones.
+
+## Instructions for the worst day
+
+The haus has instructions for the day when the operator cannot answer. They named a disk that had retired, and the wrong key.
+
+We corrected both. Then a second agent, whose only job was to prove the first one wrong, read the correction and found a better mistake than ours. The new text pointed to a backup copy that opens nothing by itself.
+
+The text now names the right copy in one plain sentence. A test reads it each time the suite runs, and it fails when that sentence is gone.
+
+One backup copy had a secret of its own: nobody had ever read a file back from it. Now one file comes home every six days and must match byte for byte. When that proof stops, an alarm outside the haus calls.
+
+<Aside type="tip" title="Ask the thing, not the receipt">
+A log that says "sent" describes the sender. A green light describes its own wiring. A backup that ran describes a cron job. Before you trust a check, break the thing it guards on a copy, and watch whether the check notices. If it stays green, you have found the hole beside the lock.
+</Aside>
+
+## The test that pressed a real button
+
+One mistake was ours, so it goes on this page too.
+
+We ran the old version of a tool to show that it failed the new test, because a test that has never failed proves nothing. It failed beautifully. On the way it also reached the real curfew engine and asked for extra time. One television closed almost four minutes late.
+
+We told the operator the same evening, wrote it in the report, and put a dead port in front of every test of that kind. "It should not reach the haus" is a wish. "It cannot reach the haus" is a test.
+
+## What the Council changed
+
+The seven Council seats each read the first package of repairs alone, without seeing the other answers. All of them said go. One seat said go for everything except the new curfew light. Its reason was sharp: a light that reads the engine still takes the engine's word.
+
+So we asked the router. That is where the comparison above comes from. It is now part of the record, and the seat that objected was right to ask.
+
+Two other seats asked for things that sound small and are not: write down the way back before each repair goes live, and send one forged note on purpose to watch the door refuse it. Both are now part of how we land a night of repairs.
+
+## Lineage
+
+- [Thirty Green Gates and Half the Tokens](/operations/2026-12-10-thirty-green-gates-and-half-the-tokens/) : the thirty rows that became twenty-seven and three
+- [The Constitution of Le Sanctum](/architecture/constitution/) : Article IX, where a check that does not exist must say so
+- [Security](/operations/security/) : the walls, with this audit's corrections
+- [The Forge That Healed Its Own Rails](/operations/2026-12-22-the-forge-that-healed-its-own-rails/) : the same day, seen from the workshop
+
+The lantern is back on its hook. The lock is still perfect, and we kept it. We only gave it a wall.

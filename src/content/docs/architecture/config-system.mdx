@@ -1,0 +1,280 @@
+---
+title: Config System
+description: How Sanctum uses a single instance.yaml file, shell and TypeScript libraries, and plist templates to configure every service.
+---
+
+import { Aside, Tabs, TabItem, Steps } from '@astrojs/starlight/components';
+import ZoomImage from '../../../components/ZoomImage.astro';
+import configSystem from './images/sanctum-config-system.svg';
+
+Every port, every IP, every feature flag in the haus traces back to one file. Change it, and the dashboards, the LaunchAgents, the shell scripts, and the voice agent all follow -- some reading it directly, some through artifacts generated from it. Secrets are the one thing it never holds; those live apart, in the macOS Keychain. This is Sanctum's single source of truth, and it fits in a single YAML file.
+
+![The YAML crown — one file to rule them all](./images/yaml-crown.png)
+
+This is either an act of elegant simplicity or a magnificent dare. One file. One indentation error away from a very quiet haus.
+
+## Configuration Hierarchy
+
+<ZoomImage src={configSystem.src} alt="Config system — instance.yaml flowing to JSON cache, shell lib, TS lib, plist templates, and secrets" />
+
+Everything flows down from that YAML file at the top. If you're looking for the single point of failure, you found it. If you're looking for the single source of truth, you also found it. Schrodinger's architecture decision: genius and catastrophe in the same file, and you won't know which until you open it.
+
+## instance.yaml
+
+The central configuration file lives at `~/.sanctum/instance.yaml`. It contains every instance-specific value: network addresses, service ports, [node definitions](/architecture/node-topology/), feature flags, and integration settings.
+
+```yaml
+# ~/.sanctum/instance.yaml
+instance:
+  name: Manoir Neo
+  slug: manoir-neo
+  timezone: America/New_York
+
+network:
+  mac_bridge_ip: 10.10.10.1
+  vm_ip: 10.10.10.10
+  mac_lan_ip: 10.0.0.10
+  bridge_subnet: 10.10.10.0/24
+  lan_subnet: 10.0.0.0/24
+
+services:
+  home_assistant:
+    port: 8123
+    homekit_port: 21063
+  dashboard:
+    port: 3333
+    backend_port: 1111
+  council_mlx:
+    enabled: true
+    port: 1337                          # sanctum-mlx serving Qwen3.8-27B-4bit (mTLS)
+    model_path: ~/models/mlx/Qwen3.8-27B-4bit
+  voice_agent:
+    enabled: true
+    port: 1138
+  # ... additional services
+
+# The coder seat (Ornith-1.5-9B at :3301) is NOT a services.* block --
+# it's a router backend. The router owns where prompts get sent:
+router:
+  backends:
+    coder:
+      url: https://127.0.0.1:3301/v1  # haus.sanctum.mlx-coder, mTLS (no-plain)
+      default_model: Ornith-1.5-9B-MLX-4bit
+
+nodes:
+  hub:
+    type: hub
+    host: 10.0.0.10
+    tailscale_ip: 100.0.0.20
+    ssh_user: operator
+    services: [home_assistant, dashboard, voice_agent, council_mlx]
+  satellite:
+    type: satellite
+    host: null  # set during on-site install
+    tailscale_ip: 100.0.0.30
+    ssh_user: operator
+    services: [home_assistant]
+```
+
+<Aside type="tip">
+  An annotated example file is available at `~/.sanctum/instance.yaml.example`. Copy it as your starting point when creating a new instance. Read it slowly. The comments are trying to save you from the mistakes we already made.
+</Aside>
+
+## JSON Cache
+
+The JSON cache at `~/.sanctum/.instance.json` is an auto-generated derivative of the YAML file. It exists so that shell scripts and lightweight tools can parse configuration without a YAML library.
+
+```bash
+# Regenerate the cache manually (normally automatic)
+python3 ~/.sanctum/lib/yaml2json.py
+```
+
+The cache is regenerated automatically whenever configuration libraries detect the YAML file is newer than the JSON. Never edit `.instance.json` by hand -- changes will be overwritten. This is not a suggestion. The file is named with a dot prefix for a reason. It is trying to hide from you.
+
+## Shell Library
+
+Source `config.sh` in any Bash script to get access to configuration values:
+
+```bash
+source ~/.sanctum/lib/config.sh
+```
+
+### Available Functions
+
+| Function | Description | Example |
+|----------|-------------|---------|
+| `sanctum_get <path>` | Read a value by dotted path | `sanctum_get services.voice_agent.port` |
+| `sanctum_slug` | Return the instance slug | `manoir-neo` |
+| `sanctum_home` | Return the Mac home directory | `/Users/neo` |
+| `sanctum_vm_ssh` | Return the VM SSH target | `ubuntu@10.10.10.10` |
+| `sanctum_enabled <service>` | Check if a service is enabled | `sanctum_enabled voice_agent` |
+| `sanctum_expand <template>` | Expand `{{PLACEHOLDER}}` strings | See below |
+| `sanctum_whoami` | Return this node's identity | `hub` |
+| `sanctum_node_ts_ip <node>` | Read a typed field from a node | `sanctum_node_ts_ip satellite` |
+
+There's a typed helper for each node field that gets read often -- `sanctum_node_type`, `sanctum_node_host`, `sanctum_node_user`, `sanctum_node_ts_ip` -- so you're not reaching for `sanctum_get nodes.X.field` every time. They're thin wrappers around exactly that, named so the call site reads like a sentence.
+
+### Usage Example
+
+```bash
+#!/bin/bash
+source ~/.sanctum/lib/config.sh
+
+if sanctum_enabled voice_agent; then
+  PORT=$(sanctum_get services.voice_agent.port)
+  echo "Voice agent running on port $PORT"
+fi
+
+VM=$(sanctum_vm_ssh)
+ssh "$VM" 'systemctl --user status openclaw-gateway'
+```
+
+## TypeScript Library
+
+The TypeScript library provides the same capabilities for Node.js services like the command center dashboard and gateway plugins.
+
+```typescript
+import { get, isEnabled, expand, vmSsh, whoami, nodeGet, getNodesByType } from './lib/config';
+```
+
+### Available Functions
+
+| Function | Description | Return Type |
+|----------|-------------|-------------|
+| `get(path)` | Read a value by dotted path | `string \| number \| boolean \| object` |
+| `isEnabled(service)` | Check if a service is enabled | `boolean` |
+| `expand(template)` | Replace `{{PLACEHOLDER}}` tokens | `string` |
+| `vmSsh()` | Return the VM SSH connection string | `string` |
+| `whoami()` | Return this node's identity | `string` |
+| `nodeGet(node, field)` | Read a value from a specific node | `T` (defaults to `string`) |
+| `getNodesByType(type)` | List nodes of a given type | `Array<{ id: string } & object>` |
+
+### Usage Example
+
+```typescript
+import { get, isEnabled } from './lib/config';
+
+const port = get('services.dashboard.port') as number;  // 3333
+
+if (isEnabled('home_assistant')) {
+  const haPort = get('services.home_assistant.port');  // 8123
+  console.log(`HA available at http://localhost:${haPort}`);
+}
+```
+
+<Aside>
+  The dashboard serves the instance configuration (with secrets excluded) at the `/api/config` endpoint for client-side components.
+</Aside>
+
+## Plist Templates
+
+LaunchAgent plist files are generated from templates rather than hand-maintained. This ensures every plist stays in sync with `instance.yaml` and that secrets are injected at generation time from macOS Keychain.
+
+If you've ever manually edited 11 plist files, changed a port number, missed one, and then spent 45 minutes watching logs from the wrong service -- this system exists because of you. Well. Because of us.
+
+Templates live in `~/.sanctum/templates/launchagents/` and use a `{{PLACEHOLDER}}` syntax:
+
+```xml
+<!-- Template: com.sanctum.council-mlx.plist -->
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.sanctum.council-mlx</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>{{MAC_HOME}}/.sanctum/bin/sanctum-council-mlx</string>
+        <string>--model</string>
+        <string>{{MLX_MODEL_PATH}}</string>
+        <string>--host</string>
+        <string>{{MAC_BRIDGE_IP}}</string>
+        <string>--port</string>
+        <string>{{MLX_PORT}}</string>
+    </array>
+    <key>StandardOutPath</key>
+    <string>{{LOGS_DIR}}/mlx-server.log</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+</dict>
+</plist>
+```
+
+### Generating Plists
+
+The `generate-plists.sh` script renders all templates:
+
+<Steps>
+1. Reads `instance.yaml` for service ports, paths, and feature flags.
+2. Pulls tokens from macOS Keychain (e.g., `GATEWAY_TOKEN`).
+3. Skips templates for disabled services (`enabled: false`).
+4. Writes rendered plists to `~/Library/LaunchAgents/`.
+</Steps>
+
+```bash
+# Preview what would be generated
+~/.sanctum/generate-plists.sh --dry-run
+
+# Generate and install all plists
+~/.sanctum/generate-plists.sh
+```
+
+<Aside type="caution">
+  After regenerating plists, you must `launchctl unload` and `launchctl load` any changed agents for the new configuration to take effect. The watchdog will detect stopped services and restart them if needed. launchctl does not care about your feelings or your intention to restart things "in a minute."
+</Aside>
+
+## Secrets Management
+
+Secrets never appear in `instance.yaml` or any configuration file. They live in two stores, split by what they protect: per-service tokens in the Keychain, the gateway config under SOPS. The full arrangement -- and why there are three copies of the truth, not two -- is its own story in the [secrets trifecta](/architecture/secrets-trifecta/).
+
+<Tabs>
+  <TabItem label="macOS (Keychain)">
+    Tokens and API keys are stored in the macOS login Keychain. The plist generator and shell scripts retrieve them using the `security` command:
+
+    ```bash
+    security find-generic-password -a "sanctum" -s "gateway-token" -w
+    ```
+
+    Secrets are rotated monthly by the `com.sanctum.rotate-secrets` LaunchAgent, which runs on the 1st of each month at 3:30 AM -- the full cadence lives in [secret rotation](/operations/secret-rotation/). Nothing like waking up to fresh tokens you didn't have to think about.
+  </TabItem>
+  <TabItem label="Gateway (SOPS + age)">
+    The OpenClaw gateway config is encrypted at rest with SOPS and age. The encrypted file is the source of truth and lives in git; the plaintext is regenerated on every launch and never committed:
+
+    ```bash
+    # Encrypted source of truth (git-tracked)
+    ~/.openclaw/openclaw.json.enc
+
+    # Decrypt wrapper, wired into ai.openclaw.gateway as ProgramArguments[0]
+    ~/.openclaw/scripts/sops-start.sh
+
+    # age private key (never leaves the host)
+    ~/.config/sops/age/keys.txt
+    ```
+
+    At launch, `sops-start.sh` decrypts `openclaw.json.enc` into `openclaw.json` (mode `0600`, gitignored), then execs SanctumBridge. One guardrail worth knowing: if you edit `openclaw.json` directly and it's newer than the encrypted source, the wrapper skips the decrypt rather than clobber your edits -- and quietly reminds you to re-encrypt. The plaintext is disposable; the `.enc` is the one you protect.
+  </TabItem>
+</Tabs>
+
+<Aside type="danger">
+  Never commit secrets to Git, never add them to `instance.yaml`, and never pass them as command-line arguments (they appear in `ps` output). Keychain holds the per-service tokens; SOPS + age holds the gateway config. If you're reading this because you already did one of those things -- rotate immediately. We'll wait.
+</Aside>
+
+## Adding a New Service
+
+To add a new service to the configuration layer:
+
+<Steps>
+1. Add a `services.<name>` block to `instance.yaml` with at least `enabled` and `port`.
+2. If the service needs a LaunchAgent, create a template in `templates/launchagents/`.
+3. If the service needs secrets, store them in Keychain and reference them as `{{PLACEHOLDER}}` in the template.
+4. Run `generate-plists.sh` to render the new plist.
+5. Add the service to the appropriate node's `services` list in `instance.yaml`.
+6. Update the watchdog configuration if the service should be health-checked.
+</Steps>
+
+<Aside type="note">
+  Six steps. That's not bad for a system that will now automatically start, monitor, restart, and health-check your new service across reboots and power failures. You've traded six steps for never thinking about it again. That's the deal.
+</Aside>

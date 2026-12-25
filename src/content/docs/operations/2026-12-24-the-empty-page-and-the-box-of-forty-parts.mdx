@@ -1,0 +1,112 @@
+---
+title: "2026-12-24: The Empty Page and the Box of Forty Parts"
+description: "Atelier Da Vinci stopped handing a young maker five finished Roblox games. Now he gets an empty page, five questions from Master Yoda, and forty parts he is encouraged to steal."
+heroImage: "./images/hero-2026-12-24-the-empty-page-and-the-box-of-forty-parts.png"
+heroPrompt: "Wide 16:9 hand-drawn silver-graphite technical pencil sketch on a deep charcoal-slate background (#0D1017). Isometric view. One large, almost empty sheet of drafting paper floats across the right two thirds of the scene, drawn only with thin silver outlines and a faint grid, its paper dark slate, not white. On this sheet stands one single thing: a small hand-built haunted tower on a little hill, freshly placed, with one soft electric-teal glow under it. At the lower left, an open wooden printer's type case is tilted toward the sheet, with forty small square compartments, each compartment holding one tiny carved toy: a ghost, a race car, a dragon, a rocket, a sword, a shark, a coin, a ring portal. One compartment is empty, because its toy stands on the sheet now. A thin dashed teal arc shows the path from the empty compartment to the tower. Fine crosshatching, crisp construction lines, small crosshair marks, large quiet dark areas, only one teal accent halo. Strictly zero text, zero letters, zero numbers, zero logos, no people, no faces."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![Silver pencil sketch on dark slate of an open printer's type case full of tiny carved toys, one compartment empty, and a dashed teal arc to a small haunted tower that now stands alone on a very large, very empty sheet of drafting paper](./images/hero-2026-12-24-the-empty-page-and-the-box-of-forty-parts.png)
+
+Alex was going to make his first Roblox game. We had already finished five of them for him.
+
+They were good ones, too. A haunted manor with three keys hidden in the dark. A sword arena full of drones. An obstacle course in the sky, a flight through golden rings, a hypercar track. The first screen said *Pick a Roblox world to start*, which is how a restaurant talks when the kitchen has already decided.
+
+[The Wizard](/agents/wizard/) looked at the plan for the first demo and removed its spine with one sentence. The point was Alex's creativity, "not finishing a game that he didn't participate in."
+
+So the five games lost their job. They got a better one.
+
+## An empty page that asks the first question
+
+An empty page is the scariest object in software. Ask any writer, or anybody who ever opened a fresh `main.py` and decided to clean the kitchen instead.
+
+Alex's first click opens exactly that: flat paper, open sky, nothing to win. [Master Yoda](/agents/yoda/) is there so that it does not stay scary. He asks for one thing at a time, and a game needs five.
+
+| # | Yoda asks | It counts when |
+|---:|---|---|
+| 1 | Where does your game happen? | The sky or the ground is his |
+| 2 | And you, what can you do? | He has a ride, a weapon, a power, or a new size |
+| 3 | Who wants to stop you? | Something hunts, shoots, burns, or races |
+| 4 | How do you win? | The world holds a goal |
+| 5 | What is the name of your game? | The title is his own |
+
+The order is up to him. He can begin with the dragon, because sometimes the dragon is the point. Yoda reads the world and not the clicks, so a dragon that never arrived does not count as a ride.
+
+There is no streak to protect here, no countdown, and no badge that dies at midnight. The only thing in this workshop with a bedtime is the [curfew](/operations/screen-time-enforcement/). If something pulls him back tomorrow, it should be the thing he made today.
+
+## Forty parts to steal
+
+Next to the question stands a box of forty small pictures, in five drawers of eight: Place, You, Danger, Goal, and Surprises. Only the name of the game has no drawer. That one has to come out of his own head.
+
+![The Roblox page of Atelier Da Vinci. In a dark haunted forest, ten gold coins lead past a ghost to a pink portal. Under it, five Memory Stones keep each step. On the right, Yoda asks for the name of the game, above the eight pictures of the Goal drawer and an empty frame for an idea of your own](./images/atelier-box-of-forty-parts-2026-12-24.png)
+
+Thirty-four of the parts came straight out of our five games: the ghost from the manor, the loop-the-loop from the track, the jetpack from the obstacle course. Six are new, because nobody should have to wait for permission to be a giant.
+
+An example game is a place to visit with light fingers now. He walks in, clicks the things he likes, and presses *Make my game with these 3*. His own game opens with those parts in it, and our three keys can stay in the dark forever.
+
+Each picture is also a sentence. A click on the ghost says "A ghost that hunts me", in English or in French, and that is the whole lesson: next time he can say it himself, and change it.
+
+<CardGrid>
+
+<Card title="A picture he clicks" icon="puzzle">
+
+No model is asked. On `manoir`, all forty parts in both languages were built in `0.18 s` together, with `0` bad ones. A click during the wait counts too: he can choose his forest and his ghost while Roblox Studio is still opening.
+
+</Card>
+
+<Card title="An idea nobody drew" icon="rocket">
+
+A giant pumpkin with a mouth that opens is in no box of ours. That is one question to a model: `13.59 s`, and `$0`.
+
+</Card>
+
+</CardGrid>
+
+## What almost went wrong
+
+The tests said that all of it worked. The real Roblox Studio, as usual, had notes. So did the reviewers.
+
+- **Lava with no way out.** The lava left a gap of `34` studs around the start, and nobody jumps that far. Alex would have been perfectly safe there, and perfectly bored, until the end of time. A ring of small plates is his way out.
+- **A castle in the sea.** He stands at the edge of his island and looks at the water, and new things land where he looks. They stay on dry land now.
+- **A rude name in a costume.** A game title between backticks walked right past the word filter. Now the filter reads the whole name, quotes and links included, and the answer is a kind no.
+- **The sentence nobody saw.** With another game still open in Studio, the page promised "Your game is on its way" for minutes, and hid the one line that told him what to do.
+
+<Aside type="caution">
+A test with a stand-in for Roblox Studio tells you that your code agrees with your idea of Roblox Studio. Send something through the real one before a child does. Ours now walks through his first ten stations by itself in `242.5 s`, with a jump over the lava on the way, and only while the screen is locked.
+</Aside>
+
+## The question that makes a release sweat
+
+An empty page helps nobody if the Mac cannot get to it. The new version was signed, notarized, and installed when the Wizard asked one more thing. Had anybody tested the installation on a MacBook Air without Blender and without Roblox Studio?
+
+Nobody had. We had tried it on the Mac that built it, which is like asking the chef about the soup.
+
+So we borrowed a stranger: a fresh macOS in a virtual machine, with no developer tools, no Apple account, and no idea who we are. The disk image arrived with the same quarantine mark that AirDrop leaves on a file. Then we clicked our way in, like any parent with a new laptop and a child looking over one shoulder.
+
+| # | On the clean Mac | What happened |
+|---:|---|---|
+| 1 | First start | macOS asked one question, and said that Apple had found nothing bad |
+| 2 | Pairing | Six digits, and Yoda said welcome |
+| 3 | Roblox Studio, `565.9 MB` | One click, no password |
+| 4 | Blender, `343.3 MB` | One click, no password |
+| 5 | Roblox sign-in | The real page. Our test stops there, and a parent starts |
+
+The machinery held, one download after the other. Both at once was another story, and we knew it: an hour before, in a rehearsal in a folder of its own, the Blender installer had swept the floor so well that it threw out Roblox Studio while Roblox Studio was still moving in.
+
+The words were worse. On a new Mac, the first sentence Yoda ever spoke was about a finished chess game of ours, ready on the war-table. We had spent the day carrying finished games out of Alex's first hour, and one of them was still at the front door with a tray of drinks.
+
+The big button had its own talent. Without Roblox Studio it answered "Your world did not open. Try once more", and it would have said so until the sun went out. Now it says what is missing, and leads to the page that installs it.
+
+So the repaired version went back to the stranger, twice. Once it moved in over the old one, and once it knocked at a Mac that had never met us.
+
+There we let both downloads run side by side. Blender came home first, Roblox Studio nine seconds later, and this time nobody got thrown out.
+
+## Lineage
+
+- [One Door for a Young Game Director](/operations/2026-12-19-one-door-for-a-young-game-director/) : the locked door, the curfew, and the proofs that this page takes for granted
+- [Yoda](/agents/yoda/) : asks the five questions, and reads the world before he believes a click
+- [The Wizard](/agents/wizard/) : one sentence at the start, one question at the end, and each of them cost us a version
+- [Engineering Discipline](/architecture/engineering-discipline/) : why "it works on my Mac" is not a gate
+
+Alex's first game starts with an empty page now. It took us five finished ones to get there.

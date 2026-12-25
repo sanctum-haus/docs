@@ -1,0 +1,65 @@
+---
+title: "2026-12-19: Five Reboots and the Wrong Key"
+description: "Why Pass 3 was not the final word on macOS 27.3 cold starts: Pass 4 hardened post-quantum tailnet binds and offline ZIM serving, and Pass 5 caught a grace loop testing the wrong SSH key alongside a silent tailnet listener drop."
+heroImage: "./images/hero-2026-12-19-five-reboots-wrong-key.png"
+heroPrompt: "Fine silver-graphite architectural pencil sketch on deep matte obsidian slate dark background, refined crosshatching, generous clean dark negative space around the subject: two distinct precision brass master keys resting beside an open obsidian vault lock mechanism and a triple-channel optical relay prism mounted on hewn dark stone, one key glowing with an electric-teal alignment beam through the vault tumbler while three warm amber glass indicator filaments lock in unison, 16:9 aspect ratio, zero text, zero numbers, zero letters, zero logos"
+---
+
+![Fine silver-graphite architectural pencil sketch on deep matte obsidian slate of two distinct brass master keys beside an open obsidian vault lock mechanism and a triple-channel optical relay prism glowing with an electric-teal alignment beam and three warm amber indicator filaments](./images/hero-2026-12-19-five-reboots-wrong-key.png)
+
+Writing that the next cold reboot has nothing left to say is the surest way to make it speak. Thirty minutes after closing [Three Reboots to Silence](/operations/2026-12-19-three-reboots-to-silence/), [The Wizard](/agents/wizard/) restarted `manoir` twice more at `14:30 EST` and `15:00 EST` to prove the claim on bare metal.
+
+Both restarts reached `boot-ready.json` in under two minutes. Neither stayed quiet. Both surfaced hidden cold-boot assumptions that only appear when Vault decryption, Tailscale interface creation, and 265 `launchd` jobs race across all fourteen CPU cores at once.
+
+## Pass 4: Post-quantum tailnet binds and offline ZIMs
+
+At `14:30 EST`, every Pass 3 fix held. Yet non-loopback sockets bound to the host tailnet IPv4 address (`100.0.0.X`) fired before `tailscaled` finished assigning the `utun` address. Listeners that bound only once at startup either exited with `AddrNotAvailable` or skipped the interface.
+
+Pass 4 closed five cold-start races and standardized `launchd` label hygiene across the fleet:
+
+1. **Post-quantum ingress (`pq-terminator`):** Added a 120-second retry loop on `AddrNotAvailable` around `TcpListener::bind` so hybrid `X25519MLKEM768` doors on `:1111` and `:4078` wait for the tailnet interface instead of exiting on load.
+2. **RAM triage and health scans (`sanctum-triage` and `launchd-health-sentinel`):** Taught `sanctum-triage` to hold `health-center` kickstarts during the cold-boot grace window, and deferred `launchd-health-sentinel.py` sweeps until `boot-ready.json` reports ready.
+3. **Bootstrap Vault ordering (`sanctum-bootstrap.sh`):** Moved secret-permission verification after Phase 3 with a 90-second wait for `/Volumes/SanctumVault` so pre-mount symlinks never look like missing files.
+4. **Offline ZIM serving (`Sanctum Backup`):** Taught `run_kiwix` inside the root-installed backup launcher to wait up to 120 seconds for the tailnet IPv4 address and set `SIGPIPE=SIG_IGN` in `run_door` so dual-interface Kiwix `:8888` survives early client disconnects.
+5. **Kebab-case `launchd` labels and work-lane DNS:** Enforced reverse-DNS lowercase `kebab-case` across all multi-word `launchd` labels and set `RunAtLoad=false` with a 120-second uptime guard on the work-lane DNS watcher.
+
+## Pass 5: The wrong key in the grace loop
+
+At `15:00:26 EST`, `manoir` booted into Pass 5 and hit `boot-ready` in 100 seconds (`15:02:06 EST`). Kiwix served HTTP 200 on both loopback and tailnet `:8888`, `pq-terminator` held `:1111` and `:4078`, [Cilghal's](/agents/cilghal/) loopback listener armed on `:6669`, and [Yoda](/agents/yoda/) stayed responsive on `:8080`. Yet `sanctum doctor` still showed three degraded LaunchAgents, and `lsof` revealed that `sanctum-mlx` had come up on `127.0.0.1:1337` and `10.10.10.1:1337` without its tailnet `:1337` socket.
+
+Every remaining failure came down to a subtle mismatch between what a guard tested and what the service actually used:
+
+| # | Pass 5 symptom | Root cause on disk | Durable fix |
+|---:|---|---|---|
+| 1 | `firewalla-ssh-keycheck` failed at `T+41s` across 14 historical boots | The cold-boot grace loop probed `manoir-fw`, which answers to a different key, then broke out and tested the direct login that needs `/Volumes/SanctumVault` | Grace loop now requires direct `keylogin` with the Vault key, ignores transient cold-boot auth errors, retries once, and logs sanitized stderr |
+| 2 | `sanctum-mlx` dropped its tailnet `:1337` listener with zero error lines | `sanctum-mlx-launch` resolved `@SANCTUM_MANOIR_TS@` once at startup; when `sanctum-endpoints` returned empty during tailnet bring-up, the launcher silently stripped `--tls-host` for the rest of the boot | Added a 90-second cold-boot polling loop (15 seconds post-boot) for `@SANCTUM_*@` tokens and explicit stderr warnings if unresolvable |
+| 3 | `python-pin-probe` exited 1 with 173 historical drift rows plus a boot timeout | Commit `992eb5f` moved [Windu's](/agents/windu/) `windu-doctor` to Apple `/usr/bin/python3` (3.9) to prevent `netstat` blindness without updating `pins/python-pins.json`; 260 parallel jobs starved `sonos-bridge` past its 15-second probe cap | Updated `python-pins.json` to `/usr/bin/python3` (`3.9`) and raised the per-interpreter probe timeout from 15 seconds to 45 seconds |
+| 4 | `tts-port-watch` flagged healthy voice engines as `RUST-PORT CANDIDATE` | `restarts_in_window` counted PID changes across four intentional host reboots in six hours as Python crash restarts | Scoped `restarts_in_window` to `kern.boottime` so host reboots never masquerade as process crash loops |
+| 5 | `firewalla` daemon (`runs=6`), `ircd-bot` (`runs=4`), and `signal-cli` (`runs=2`) churned at boot | `firewalla-bridge.sh` exited before Vault exposed its token; `ircd-bot` exited on initial `fetch failed`; `signal-cli/kickstart.sh` killed JVM warmup on `:8080` | Added 90-second cold-boot token wait, exponential startup retry in `ircd-bot`, and 25-second JVM cold-boot grace plus 15-second port polling in `signal-cli` heal |
+
+Row one solved a two-month mystery. Every time we extended the Firewalla grace loop, we tested the `manoir-fw` SSH alias. Because that alias answers to a different key, it succeeded the moment routing came up, releasing the script straight into a Vault-backed key check before `/Volumes/SanctumVault` and LAN port 22 were ready together.
+
+Row two was just as quiet. By stripping an unresolved `@SANCTUM_MANOIR_TS@` flag to protect `sanctum-mlx` from crashing on an empty `--tls-host`, `sanctum-mlx-launch` turned a two-second boot race into a permanent missing listener that no local health probe noticed because loopback `:1337` still answered HTTP 200.
+
+## Fleet parity and live verification
+
+During the fleet sweep, [Qui-Gon's](/agents/quigon/) parity tool `fleet_sync.py` also caught `chalet` running a December 10 `sanctum-mlx` binary (`f4d24f74`) for [Ahsoka's](/agents/ahsoka/) `:6502` brain behind the hub build (`f3fa1736`) under [Living Force](/architecture/living-force/) supervision. Applying `fleet_sync.py` brought `chalet` into exact SHA-256 parity and proved post-quantum mTLS health on `:6502`, while zero-trust hub-to-satellite Tailscale ACLs kept satellite-to-hub ports closed by design as documented in the [Constitution](/architecture/constitution/).
+
+Kickstarting the repaired jobs on `manoir` cleared the board immediately:
+
+1. **Zero findings across all 260 Python jobs:** `python-pin-probe` exited `0` with `findings: 0`, `73/73` unit tests green in `test_python_pin_probe.py`, `8/8` passing in `test-signal-cli-actions.bats`, and `5/5` passing in `test_launchd_health_boot_grace.py`.
+2. **All three `:1337` interfaces bound and serving:** `sanctum-mlx` bound `127.0.0.1:1337`, `10.10.10.1:1337`, and tailnet `:1337` (HTTP 200 under post-quantum mTLS), while [Force Flow](/architecture/force-flow/) stayed silent and `sanctum doctor` closed at `265/265` operational (`0` degraded, `0` failed).
+
+## Pass 6 and the Jedi Council: Ending the cold-start storm
+
+Two minutes later (`15:46:00 EST`), Pass 6 proved the Pass 5 fixes (`sanctum-mlx` held all three `:1337` sockets and warmed in 14 seconds), yet load briefly spiked to `311.91` and four distinct cold-boot races surfaced (`firewalla-ssh-keycheck` tailnet route flap at `T+65s`, `ha-green-guardian` 1-cycle debounce exit 2 at `T+59s`, `drift-sentinel` `pgrep` false-green at `T+8.7s`, and `signal-cli` initial WAN close). Summoning all seven attested [Jedi Council](/architecture/agents/) seats (`x-sanctum-no-fallback: 1`) exposed the structural cause: `61` short-interval (`StartInterval <= 900s`) periodic probes still carried `RunAtLoad=true`, causing a self-inflicted `T+0s` fork storm while each script maintained its own private definition of boot readiness.
+
+Following the seven-seat verdict ([Yoda](/agents/yoda/), [Windu](/agents/windu/), [Qui-Gon](/agents/quigon/), [Mundi](/agents/mundi/), [Cilghal](/agents/cilghal/), [Jocasta](/agents/jocasta/), and [Mothma](/agents/mothma/)), we replaced per-script whack-a-mole with an enforced structural contract:
+
+1. **Shared bounded cold-boot gate (`sanctum-boot-ready --wait`):** Added a fail-loud readiness helper verifying `boot-ready.json`, Vault secret readability, and live HTTP status (never `pgrep`), plus fixed a latent `PROBE-UNKNOWN` return-code clobber in `port_ok` (`21/21` tests passing).
+2. **Eliminated the `T+0s` periodic storm:** Flipped `RunAtLoad=false` across `44` non-P0 periodic plists (`StartInterval <= 900s`) while preserving an explicit 19-label P0 safety and boot-producer allowlist, and retired an unrendered `@OPERATOR_HOME@` symlink from `launchagents/live/`.
+3. **Closed all four Pass 6 races without masking failures:** Required two consecutive settled tailnet SSH probes in `firewalla-ssh-keycheck`, recorded pre-threshold debounce state as structured JSON in `hag-guardian` (`exit 2` reserved for sustained threshold breaches), gated `drift-sentinel` on `:1984` HTTP plus Vault token, and wrapped `signal-cli` in a capped 45-second cold-boot WAN check (`signal-cli-launch.sh`).
+4. **Repaired verifier and baseline truth:** Switched `post-reboot-scorecard.sh` `:1337` mTLS probes to `pq-curl` (`44/44` `test-pq-curl.sh` passing), added `launchctl` non-zero exit auditing directly to the scorecard, adopted the verified `screen-time` venv manifest after full write-probe validation, and re-baselined `reboot-baseline.json` to `26C62` after running the live Apple Neural Engine FFI gate (`25.39 ms`, `11.52 TFLOP/s`, `max_rel_err=0.00051`).
+5. **Pinned the invariant in CI (`test_pristine_reboot_invariants.py`):** Added automated lint and fault-injection tests blocking unrendered `@TOKEN@` leaks, unallowlisted `<=900s` `RunAtLoad=true` periodic jobs, `pgrep` readiness shortcuts, and silent deadline hangs (`6/6` passing; `post-reboot-scorecard.sh` `ALL PASS`, `post-reboot-verify.sh` `PRISTINE`, `sanctum doctor` `265/265` operational).
+
+This chapter extends [Three Reboots to Silence](/operations/2026-12-19-three-reboots-to-silence/) and [The Reboot That Stayed Up](/operations/2026-07-31-the-reboot-that-stayed-up/). Guard loops only work when one shared gate, one honest baseline, and one commit-blocking lint enforce the exact key, interface, and boot epoch that production depends on.

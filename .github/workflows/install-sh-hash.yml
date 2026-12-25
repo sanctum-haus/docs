@@ -1,0 +1,35 @@
+name: install.sh hash
+
+# People can compare install.sh with its SHA-256 before they run it.
+# This check fails when somebody changes the script and forgets the 2 hash files.
+# Repair: cd public && shasum -a 256 install.sh | tee install.sh.sha256 > install.sh.sha256.txt
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public/install.sh*"
+      - ".github/workflows/install-sh-hash.yml"
+  pull_request:
+    paths:
+      - "public/install.sh*"
+      - ".github/workflows/install-sh-hash.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The hash files belong to this install.sh
+        working-directory: public
+        run: |
+          shasum -a 256 -c install.sh.sha256
+          shasum -a 256 -c install.sh.sha256.txt

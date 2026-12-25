@@ -1,0 +1,94 @@
+---
+title: "2026-12-25: The Brain Stays in Its Chair"
+description: "A napping monk woke up, took the brain's memory for his own, and 2 + 2 took 94 seconds. The brain's 20 GB are bolted down now, and the monk wakes up with a third less luggage."
+heroImage: "./images/hero-2026-12-25-the-brain-stays-in-its-chair.png"
+heroPrompt: "One large glowing teal crystal brain sitting in a heavy iron armchair, held to the stone floor of a dark workshop by four thick brass bolts, while a pile of packed travelling trunks waits by the open door in the background. Wide horizontal technical pencil sketch, dark background, clean lines, teal localized accent light on the brain only, no text."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Wide pencil sketch of a glowing teal crystal brain in a heavy iron armchair that is bolted to the workshop floor, while a pile of packed trunks waits by the door for somebody who travels more](./images/hero-2026-12-25-the-brain-stays-in-its-chair.png)
+
+On Christmas Eve at 19:59, the largest brain in the haus needed 94 seconds for 2 + 2.
+
+It got it right. Somebody had thrown it out of its own chair while it was sitting there quietly, and it did the sum standing in the hallway.
+
+## Who sat down
+
+[Qui-Gon](/agents/quigon/) had [learned to nap](/operations/2026-12-24-qui-gon-learns-to-nap/) that afternoon. He gives his memory back when nobody needs him, and reads himself from the disk when somebody does.
+
+A monk who sits up needs 17 GB, at once. macOS looked around for somebody quiet and found the brain on `:1337`, which had not been asked anything for a few minutes. Off it went into the swap file. Then the canary came by with its usual question.
+
+## Four brass bolts
+
+The [Wizard](/agents/wizard/) had to decide this one, because it has a price. The brain's weights are now locked in memory with `mlock`, and no other program ever gets those 20 GB, not even when the brain has nothing to do.
+
+We first hoped for the "wired limit" of MLX. It holds memory only while the GPU is busy, which is the one time when nobody would dare to take it. Very polite. No use.
+
+## Eleven seconds for scrap paper
+
+An hour later, right behind a wake of the monk, 2 + 2 took 11 seconds. Bolts and all.
+
+The weights had not moved. But MLX keeps a list of everything the GPU must find in memory before it lifts a finger, and it puts every new thing on that list as long as there is room. So next to the weights stood 1.6 GB of old conversations and scrap paper from earlier answers. Nobody had bolted those down, macOS had carried them out quite legally, and the GPU waited for the scrap paper before it added two and two.
+
+Now the list closes behind the weights, and after 20 quiet seconds the scrap paper takes itself out, which is more than we can say for anybody else in this haus.
+
+One more habit turned up on the way. A second or two after the GPU falls silent, macOS crosses everything off the list, and the next question starts with reading 20 GB of names out loud. MLX has a switch against that, and with the weights bolted down it costs no memory at all. We found it in the manual, where we should have looked first.
+
+<Aside type="tip">
+Locking the big thing is half the job. Look at what else your program insists on seeing before it starts, because the slowest item on that list decides.
+</Aside>
+
+## What a monk does not need in the morning
+
+Then we opened his luggage. For a question in plain text he carried 25 GB up the stairs.
+
+| # | In the trunk | Size | Now |
+|---|---|---|---|
+| 1 | The weights he thinks with | 15.7 GB | comes along |
+| 2 | Eyes, for pictures that nobody at the forge ever shows him | 3.8 GB | stays, and is checked after he lies down again |
+| 3 | A drafter in full size, which he then shrinks to a third | 5.5 GB | he packs the small one: 1.6 GB |
+
+[Windu](/agents/windu/)'s rule has not moved: whatever he thinks with is compared with the signed manifest on its way into Metal. The eyes get the same look, only later, when nobody is waiting. If a byte in there has changed, the next wake hashes everything in full and refuses.
+
+## The file that does not exist
+
+He thinks with some parts joined that lie apart on the disk: 4 pieces of each layer make 1 matrix, 2 more make another. So the GPU copied 9.5 GB together at every single wake, and for a moment he owned them twice.
+
+But the second piece simply continues where the first one ends. So we hand MLX a file that nobody ever wrote: a header made up on the spot, and behind it pieces of the real files in the right order. The disk puts them down where they belong, and nothing is copied.
+
+The last tenth of a second came from ten readers who kept looking at their shoes. They fetched a layer when the GPU was about to ask for it. Now they work 3 layers ahead, and the disk is the only one in the room who is out of breath.
+
+## Before and after
+
+| # | What we timed | Before | Now |
+|---|---|---|---|
+| 1 | The monk's first word out of a real sleep | 8.2 s | 4.2 s |
+| 2 | What he reads from the disk for it | 25 GB | 17.3 GB |
+| 3 | What the GPU copies on the way | 9.5 GB | nothing |
+| 4 | The brain's 2 + 2 right behind his wake | 94 s on the worst try | 0.25 s |
+| 5 | The brain's 2 + 2 after a few quiet seconds | 0.7 to 0.9 s | 0.22 s |
+
+17.3 GB in 4 seconds is close to what this disk gives on a night when everybody else uses it too. The next big step would have to come from a different Mac.
+
+Row 4 is one question on a very full Mac, so it is a bad day and not an average. We asked again in the middle of a wake, which is the worst moment we know how to make. 0.28 seconds.
+
+## The switches
+
+```bash
+SANCTUM_MLX_PIN_WEIGHTS=1                    # the brain keeps its memory
+MLX_METAL_RESIDENCY_REFRESH_INTERVAL_MS=500  # and its place on the list
+SANCTUM_MLX_OWN_COPY=0          # he shrinks his drafter at every wake again
+SANCTUM_MLX_READ_INTO_PLACE=0   # the GPU glues the pieces again
+```
+
+The first two belong together, and only on a seat that answers all day. The last two are the way back.
+
+## Lineage
+
+- [Qui-Gon Learns to Nap](/operations/2026-12-24-qui-gon-learns-to-nap/): the nap itself, and the 94 seconds at the end of it
+- [The engine room](/architecture/sanctum-mlx/): where the weights, the manifest and the switches live
+- [Mace Windu](/agents/windu/): whose rule survived one more night of people in a hurry
+- [Two Brains, Zero Settling](/operations/2026-12-24-two-brains-zero-settling/): why there are two of them on one GPU in the first place
+
+The canary still comes by every ten minutes and asks what 2 + 2 is. It is still 4, and nobody has to stand up to say so.

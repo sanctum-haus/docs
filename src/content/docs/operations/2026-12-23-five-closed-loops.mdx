@@ -1,0 +1,73 @@
+---
+title: "2026-12-23: Five Closed Loops"
+description: "Following one routine commit check from a Mac helper to the OpenClaw VM uncovered five open loops: a permission-deadlocked Memory Vault index, a CLI WebSocket authority leak during wakes, a 191,584-byte tail truncation on Windu's main thread, stale health nudges, and email-only founder silence reminders."
+heroImage: "./images/hero-2026-12-23-five-closed-loops.png"
+heroPrompt: "Wide horizontal architectural elevation cross-section spanning edge to edge across a dark slate studio backdrop, asymmetric composition: on the far left a tall vertical bank of brass postal sorting pigeonholes with open glowing electric-teal envelopes, across the full middle five sweeping luminous teal and warm amber glass pneumatic tubes arching in staggered parabolas at different heights, on the far right a large glowing golden-amber optical prism cutting excess dark paper ribbon while a bright intact ribbon winds cleanly onto a tall silver spool, crisp technical pencil drafting lines, dramatic side lighting, 16:9, zero text, zero numbers, zero letters, zero logos"
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Wide horizontal architectural pencil cross-section showing brass-trimmed postal sorting pigeonholes full of folded envelopes on the left, five curved glass pneumatic relay tubes arching across the center, and a glowing golden-amber prism on the right cutting excess dark ribbon while the bright intact ribbon winds onto a geared steel spool](./images/hero-2026-12-23-five-closed-loops.png)
+
+Fresh letters sat on disk while the sorting window still showed November. Ask the mailbox for its own contents, and it handed back six deleted ghosts from three weeks earlier. An agent could open a brand-new note only if someone whispered its exact filename.
+
+Pulling that single thread during a routine verification for [Yoda](/agents/yoda/) and [Windu](/agents/windu/) exposed five places where the Haus loop broke quietly: vault indexing, VM wake authority, prompt truncation on `:6543`, daily health timing, and cross-channel deal reminders. We fixed all five at the root across four repositories, deployed manifest-pinned binaries, and verified every hop live.
+
+## One permission deadlock froze the mailbox for 21 days
+
+Two processes shared `~/.sanctum/memory/.vault.db` under two Unix identities. The system daemon `haus.sanctum.memory-vault` runs as `sanctum:sanctum` with default `umask 022`, while OpenClaw's stdio `memory-vault-mcp` bridge runs over SSH as the host user in group `sanctum`.
+
+The main database file was `0644` owned by the host user, while the `-wal` and `-shm` sidecar files were `0644` owned by `sanctum`. Neither writer could touch the other's files. SQLite returned `SQLITE_READONLY` on every write, and startup reconcile silently swallowed the error. Even with writable permissions, `memory-vault-mcp` reconciled only once at process launch, leaving long-lived OpenClaw stdio children blind to notes created by shell helpers on disk.
+
+We fixed both layers in `sanctum-rs@0ca49cf`:
+
+1. **Live incremental sync:** Added a `file_meta` table (`path`, `mtime_secs`, `mtime_nanos`, `size`) to `memory-vault-mcp`. Every `memory_list`, `memory_search`, `memory_links`, and HTTP `/v1/search` call reconciles scoped folders immediately and full-vault queries on a 2-second debounce, skipping unchanged files and pruning deleted ones.
+2. **Frontmatter timestamp fallback:** Shell-created inbox notes carry `created:` without `updated:`. Reconcile now falls back to `created:` and file mtime so fresh messages sort to the top.
+3. **Reboot-proof APFS ACLs:** Applied `2770` and an inheritable APFS `group:sanctum` read/write ACL on the vault directory and `.vault.db`, plus best-effort `0664` chmod in `Index::open()`. Unlike POSIX mode bits, inherited APFS ACLs survive `umask 022` and WAL recreation across reboots.
+
+The fix showed up immediately. After deploying via `deploy-memory-vault-mcp.sh`, kickstarting `haus.sanctum.memory-vault`, and recycling six stale OpenClaw stdio relays, `http://127.0.0.1:42069/health` dropped from 6,469 stale rows to 3,945 live notes while [Yoda](/agents/yoda/) confirmed from the VM that `memory_list` and `memory_search` returned the day's newest notes right away and a live stdio probe verified external add, FTS5 search, and delete with zero restarts.
+
+## Why wakes broke inter-session messaging
+
+Once [Yoda](/agents/yoda/) woke automatically on new inbox notes, every `sessions_send` and `sessions_history` call to [Qui-Gon](/agents/quigon/) and [Windu](/agents/windu/) failed inside the woken turn with `Gateway requester authority changed`, then worked fine on the next Signal turn.
+
+Tracing OpenClaw's `cronWakeHandler` and `gateway-request-scope` exposed the trap. `openclaw system event --mode now` enters `enqueueSessionEventForHost` synchronously inside the short-lived CLI WebSocket's `AsyncLocalStorage` request scope. The CLI prints `{"ok":true}` and closes its socket. Ten milliseconds later, `client.invalidated` flips true, poisoning every in-process gateway tool call for the rest of that agent turn.
+
+<Aside type="tip">
+OpenClaw's timer-driven scheduler already wraps executions in `createScheduledGatewayRunner` with `inheritRequestScope: false`. Scheduling a 2-second one-shot cron job detaches the agent turn from the CLI socket cleanly without patching upstream OpenClaw.
+</Aside>
+
+In `sanctum-config@e48d9f8`, `vault-waker.sh` now checks `openclaw sessions --agent <id> --active 10 --json` to defer wakes while `agent:<id>:main` is mid-turn, and otherwise schedules `openclaw cron add --at <now+2s> --delete-after-run --agent <id> --session main --system-event <fixed-prompt> --wake now`. A live silent verification wake on [Yoda](/agents/yoda/) called `sessions_history` on [Qui-Gon](/agents/quigon/) with `ok: true`, zero authority errors, and automatic job cleanup.
+
+## Keeping the tail intact on Windu's main thread
+
+When [Yoda](/agents/yoda/) delivered the audit proof to `agent:windu:main`, [Windu](/agents/windu/) failed closed twice. The first prompt lost 27,704 bytes at the tail; the second lost 32,767 bytes. Subtract both losses from `sanctum-agy-proxy`'s logged prompt lengths (`219,288` and `224,351` bytes), and both land on the exact same byte: `191,584`.
+
+The `agy --print` backend chops single-prompt payloads above 191,584 bytes from the tail, cutting off the newest user message and `<client_tools_catalog>`. Because `openclaw.json` advertised `contextWindow: 200000` for `council-secure`, OpenClaw waited far too long to compact.
+
+| # | Layer | Previous behavior | New safeguard |
+|---:|---|---|---|
+| 1 | `sanctum-agy-proxy` (`:6543`) | Forwarded arbitrary prompt sizes flat to `agy --print` | 180 KB head/middle budget guard (`agy.rs`) compacts older tool results and drops oldest middle turns while keeping system prompt, newest turn, and tool catalog |
+| 2 | OpenClaw `council-secure` | Declared `contextWindow: 200000`, `maxTokens: 16384` | Set `contextWindow: 44000`, `maxTokens: 8192` so `midTurnPrecheck` compacts around 33k tokens |
+| 3 | `agent:windu:main` live state | Bloated at 56,157 tokens | Compacted cleanly via `openclaw sessions compact` down to 15,042 tokens |
+
+We signed and deployed `sanctum-agy-proxy` (`0ca49cf5ea25`, Developer ID hardened runtime) and hot-reloaded `openclaw.json`. On the next live message from [Yoda](/agents/yoda/), OpenClaw's precheck auto-compacted smoothly and [Windu](/agents/windu/) read the entire thread update unbroken from start to finish.
+
+## Tighter daily health and deal loops
+
+Two background loops carried quieter blind spots that we closed in the same sweep:
+
+- **Same-day health sync (`cilghal-coach@96b6d92`, `sanctum-config@62aa728`):** [Cilghal](/agents/cilghal/)'s morning nudge used to fire once at 08:45 EST and read yesterday's Apple Health export if today's sync had not arrived yet. The LaunchAgent now polls every 2 minutes with a sub-5 ms exit once sent, rejects previous-day exports as stale, waits up to 45 minutes (floor 10:00 EST) when readiness lands before sleep, and emits one honest stale notice at 12:30 EST without blocking later same-day delivery.
+- **Cross-channel founder silence (`sanctum-crm@4b1fce4`):** [Ki-Adi-Mundi](/agents/mundi/)'s deal-signal watcher previously checked only email when flagging overdue follow-ups, raising false reminders after active text conversations. It now checks direct messages too while honoring personal-silo blocks, quieting email-only reminders when recent direct messages exist and paging on inbound founder messages after 21 days of silence or update keywords.
+- **OpenRouter sync cap floor (`sanctum-config@62aa728`):** Guarded `sanctum-openrouter-sync.py` so a transient upstream `4096` `max_completion_tokens` glitch no longer crushes 131,072-token seats, restoring full budgets on both host and VM.
+
+## Lineage
+
+- [Yoda](/agents/yoda/) : coordinator who surfaced the stale mailbox, wake authority refusal, and Windu truncation
+- [Mace Windu](/agents/windu/) : security reviewer whose fail-closed replies pinpointed the 191,584-byte tail cutoff
+- [Cilghal](/agents/cilghal/) : health coach now running a sync-driven same-day Apple Health state machine
+- [Ki-Adi-Mundi](/agents/mundi/) : deal intelligence agent now checking messages alongside email
+- [Memory Vault Guide](/guides/memory/) : vault layout, SQLite FTS5 indexing, and cross-session handoff notes
+- [2026-12-22: The Forge That Healed Its Own Rails](/operations/2026-12-22-the-forge-that-healed-its-own-rails/) : prior day's forge pass whose review audit kicked off this trace
+
+Five loops closed. The sorting window matches the disk again, every wake arrives with clean authority, and no long thread loses its newest words at the door.

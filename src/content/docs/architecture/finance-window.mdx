@@ -1,0 +1,47 @@
+---
+title: Finance Window
+description: Mundi reads the books and can fill in a payment draft. He cannot sell, and the last click stays with you.
+---
+
+![Pencil sketch of a stone clerk window, an open ledger on the sill, and a locked iron gate further along the wall.](./images/hero-finance-window.jpg)
+
+Mundi can see the money. He still cannot move it.
+
+**Date:** 2026-09-30 · **Status:** Active
+
+A finance agent who can click Confirm will eventually click Confirm. The finance window is the Mac program in front of that click. It reads balances, drafts a payment, and stops.
+
+## The failure
+
+Put reading and paying behind the same door and a payment looks like a balance check. Put confirm in the tool list and a prompt becomes a payment. This window refuses both.
+
+Selling is not part of this window.
+
+## What you run
+
+You start it. It does not start at login.
+
+```bash
+finance-window
+test-finance-window
+```
+
+Loopback is the local check. Every interface is refused.
+
+The listener uses the Lima bridge, port 8766, when you start it for Mundi.
+
+## What Mundi may call
+
+Reads and drafts. Balances, and a payment draft.
+
+`apply` is accepted for one action. Prepare the payment. Then stop before the last button.
+
+The ledger close is not on this port. After you have sent the payment, you record it on the Mac, with `--confirmed`, into accounts the ledger already has open.
+
+He cannot pass a path, a URL, or a label. The books stay the ones on the Mac. The log stores the provider and the action. It does not store the arguments.
+
+## The smoke
+
+[Engineering Discipline](/architecture/engineering-discipline/) is the bar, and [Agents](/architecture/agents/) is who holds the seat. `test-finance-window` runs the suite, then calls `finance-window` through `~/.sanctum/bin`. Green means the refusals hold and the live wrapper is the one on `PATH`. It does not open Safari, it does not pull a bank feed, and it does not sell.
+
+You still confirm the payment yourself.

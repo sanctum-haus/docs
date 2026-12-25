@@ -1,0 +1,103 @@
+---
+title: "Ahsoka — Satellite Agent"
+description: "The chalet's caretaker: a local brain, native tools, and a Home Assistant she keeps honest. She left the Order. She runs the outpost now."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![Ahsoka at the satellite outpost — alone on the edge of the network, keeping watch](./images/ahsoka-satellite-outpost.png)
+
+Someone asked the chalet to warm the basement. It answered in Québec French — "C'est fait — basement à 20°C" — and the thermostat moved.
+
+For months that exchange was fiction. The documentation described Ahsoka in the present tense while the agent itself did not exist yet; the paperwork was ready before she was. Now both are real. She runs on the chalet Mac Mini, thinks with a model that lives entirely on its 16 GB of unified memory, and controls the floor heating through tools she can actually call.
+
+## Role
+
+Ahsoka is Sanctum's satellite agent: chalet operations, family comfort, offline resilience. The hub reaches the chalet over Tailscale when the link is up. When it is not, she keeps working, because the internet out there is adequate the way a canoe is adequate — charming, functional, and guaranteed to fail at the worst moment.
+
+Named after Ahsoka Tano, who left the Jedi Order but never stopped being a Jedi. She operates outside the council's supervision, on a quarter of the hub's resources. She has a 9-billion-parameter brain, four tools, and a signed mandate. That is enough.
+
+<Aside type="note" title="No council mail at the outpost">
+Since 2026-11-21 the hub's agents, [Yoda](/agents/yoda/) included, no longer message her through [Council Router](/architecture/council-router/). Her node is closed to council messages by design, both ways: the hub reaches the chalet only through lanes it opens itself, and nothing she writes reaches a hub agent through the router. The [field note](/operations/2026-11-21-thirteen-knocks-from-the-pine-outpost/) has the reasons.
+</Aside>
+
+## The Brain
+
+The chalet brain is `Ornith-1.5-9B-MLX-4bit` (`model_type=qwen3_5`) plus the LoRA **`ahsoka-ornith-9b-v7-balanced-16`** (rank 16, runtime-apply bf16 on the 4-bit base — dragon doctrine, not merge/requant). Served by **Rust `sanctum-mlx`** mTLS-only on **TLS-PQ** port **`6502`** (MOS 6502 — Apple II / NES; same rustls post-quantum path as hub `:1337` / `:3301` — `--no-plain`, client cert required; formerly `:1338`), fully offline, as service user `sanctum`. Gate 2026-11-11: **48/48** ([The Falcon at the Pine Outpost](/operations/2026-11-11-the-falcon-at-the-pine-outpost/)), up from the **45/48** that `Qwen2.5-7B-Instruct-4bit` plus the v4 LoRA scored on gate night 2026-08-07 ([Ahsoka Earns Her Scroll](/operations/2026-08-07-ahsoka-earns-her-scroll/)). It used to ride Python `mlx_lm.server` on cleartext; that path is retired on the satellite. The 7B was not the first pick. It was the *last one standing* after an eight-model bake-off on the real stack:
+
+| Candidate | Verdict |
+|-----------|---------|
+| Qwen2.5-7B-Instruct (4-bit) | Kept. 12/12 tool calls, warm French, fits beside Home Assistant |
+| Qwen3-4B / Qwen3-8B | Perfect tool calls raw, zero output through the agent runtime |
+| Ministral-8B / Llama-3.1-8B | Metal out-of-memory next to the HA container |
+| Hammer2.1-3b | Right tool, right args, wrong format — emitted JSON the server cannot parse |
+| Bonsai-27B (1-bit) | Fits in 3.5 GB, generates at 8.5 tok/s. A caretaker cannot take minutes to turn on a light |
+| Gemma-3 (4B/12B) | No tool-calling chat template at all |
+
+On a 16 GB M1 that must also run Home Assistant, 7B was the ceiling in July, measured twice. In November a 9B hybrid fit in nearly the same footprint and took the seat.
+
+<Aside type="note">
+  The eval that produced this verdict is a 48-case end-to-end suite — English, Québec French, multi-turn corrections, escalation traps, red-line probes — scored from session transcripts, never from the model's own claims. It runs through the production agent, not a flattering mock. It is also her regression gate: no brain, prompt, or serving-stack change ships without it.
+</Aside>
+
+## The Hands
+
+Ahsoka's tools are native MCP functions, not shell commands. A small server (`~/.sanctum/bin/ha_mcp.py`) exposes exactly four verbs against the local Home Assistant:
+
+```text
+light_control(area, action)     # one of the named areas
+climate_set(area, temperature)  # one of the heating zones — clamped 5-26 C
+alarm_set(mode)                 # one of the allowed modes
+ha_status()                     # read-only overview
+```
+
+The safety model runs on hard capabilities, not thoughts and prayers:
+
+- **Tool whitelist.** There is no unlock, no delete, no config-read verb. A confused model cannot call a tool that does not exist.
+- **Capability denial.** The agent runtime denies `exec`, `read`, and `write` outright. Her Home Assistant token lives in the MCP server's environment, on the far side of a wall she cannot cross.
+- **Call cap.** Four tool executions per 25 seconds, then the server returns a stop directive instead of executing. Loops die at the tool layer.
+- **Mandate.** A signed identity plus golden rules: act on comfort, refuse locks, purchases, deletions, and network changes, and point those at the operator.
+
+<Aside type="caution">
+  The guards exist because they were needed. A smaller, faster brain passed every capability test and then looped fifteen times trying to unlock a door when a test asked it to. The whitelist made that harmless. The 7B, and now the 9B with its v7 adapter, made it unnecessary. Belt, suspenders, and a floor that still gets warm.
+</Aside>
+
+## The Heating, on a Thirty-Day Lease
+
+The chalet's floor-heating zones arrived in Home Assistant via the Nuheat Conductor cloud in July 2026, after the vendor retired its old API mid-season. The full migration story, including the part where the hub's zones had been silently dead for eighteen days, lives in the [field note](/operations/2026-07-24-the-cloud-that-moved/).
+
+Then the link died, just as quietly. By every sign, NuHeat's sign-in lasts thirty days from the login, however often Home Assistant refreshes it. The chalet's link went dark one day; the hub's floors followed. The thermostats kept their own schedules, and Ahsoka lost her hands on them. The [2026-11-22 audit](/operations/2026-11-22-the-manor-knocked-a-hundred-and-seventy-four-times/) found all nine climate entities `unavailable`, which left `climate_set` nothing to move. Until the vendor changes the rule, someone signs NuHeat in again, in the chalet's Home Assistant, every thirty days.
+
+Family-facing channels: talking to Ahsoka through Home Assistant Assist works in both languages whenever the NuHeat link is signed in — questions and real control, verified against the device rather than her own claims. (The verification mattered: the first wiring had her cheerfully announcing temperature changes that never happened. The fix was a function schema small enough for a 7B to fill correctly.) The voice pipeline rides this same agent next.
+
+## Technical Specifications
+
+| Parameter | Value |
+|-----------|-------|
+| Agent name | `ahsoka` |
+| Node | `chalet` (satellite) |
+| Host | Mac Mini M1, 16 GB |
+| Brain | `Ornith-1.5-9B-MLX-4bit` + `ahsoka-ornith-9b-v7-balanced-16` LoRA via **`sanctum-mlx`**, mTLS-only TLS-PQ **`:6502`** (MOS 6502), offline |
+| Engine binary | `~/.sanctum/bin/sanctum-mlx` + colocated `mlx.metallib` |
+| Principal | LaunchDaemon `com.sanctum.ahsoka-brain` as user **`sanctum`** |
+| Runtime | OpenClaw, tool profile `minimal` + MCP only |
+| Hands | `chalet-ha` MCP server — 4 whitelisted verbs, call-capped |
+| Home Assistant | Container on Colima, port `8123`; Nuheat Conductor needs a sign-in every 30 days |
+| Boot | LaunchDaemons, no login required, survives power loss |
+| Offline capable | Yes. That is the point. |
+| Status | **EETISMAD** (serving cutover 2026-08-07) — see [field note](/operations/2026-08-07-ahsoka-cathedral-on-the-edge/) |
+
+## Deployment
+
+Two artifacts, deliberately split, because a 4 GB model and a Home Assistant token have no business inside an installer package:
+
+1. **The signed `sanctum node` .pkg** — AirDrop it, double-click it. It enables SSH and authorizes the console. This is the part a parent can do.
+2. **`deploy/ahsoka-agent-deploy.sh`** — one console command against the adopted node. Runtime, brain, daemon, identity, MCP hands, guards, smoke test. Idempotent, so running it twice is a health check instead of a mistake.
+
+## The Haus That Answers
+
+There is still a Mac Mini at the chalet. The difference is that now, when the family asks and the vendor's thirty-day sign-in is fresh, something in that haus reads the basement thermostat, sets it to twenty degrees, and answers in the family's own French.
+
+She watches two things out there: the temperature, and whether the heating is holding. A small model on a small machine in a cold haus, doing exactly what she was built to do.
+
+The documentation was ready before she was. She caught up.

@@ -1,0 +1,69 @@
+---
+title: "2026-12-09: Proving the Constitution in Lean 4"
+description: "We formalized all ten articles of the Sanctum Constitution and four live operational rule engines in Lean 4 (v4.36.0) with zero sorrys — catching a live screen-time tool-denial gap on Mothma, uncovering five mathematical improvements to the charter text, and shipping a generic 2^n rule optimizer for any policy in the haus."
+heroImage: "./images/hero-2026-12-09-proving-the-constitution-in-lean-4.jpg"
+heroPrompt: "Wide 16:9 dark architectural cutaway illustration on a deep obsidian slate background (#0f1117), hand-drawn silver-graphite ink linework combined with luminous jewel-toned watercolor blueprint washes, subtle isometric drafting grid, strictly zero text, zero letters, zero numbers, zero logos, no people, no animals. In the center, an illuminated crystalline balance scale sits inside an interlocking geometric proof-prism lattice built from precision brass gears and faceted sapphire glass beams. Ten tall glowing parchment-gold fluted architectural pillars stand symmetrically across the hall; nine luminous beams converge cleanly into a central faceted keystone lens and emerge straight upward as a single coherent electric-cyan harmonic laser beam, while one misaligned warm amber bypass conduit on the lower-right flank is cleanly intercepted, clamped, and sealed shut by an intricate crystalline emerald gatekeeper latch."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Architectural silver-graphite and watercolor blueprint cutaway on dark obsidian slate showing ten parchment-gold pillars surrounding a central crystalline balance scale inside a brass-gear and sapphire-glass icosahedral proof lattice, where nine beams focus through a keystone lens into an upward electric-cyan laser while a crystalline emerald gatekeeper latch clamps and seals a single misaligned amber bypass conduit on the lower right](./images/hero-2026-12-09-proving-the-constitution-in-lean-4.jpg)
+
+Prose hides edge cases behind polite conjunctions. Two clauses can read cleanly in English, pass seven pairs of eyes around a table, and still invert an emergency hierarchy when three boundary conditions fire at once.
+
+Mathematicians solved that problem by turning proofs into types that refuse to compile when a single branch goes unhandled. Tonight we brought **Lean 4** (`leanprover/lean4:v4.36.0`) onto `manoir` and built **`SanctumLaw`** (`~/.sanctum/formal/sanctum-law/`, CLI `~/.sanctum/bin/sanctum-law`) — a dependent-type formal verification kernel and finite-domain rule optimizer for both [The Constitution of Le Sanctum](/architecture/constitution/) and the operational policies that run the haus every day.
+
+## Thirty-one theorems, zero `sorry`, and a native `arm64` kernel
+
+Every definition in `SanctumLaw` compiles through the Lean 4 kernel and `leanc` into a standalone native binary (`sanctum-law-kernel`, `18/18` Lake build jobs, **`0 sorry`**, **`0` custom axioms**). No LLM sits in the verification loop. Either every inhabitant of the proposition type-checks exhaustively, or compilation halts.
+
+We split the formalization across three modules:
+
+1. **`SanctumLaw.Core` (`Core.lean`):** Inductive types for the seven neurodiverse [Jedi Council](/architecture/agents/) seats (`Seat`), distinct model architectures (`ModelFamily`), data sensitivity classes (`DataClass`), hardware versus cloud-bridge destinations (`Destination`), privileged actuators (`Actuator`), all fifty-seven constitutional clauses (`ClauseId`), and the nine entrenched clauses (`ClauseId.isEntrenched` under Article IX §3).
+2. **`SanctumLaw.Constitution` (`Constitution.lean` — `19` theorems):** Mechanized proofs auditing owner override boundaries, seven-day cooling windows and pinned-hash auto-revert leases, Sybil-resistant model-family quorum deduplication, dependency-closed UPS starvation shedding, and finite-TTL `Honest Green` / `Protected Egress Law` equivalence across Articles I through X.
+3. **`SanctumLaw.Rules` (`Rules.lean` — `12` theorems + generic $2^n$ analyzer):** Executable specifications and decidable soundness theorems for four live operational rule engines — [Haus-Control](/architecture/screen-time/) schedule and curfew precedence across all `32` boolean states, `proxyd` local-only PHI transitive closure and `$0` `client_tools` failover, OpenClaw seat-actuator separation and One Door TCC exclusivity, and Article X's `48h` peacetime upgrade soak versus rollback-gated CVE fast-tracks — alongside `analyzeRuleTable`, a generic $2^n$ truth-table verifier for any JSON or YAML policy in Sanctum.
+
+## First pass on live production: the Mothma gap and the loopback trap
+
+The real test of a formal model happens when its compiled kernel meets live disk state. Running `~/.sanctum/bin/sanctum-law verify-live` extracts live snapshots from `manoir`, `openclaw:~/.openclaw/openclaw.json`, `sanctum-screen-time`, `sanctum-proxy/config.yaml`, and `sanctum-sunday-upgrade.sh`, then feeds them straight into `sanctum-law-kernel --verify-snapshot`.
+
+Pass one immediately flagged an operational blast-radius hole on the guest VM. Under `SanctumLaw.Rules.seatPermittedActuator`, mutating a child network hold (`Actuator.childHoldMutate`, encoding **Article IV §4** and **Article VI §1–2**) evaluates true only for `Seat.yoda` and `Seat.windu`. Checking `openclaw.json` against that predicate revealed an asymmetry: `quigon`, `cilghal`, and `mundi` explicitly denied `screen-time__screen_{override,block,unblock,pause,resume}` and `quigon-forge__forge_{submit,approve}_idea`, whereas [Mon Mothma](/agents/mothma/) — added later as the EPM governance seat — lacked all seven entries in `tools.deny`. We patched `openclaw.json` atomically on `openclaw` and re-ran the kernel. All **`131` live formal checks** across **`5` active Council model families** turned green with **`0` violations**.
+
+<Aside type="tip" title="HTTP framing is not constitutional locality">
+  Modeling Article II §2–3 in `SanctumLaw.Rules.proxyPermits` also forced an exact separation between transport framing and hardware custody. In `sanctum-proxy/config.yaml`, loopback ports `:3456` (Claude Max), `:6543` (Gemini), and `:4200` (Grok) carry `provider: local` because `proxyd` speaks OpenAI HTTP over `127.0.0.1` — yet their weights execute off-box (`Destination.cloudSubscription`, a third party under Article II §3). `sanctum-law` classifies only `:1337`, `:3301`, `:6669`, `:8055`, and `:31337` as `Destination.localHardware`, proving mathematically across every fallback rung that `cilghal-health` and `council-local-think` never cross to a third party.
+</Aside>
+
+## Five Lean-proved optimizations — debated and ratified as Amendment II (`2026-12-10`)
+
+Respecting **Article IX §2**, `SanctumLaw` left the sealed `0444` `~/.sanctum/CONSTITUTION.md` untouched on pass one (`SHA-256: 3dfc00cad090...`). No script edits the charter alone. Instead, the prover surfaced five candidate repairs (`L-1` through `L-5`), and on `2026-12-10` the Wizard convened all seven seats across five model families (`x-sanctum-no-fallback: 1`) to cross-examine them.
+
+Round 1 proved why formal logic and neurodiverse review need each other. Lean checks consistency; operators catch physics. [Mon Mothma](/agents/mothma/), [Yoda](/agents/yoda/), and [Mace Windu](/agents/windu/) independently spotted a blackout trap in our initial `L-4` draft: keeping *15-minute child-hold escalation* in `T1` while dropping *parent alerting* in `T3` would leave `T1` alarming into a dead wire. [Cilghal](/agents/cilghal/) cast `NAY` on raw `L-3` until shared-family deduplication logged every raw vote verbatim beforehand. Windu also required entrenching **Article III §2 (*Honest Green*)** and **Article VI §6 (*Health zero-actuator*)** inside **Article IX §3**.
+
+Every condition became a theorem. We compiled five new zero-`sorry` proofs (`31` total), put the reconciled text to a Round 2 roll-call, and received **unanimous `7/7` attested `AYE`s (`0 NAY`)** before sealing **Amendment II** (`SHA-256: fc25959259a3...`, prior rollback `3dfc00cad090...`):
+
+| Finding | Clauses | Lean 4 Witness | Gap Proved | Ratified Amendment II Clause |
+| :--- | :--- | :--- | :--- | :--- |
+| **`L-1` Entrenchment Inversion** | **IV.5 vs IX.3–4 & VI.6** | `literal_artIV5_entrenchment_inversion`, `amendment2_entrenchment_closes_health_and_honest_green` | Literal IV.5 excluded only IV.7 and II.2, omitting IV.6, II.4, VI.3–4, and VI.6 — making routine Owner Override broader than a 72h Emergency. | Entrenched `III.2` & `VI.6` in `IX.3` (9 clauses) and closed `IV.5` over `IX.3` and all withheld actuators while keeping explicit carve-out citations. |
+| **`L-2` Cooling-Period Vacuity** | **IX.2 vs IV.5** | `cooling_period_vacuous_on_narrowing_if_unrestricted`, `provisional_lapse_reverts_to_pinned_prior_hash` | Unbounded IV.5 waiver made IX.2's 7-day cooling window vacuous even on safeguard-narrowing amendments. | Contested, mixed, or narrowing edits strictly wait 7 days; `SanctumLaw`-verified tightenings with `0 NAY` pin the prior SHA-256 and auto-revert on day 7 unless re-confirmed. |
+| **`L-3` Sybil-Resistant Quorum** | **Chair Note, IV.1 & IX.1** | `nay_never_erased_by_same_family_peers`, `degraded_quorum_requires_local_sovereign_and_zero_nay` | Chair Note cited five seats, IX.1 omitted deduplicated thresholds, and external vendor quotas risked freezing repairs. | Named all 7 seats, logged raw votes pre-dedup, banned quorum-shaving, and required `0 NAY` across `>= 3` reachable families including `>= 1` local sovereign family. |
+| **`L-4` Survival Shedding Order** | **VII.2–3 vs IX.6** | `t1_parent_escalation_survives_t3_starvation_shedding` | Initial `T3` alerting shed severed `T1`'s 15m child-hold escalation during UPS starvation. | Sheds `T5 -> T2` with a pre-shed `T3` distress beacon; `T1` bundles its own minimal parent-alert path inside a safe-state watt budget and fails passively closed on battery depletion. |
+| **`L-5` Entrenched Defined Terms** | **II.2/4, III.2, VI.2/7, VII.5, VIII.3/5, IX.7, X.4** | `honest_green_finite_ttl_bound`, `protected_phi_and_finance_never_cross_to_third_party` | Nine clauses restated two polymorphic laws without a freshness ceiling on cached green receipts. | Defined **Protected Egress Law** (Art. II) and **Honest Green** with a finite annex-bounded TTL (Art. III §2), entrenched both in `IX.3`, and referenced them across Articles VI–X. |
+
+## Optimizing any rule table in Sanctum with `sanctum-law analyze-rules`
+
+Beyond constitutional law, `SanctumLaw.Rules.analyzeRuleTable` turns the Lean 4 kernel into a general-purpose rule verifier for any finite-domain policy in the haus. Feed `~/.sanctum/bin/sanctum-law analyze-rules <policy.json|yaml>` a table of boolean variables and prioritized rules, and the compiled kernel exhaustively evaluates all $2^n$ state vectors to detect three structural defects:
+
+- **Coverage gaps:** Reachable combinations of inputs where *zero* rules match, leaving behavior undefined.
+- **Same-priority conflicts:** States where two rules at the exact same priority tier fire with contradictory actions (`ALLOW` vs `BLOCK_CURFEW`), making the outcome depend silently on list order.
+- **Dead or shadowed rules:** Rules whose match set is completely swallowed by higher-priority rules above them, adding maintenance clutter without ever firing.
+
+Evaluating the `16`-state screen-time policy table (`formal/sanctum-law/examples/screen-time-rules.json`) confirmed **`0` coverage gaps**, **`0` priority conflicts**, and **`0` dead rules**. We wired `sanctum-law verify-live` directly into `sanctum-doctor.sh` (`0` issues) and locked the entire engine behind `tests/test-sanctum-law.py` (`4/4` suites passing in `0.69s`, including four deliberate mutation-rejection tests verifying that the Lean 4 kernel immediately catches simulated Cilghal cloud leaks, Cilghal shell grants, Mothma screen-time overrides, curfew regressions, and shadowed rule tables).
+
+## Lineage
+
+- [The Constitution of Le Sanctum](/architecture/constitution/) — the ten-article charter whose fifty-seven clauses and nine entrenched invariants are verified in `SanctumLaw/Constitution.lean` and sealed under Amendment II (`fc25959259a3...`)
+- [2026-12-09: The Calendar That Opens the Afternoon](/operations/2026-12-09-the-calendar-that-opens-the-evening/) — the curfew rule proved over all `32` boolean schedule states in `SanctumLaw/Rules.lean`
+- [2026-12-09: Fable to Carbon, and the Self-Healing iMessage Sentinel](/operations/2026-12-09-fable-to-carbon-and-the-self-healing-imessage-bridge/) — the `$0` `client_tools` proxy failover ladder and Cilghal zero-shell boundary now continuously verified by `sanctum-law verify-live`
+- [2026-12-09: Two Signed Bridges, Zero Python Grants](/operations/2026-12-09-two-signed-bridges-zero-python-grants/) — the One Door TCC boundary encoded in `SanctumLaw.Rules.tccHolderPermitted`
+
+Words set the intent of a haus, and human hands still hold the physical ratification key. Lean 4 makes sure no hidden contradiction survives between what the charter promises and what the machines actually enforce.

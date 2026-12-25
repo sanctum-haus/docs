@@ -1,0 +1,89 @@
+---
+title: "2026-12-22: The Thirty-Day Floor Key"
+description: "NuHeat kills every OAuth refresh chain 30 days after sign-in. Both hauses now run a repaired nuheat_conductor add-on, and manoir renews both floor-heating logins at day 20 without ever sending the family password to the chalet."
+heroImage: "./images/hero-2026-12-22-the-thirty-day-floor-key.png"
+heroPrompt: "Architectural isometric cutaway on deep matte obsidian slate showing heated beveled stone floor tiles with glowing warm amber radiant heating coils underneath, a self-turning forged brass key set inside an electric-teal glass rotary escapement hovering above, and a slender silver conduit arcing a single bright teal spark toward a distant pine chalet silhouette on the right, crisp silver-graphite technical crosshatching, generous dark negative space, 16:9, zero text, zero numbers, zero letters, zero logos"
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Isometric cutaway of heated stone floor tiles with glowing amber coils beneath, a brass key turning inside a glass escapement above, and a slender silver arc carrying a single bright spark toward a pine chalet](./images/hero-2026-12-22-the-thirty-day-floor-key.png)
+
+Every 30 days, NuHeat changes the locks. Home Assistant refreshes its access token every hour like clockwork, and NuHeat's identity server still ends the chain on day 30 to the minute. Eighteen silent days in July, three dark months into November, and another drop on 11 December all came from that clock.
+
+In November we swore off automating the sign-in. Putting a family password on a remote satellite breaks hub-pull doctrine. On 21 December the operator asked the right question: why send the password to the chalet when manoir already holds the keychain? Now both hauses renew on day 20, in place, while the password never leaves manoir.
+
+## Why the original add-on died in silence
+
+NuHeat's identity server (`identity.nam.mynuheat.com`) enforces a 30-day absolute refresh-token lifetime. That rule belongs to the vendor. Four bugs inside `nuheat_conductor` `1.0.0-beta.8` turned it into silence.
+
+1. **Terminal setup errors:** `async_setup_entry` caught every token error and returned `False`. Home Assistant marked the entry `setup_error` and stopped trying. One boot-time DNS miss broke the floors just as hard as an expired login.
+2. **A broken reauth loop:** `async_step_reauth_confirm` called `async_step_user`, which aborted with `single_instance_allowed` because the entry already existed. Deleting the entry was the only way back.
+3. **Hidden login age:** Nothing published the real sign-in date. Watchers guessed from creation time and fired false reminders after an in-place refresh.
+4. **Leaky logs:** Failed SignalR connections printed their request URL, dumping the access token into the Home Assistant log.
+
+## Five surgical fixes, zero credentials in Git
+
+Each Home Assistant box keeps its own `const.py`. Client credentials never enter our repository. A unit test fails if `const.py` ever appears under `scripts/hadoctor/component/`.
+
+| # | Defect in `1.0.0-beta.8` | Repaired add-on behavior |
+|---:|---|---|
+| 1 | `400/401/403` token rejection returned `False` | Raises `ConfigEntryAuthFailed` so Home Assistant opens reauth |
+| 2 | DNS or 5xx timeout at boot returned `False` | Raises `ConfigEntryNotReady` so Home Assistant retries itself |
+| 3 | Reauth aborted on `single_instance_allowed` | `reauth` and `reconfigure` update and reload the same entry |
+| 4 | No login age exposed to watchers | Publishes `nuheat_conductor.login` from JWT `auth_time` plus `ends` |
+| 5 | Live SignalR errors logged the token URL | Logs only the exception class and HTTP status code |
+
+That new state entity closes the loop for [Ahsoka](/agents/ahsoka/). Her Home Assistant doctor (`ha_doctor.py`, re-pinned in the chalet satellite kit) reads `nuheat_conductor.login` first. An automatic renewal resets the 30-day clock with zero manual commands and zero false day-25 alerts.
+
+## One keychain on manoir, one-time codes for each haus
+
+One hourly job runs on manoir (`haus.sanctum.nuheat-renew`, calling `~/.sanctum/sentinels/nuheat-renew.py`). It watches both Home Assistant instances over their APIs.
+
+```bash
+# Inspect both hauses without changing state
+python3 ~/.sanctum/sentinels/nuheat-renew.py --status
+
+# Force an immediate in-place renewal for one haus
+python3 ~/.sanctum/sentinels/nuheat-renew.py --renew-now --site manoir
+```
+
+Renewal fires at day 20 (between 09:00 and 20:00 EST), immediately on expiry or `setup_error`, or after two hours with every floor unavailable. Manoir opens Home Assistant's `reconfigure` flow, reads the login from its local secret store, signs in over TLS to `identity.nam.mynuheat.com`, approves only the three scopes Home Assistant requested, and passes the single-use authorization code to the target callback.
+
+The chalet never sees the password. A stolen satellite still holds no family account.
+
+<Aside type="caution">
+An automated login script without brakes will lock your account at 3 AM. This job stops before sending the password if NuHeat changes its form or asks for new scopes. A refused password pauses retries for 72 hours, or until the keychain item changes. Outages back off 1, 3, 6, 12, and 24 hours, and Force Flow pages in daytime while days remain. If NuHeat ever adds a CAPTCHA or second factor, the job halts cleanly and asks for a manual reconfigure.
+</Aside>
+
+## Safe installation across two very different boxes
+
+Installing a custom component restarts Home Assistant for under 60 seconds. So `scripts/hadoctor/component/install.py` refuses to move if the remote hostname does not match (`core-ssh`), `manifest.json` is not `1.0.0-beta.8`, or Home Assistant's `check_config` fails.
+
+Before writing a byte, the installer archives the old component to `~/.sanctum/state/nuheat-addon/` with mode `0600` for one-command `--undo`, pauses the chalet HA doctor so a planned restart never triggers an outage heal, copies the seven files with byte-for-byte readback, restarts Home Assistant, and waits until the original entry returns with all 9 floors live.
+
+## Live proof after the macOS 27.3.1 reboot
+
+We split the rollout across manoir's macOS 27.3.1 reboot, one haus at a time.
+
+| # | Haus | Home Assistant | Repaired & live-renewed (EST) | Login valid until (EST) | Floors live |
+|---:|---|---|---|---|---|
+| 1 | Chalet | `2026.7.2` | 2026-12-21 23:05 | 2027-01-20 23:05 | 9 of 9 |
+| 2 | Manoir (HA Green) | `2026.12.3` | 2026-12-22 10:18 | 2027-01-21 10:18 | 9 of 9 |
+
+The morning after boot, chalet config metadata confirmed fresh hourly tokens (`10:02 EST`) on the original entry ID. Meanwhile `haus.sanctum.nuheat-renew` logged clean hourly checks all night. At 10:16 EST, `install.py manoir` patched and restarted the Green in under two minutes. Four seconds later, `--renew-now --site manoir` landed a fresh 30-day login in place.
+
+## What stands guard behind it
+
+Automated login code earns trust only through hostile tests. Before landing in `sanctum-config` (`151be18`), the build passed 54 renewal tests against a fake NuHeat server, catching all 22 fault-injected copies. It also passed 163 HA doctor tests, 46 chalet kit tests, and 60 live steps against real Home Assistant `2026.7.2` and `2026.12.3` (`real_ha_test.py`). On manoir, `bin/agent-keeper.sh` reloads the job within 10 minutes if launchd drops it.
+
+One future change is already logged in `scripts/hadoctor/component/README.md`. Home Assistant `2027.11` drops three legacy `climate.py` attribute names (`current_temperature`, `target_temperature`, `_attr_temperature_unit`). Those renames wait until both hauses upgrade together.
+
+## Lineage
+
+- [2026-07-24: The Cloud That Moved Out](/operations/2026-07-24-the-cloud-that-moved/) : Act I, when NuHeat retired its old API and both hauses moved to `nuheat_conductor`
+- [2026-11-22: The Manor Knocked a Hundred and Seventy-Four Times](/operations/2026-11-22-the-manor-knocked-a-hundred-and-seventy-four-times/) : Act II, where the 30-day refresh-token expiry surfaced in the chalet audit
+- [Satellite Runtime: the Chalet](/architecture/satellite-runtime/) : the satellite kit and hub-pull rules that keep family passwords off the chalet
+- [Ahsoka](/agents/ahsoka/) : owner of the chalet Home Assistant doctor that reads `nuheat_conductor.login`
+
+NuHeat still changes the locks on day 30. Now manoir walks up on day 20, turns the brass key once for each haus, sends the chalet a single-use spark, and walks away before the tiles cool down.

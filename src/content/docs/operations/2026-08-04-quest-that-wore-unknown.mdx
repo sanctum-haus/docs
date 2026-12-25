@@ -1,0 +1,66 @@
+---
+title: The Quest that wore Unknown
+description: A Meta Quest played past the evening limit because identity never left Unknown-ca04 — flow-based enrollment, stranger rejoin pause, and the same identity surface for every console closed the gap on 2026-08-04.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![A night gatehaus with a curfew bell over its arch. A gatekeeper raises an amber lantern — the only colour in the sketch — over a ledger of blank ruled lines, while a small anonymous figure in a VR headset slips through the gate behind him. An Abyssinian cat sits on the ledger stand, one paw pointing at the intruder.](./images/hero-2026-08-04-quest-that-wore-unknown.png)
+
+The evening limit struck and the screens went dark on schedule. One Meta Quest kept playing. It could, because the network had never learned its name: the Firewalla knew it only as `Unknown-ca04` — a private MAC, no DHCP name, no vendor, and no rule that had ever matched it. The fixes landed on 2026-08-04 and are live on manoir (engine + `devices.yaml`), unit-gated, with the identity docs updated to match.
+
+## What the parent saw
+
+After the evening limit, one headset was still on Wi-Fi. The other screens were
+blocked correctly.
+
+## What the logs said
+
+| Layer | Finding |
+|---|---|
+| Presence | `FA:CE:DE:CA:CA:04` online well after the limit |
+| Firewalla name | `Unknown-ca04` — empty DHCP, private MAC, vendor Unknown |
+| Flows | Live `graph.oculus.com` + `fbcdn` — it was the Quest |
+| Enforcement | Zero `BLOCKED` lines for that MAC, ever |
+| Curfew-start sweep | Missed — offline at that moment |
+| First-discovery pause | Missed — MAC already in discovery registry |
+
+`RealityDevice` was a red herring: that hostname is the **Apple Vision Pro**,
+enrolled under Bert as personal, not a managed screen.
+
+## Fixes shipped
+
+1. **Enroll `meta_quest`** with static MAC + `flow_host_patterns` (oculus hosts).
+2. **Flow / OUI / hostname adopt** — rotated private MACs re-pin without a
+   parent typing a MAC; Columbo device-canon holds the display name.
+3. **Offline→online during curfew** auto-pauses unreviewed strangers
+   (`unknown-rejoin-during-curfew`).
+4. **Every other console** gets the same identity surface (empty
+   slots fill on first sighting; a second device of the same make prefers
+   the second slot when the first is full).
+5. **AVP** classified as Apple personal, not Meta VR.
+
+Deep reference: [Device Identity — Flow / OUI screen identity](/operations/device-identity/#flow--oui-screen-identity-2026-08-04).
+
+## What E2E still needs a body in the room
+
+Unit tests cover adopt resolution and rejoin pause. Live checks confirm Quest
+and one console on `:4077` with the holiday schedule. **Not yet exercised on this ship:**
+
+- First Wi-Fi join of a new console → auto-adopt log
+- Second console power-on → fills the second slot
+- Full night: Quest rejoin after the limit → pause line in force-flow log
+
+Power the new console once on haus Wi-Fi, then:
+
+```bash
+grep -E 'SCREEN IDENTITY ADOPT|host screen identity|flow screen identity' \
+  ~/.sanctum/logs/force-flow.stderr.log | tail -20
+curl -s http://127.0.0.1:4077/screen/status | jq '.screens[] | select(.key|test("steam|switch|quest"))'
+```
+
+<Aside type="tip" title="Parents' mirrors still matter">
+Network identity stops multiplayer and cloud. Downloaded Quest games and
+Switch offline titles need the platform Family Center / parental mirrors —
+see the Parents' Guide mirror pages for Meta, Nintendo, and Steam.
+</Aside>

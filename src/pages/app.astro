@@ -1,0 +1,1748 @@
+---
+import '@fontsource-variable/bricolage-grotesque/standard.css';
+import '@fontsource-variable/instrument-sans';
+import '@fontsource-variable/instrument-sans/wght-italic.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
+
+const title = 'Sanctum App · The Most Natural Way to Rule Your Haus';
+const description =
+  'Preview of the Sanctum App for Mac, iPad, iPhone, Apple TV, Vision Pro and Watch. You cannot download it yet. Try the cockpit in your browser.';
+---
+<!doctype html>
+<html lang="en" data-lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content="https://www.sanctum.run/hero-sanctum-app.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@LeSanctum" />
+    <meta name="twitter:image" content="https://www.sanctum.run/hero-sanctum-app.png" />
+    <script src="/easter-eggs.js" defer></script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #08080c;
+        --bg-elev: #101119;
+        --bg-card: #131420;
+        --bg-card-hi: #181a28;
+        --gold: #d4952e;
+        --gold-bright: #f0d4a0;
+        --gold-line: rgba(212, 149, 46, 0.28);
+        --emerald: #00d492;
+        --emerald-bright: #6ef7c4;
+        --emerald-dim: rgba(0, 212, 146, 0.16);
+        --amber-warn: #f5a623;
+        --ink: #f4f3ef;
+        --ink-muted: #a6a7b4;
+        --ink-dim: #6e7080;
+        --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+        --font-sans: 'Instrument Sans Variable', 'Instrument Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+        --font-mono: 'IBM Plex Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+      }
+
+      body {
+        margin: 0;
+        background:
+          radial-gradient(900px 480px at 50% -80px, rgba(212, 149, 46, 0.12), transparent 70%),
+          radial-gradient(700px 420px at 85% 24%, rgba(0, 212, 146, 0.07), transparent 70%),
+          var(--bg);
+        color: var(--ink);
+        line-height: 1.6;
+        overflow-x: hidden;
+      }
+
+      html[data-lang='en'] [data-qc] { display: none !important; }
+      html[data-lang='qc'] [data-en] { display: none !important; }
+
+      section[id] {
+        scroll-margin-top: 78px;
+      }
+
+      a {
+        color: var(--gold-bright);
+        text-decoration: none;
+      }
+
+      a:hover {
+        color: var(--emerald-bright);
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--emerald-bright);
+        outline-offset: 2px;
+      }
+
+      /* Top Navigation */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        background: rgba(8, 8, 12, 0.84);
+        border-bottom: 1px solid var(--gold-line);
+      }
+
+      .topbar-inner {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0.85rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.7rem;
+        color: var(--ink);
+        font-family: var(--font-display);
+        font-weight: 700;
+        font-size: 1.08rem;
+        letter-spacing: 0.03em;
+      }
+
+      .brand-keystone {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        border: 1px solid var(--gold);
+        background: linear-gradient(145deg, #171824, #0b0c12);
+        display: grid;
+        place-items: center;
+        box-shadow: 0 0 16px rgba(212, 149, 46, 0.24);
+      }
+
+      .brand-gem {
+        width: 11px;
+        height: 11px;
+        transform: rotate(45deg);
+        background: linear-gradient(135deg, var(--emerald-bright), var(--gold));
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        flex-wrap: wrap;
+        font-size: 0.92rem;
+      }
+
+      .nav-links a {
+        color: var(--ink-muted);
+        transition: color 150ms ease;
+      }
+
+      .nav-links a:hover {
+        color: var(--ink);
+      }
+
+      .lang-switch {
+        display: inline-flex;
+        border: 1px solid var(--gold-line);
+        border-radius: 999px;
+        padding: 2px;
+        background: var(--bg-elev);
+      }
+
+      .lang-btn {
+        border: 0;
+        background: transparent;
+        color: var(--ink-muted);
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0.3rem 0.75rem;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+
+      .lang-btn[aria-pressed='true'] {
+        background: rgba(212, 149, 46, 0.22);
+        color: var(--gold-bright);
+      }
+
+      /* Container */
+      .wrap {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+      }
+
+      /* Hero */
+      .hero {
+        padding: 4.25rem 0 2.5rem;
+        text-align: center;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 999px;
+        border: 1px solid rgba(0, 212, 146, 0.38);
+        background: rgba(0, 212, 146, 0.09);
+        color: var(--emerald-bright);
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .eyebrow-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--emerald-bright);
+        box-shadow: 0 0 10px var(--emerald);
+      }
+
+      .hero h1 {
+        font-family: var(--font-display);
+        font-size: clamp(2.4rem, 5.4vw, 4.4rem);
+        line-height: 1.06;
+        letter-spacing: -0.03em;
+        margin: 1.15rem auto 1rem;
+        max-width: 920px;
+      }
+
+      .hero h1 em {
+        font-style: normal;
+        color: var(--gold-bright);
+      }
+
+      .hero-lede {
+        max-width: 720px;
+        margin: 0 auto 1.85rem;
+        font-size: clamp(1.04rem, 1.8vw, 1.22rem);
+        color: var(--ink-muted);
+      }
+
+      .cta-row {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 0.9rem;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.78rem 1.45rem;
+        border-radius: 999px;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+
+      .btn-gold {
+        background: linear-gradient(135deg, #f0d4a0, #d4952e);
+        color: #0b0b10;
+        border: 1px solid #f0d4a0;
+      }
+
+      .btn-gold:hover {
+        color: #0b0b10;
+      }
+
+      .btn-ghost {
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--gold-bright);
+        border: 1px solid var(--gold-line);
+      }
+
+      /* 6-Platform Ecosystem Strip */
+      .devices-strip {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.65rem;
+        max-width: 1040px;
+        margin: 0 auto 2.25rem;
+      }
+
+      @media (min-width: 768px) {
+        .devices-strip {
+          grid-template-columns: repeat(6, minmax(0, 1fr));
+        }
+      }
+
+      .device-pill {
+        background: var(--bg-elev);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 0.7rem 0.65rem;
+        text-align: center;
+      }
+
+      .device-pill strong {
+        display: block;
+        font-size: 0.88rem;
+        color: var(--ink);
+      }
+
+      .device-pill span {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 0.71rem;
+        color: var(--gold-bright);
+        margin-top: 0.15rem;
+      }
+
+      .hero-art-frame {
+        max-width: 1080px;
+        margin: 0 auto;
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid var(--gold-line);
+        background: var(--bg-elev);
+        box-shadow:
+          0 26px 70px rgba(0, 0, 0, 0.65),
+          0 0 40px rgba(212, 149, 46, 0.12);
+      }
+
+      .hero-art-frame img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      /* Interactive Cockpit Stage */
+      .section-head {
+        margin: 4.5rem 0 1.75rem;
+        text-align: center;
+      }
+
+      .section-head h2 {
+        font-family: var(--font-display);
+        font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+        letter-spacing: -0.02em;
+        margin: 0.4rem 0 0.6rem;
+      }
+
+      .section-head p {
+        max-width: 680px;
+        margin: 0 auto;
+        color: var(--ink-muted);
+      }
+
+      .kicker {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+
+      .cockpit {
+        background: linear-gradient(180deg, #0d0e16, #090a10);
+        border: 1px solid var(--gold-line);
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      }
+
+      .cockpit-titlebar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 1.15rem;
+        background: #0b0c13;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        gap: 0.75rem;
+        flex-wrap: wrap;
+      }
+
+      .window-dots {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+
+      .window-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.16);
+      }
+
+      .window-dot.gold { background: var(--gold); }
+      .window-dot.emerald { background: var(--emerald); }
+
+      .cockpit-status {
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        color: var(--emerald-bright);
+      }
+
+      .cockpit-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      @media (min-width: 920px) {
+        .cockpit-grid {
+          grid-template-columns: 248px 1fr;
+          min-height: 560px;
+        }
+      }
+
+      /* Left Rail */
+      .cockpit-rail {
+        background: #0a0b12;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+
+      @media (min-width: 920px) {
+        .cockpit-rail {
+          border-bottom: 0;
+          border-right: 1px solid rgba(255, 255, 255, 0.07);
+        }
+      }
+
+      .rail-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+      }
+
+      @media (min-width: 920px) {
+        .rail-tabs {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .rail-tab {
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        padding: 0.65rem 0.8rem;
+        color: var(--ink-muted);
+        cursor: pointer;
+        transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+      }
+
+      .rail-tab:hover {
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--ink);
+      }
+
+      .rail-tab[aria-selected='true'] {
+        background: rgba(0, 212, 146, 0.12);
+        border-color: rgba(0, 212, 146, 0.48);
+        color: var(--ink);
+      }
+
+      .rail-tab-title {
+        display: block;
+        font-weight: 600;
+        font-size: 0.92rem;
+      }
+
+      .rail-tab-sub {
+        display: block;
+        font-size: 0.75rem;
+        color: var(--ink-dim);
+      }
+
+      .rail-tab[aria-selected='true'] .rail-tab-sub {
+        color: var(--emerald-bright);
+      }
+
+      .rail-badge {
+        margin-top: auto;
+        padding: 0.75rem;
+        border-radius: 12px;
+        border: 1px solid rgba(0, 212, 146, 0.32);
+        background: rgba(0, 212, 146, 0.06);
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+      }
+
+      .rail-badge strong {
+        display: block;
+        color: var(--emerald-bright);
+      }
+
+      /* Right Stage */
+      .cockpit-stage {
+        padding: 1.4rem;
+      }
+
+      .tabpanel[hidden] {
+        display: none;
+      }
+
+      .mood-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.85rem;
+        border-radius: 14px;
+        background: var(--bg-card);
+        border: 1px solid rgba(212, 149, 46, 0.22);
+        margin-bottom: 1.15rem;
+        align-items: center;
+      }
+
+      .mood-label {
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        color: var(--gold-bright);
+        margin-right: 0.4rem;
+      }
+
+      .chip-btn {
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: #191b28;
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 0.42rem 0.88rem;
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 140ms ease, border-color 140ms ease;
+      }
+
+      .chip-btn:hover {
+        border-color: var(--gold);
+      }
+
+      .chip-btn.active {
+        background: linear-gradient(135deg, #f0d4a0, #d4952e);
+        color: #0b0b10;
+        border-color: #f0d4a0;
+      }
+
+      .haus-layout {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.1rem;
+      }
+
+      @media (min-width: 1024px) {
+        .haus-layout {
+          grid-template-columns: 1.05fr 1fr;
+        }
+      }
+
+      .blueprint-card {
+        background: var(--bg-card);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 1rem;
+      }
+
+      .blueprint-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.7rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--gold-bright);
+      }
+
+      .blueprint-svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        border-radius: 10px;
+        background: #0b0c14;
+      }
+
+      .room-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 0.85rem;
+      }
+
+      .room-card {
+        background: var(--bg-card);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 15px;
+        padding: 1rem;
+        transition: border-color 180ms ease, box-shadow 180ms ease;
+      }
+
+      .room-card.spotlight {
+        border-color: var(--gold-bright);
+        box-shadow: 0 0 0 1px var(--gold), 0 0 26px rgba(212, 149, 46, 0.25);
+      }
+
+      .room-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.65rem;
+      }
+
+      .room-title {
+        font-weight: 700;
+        font-size: 1rem;
+      }
+
+      .room-meta {
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        color: var(--emerald-bright);
+      }
+
+      .spotlight-pill {
+        display: none;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 0.16rem 0.55rem;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f0d4a0, #d4952e);
+        color: #09090d;
+        margin-left: 0.45rem;
+      }
+
+      .room-card.spotlight .spotlight-pill {
+        display: inline-block;
+      }
+
+      .toggle-btn {
+        border: 1px solid rgba(0, 212, 146, 0.45);
+        background: var(--emerald-dim);
+        color: var(--emerald-bright);
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0.34rem 0.8rem;
+        border-radius: 999px;
+        cursor: pointer;
+      }
+
+      .toggle-btn[data-on='false'] {
+        border-color: rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--ink-muted);
+      }
+
+      .slider-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+
+      .slider-row input[type='range'] {
+        flex: 1;
+        accent-color: var(--emerald);
+        cursor: pointer;
+      }
+
+      .slider-pct {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        width: 3.1rem;
+        text-align: right;
+        color: var(--gold-bright);
+      }
+
+      /* Yoda Guide Panel */
+      .yoda-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.15rem;
+      }
+
+      @media (min-width: 960px) {
+        .yoda-grid {
+          grid-template-columns: 1fr 1.15fr;
+        }
+      }
+
+      .prompt-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+      }
+
+      .prompt-btn {
+        text-align: left;
+        padding: 0.85rem 1rem;
+        border-radius: 13px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        background: var(--bg-card);
+        color: var(--ink);
+        font-size: 0.92rem;
+        cursor: pointer;
+        transition: border-color 140ms ease, background 140ms ease;
+      }
+
+      .prompt-btn:hover,
+      .prompt-btn[aria-pressed='true'] {
+        border-color: var(--gold-bright);
+        background: var(--bg-card-hi);
+      }
+
+      .prompt-btn small {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 0.71rem;
+        color: var(--emerald-bright);
+        margin-top: 0.2rem;
+      }
+
+      .yoda-card {
+        background: linear-gradient(160deg, #121622, #0d0f18);
+        border: 1px solid var(--gold);
+        border-radius: 18px;
+        padding: 1.25rem;
+      }
+
+      .yoda-quote {
+        font-size: 1.05rem;
+        font-style: italic;
+        color: var(--gold-bright);
+        margin: 0.65rem 0 1rem;
+      }
+
+      .step-box {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(0, 212, 146, 0.4);
+        border-radius: 13px;
+        padding: 0.95rem;
+        margin-bottom: 1rem;
+      }
+
+      .step-pill {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 0.18rem 0.6rem;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #f0d4a0, #d4952e);
+        color: #09090d;
+        margin-bottom: 0.45rem;
+      }
+
+      /* Wi-Fi & Codex Grids */
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.9rem;
+      }
+
+      @media (min-width: 760px) {
+        .two-col {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .wifi-host {
+        background: var(--bg-card);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 14px;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.7rem;
+      }
+
+      .wifi-host-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .status-tag {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        padding: 0.18rem 0.55rem;
+        border-radius: 999px;
+        background: var(--emerald-dim);
+        color: var(--emerald-bright);
+      }
+
+      .status-tag.paused {
+        background: rgba(245, 166, 35, 0.18);
+        color: var(--amber-warn);
+      }
+
+      .status-tag.protected {
+        background: rgba(212, 149, 46, 0.18);
+        color: var(--gold-bright);
+      }
+
+      .lock-bar {
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        color: var(--gold-bright);
+        background: rgba(212, 149, 46, 0.1);
+        border-radius: 9px;
+        padding: 0.48rem 0.7rem;
+      }
+
+      /* Split Codex Preview */
+      .codex-split {
+        display: grid;
+        grid-template-columns: 1fr;
+        border: 1px solid rgba(212, 149, 46, 0.25);
+        border-radius: 15px;
+        overflow: hidden;
+        background: var(--bg-card);
+      }
+
+      @media (min-width: 820px) {
+        .codex-split {
+          grid-template-columns: 270px 1fr;
+        }
+      }
+
+      .codex-list {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        background: #0d0e17;
+      }
+
+      @media (min-width: 820px) {
+        .codex-list {
+          border-bottom: 0;
+          border-right: 1px solid rgba(255, 255, 255, 0.08);
+        }
+      }
+
+      .codex-item {
+        text-align: left;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 10px;
+        padding: 0.65rem 0.75rem;
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      .codex-item[aria-pressed='true'] {
+        border-color: var(--emerald);
+        background: rgba(0, 212, 146, 0.12);
+      }
+
+      .codex-item small {
+        display: block;
+        font-family: var(--font-mono);
+        font-size: 0.69rem;
+        color: var(--gold-bright);
+      }
+
+      .codex-reader {
+        padding: 1.35rem;
+      }
+
+      .codex-reader h3 {
+        font-family: var(--font-display);
+        color: var(--gold-bright);
+        margin: 0 0 0.5rem;
+        font-size: 1.45rem;
+      }
+
+      /* Brutal Comparison Grid */
+      .compare-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.25rem;
+        margin-top: 1.75rem;
+      }
+
+      @media (min-width: 820px) {
+        .compare-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      .compare-card {
+        background: var(--bg-elev);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 18px;
+        padding: 1.5rem;
+      }
+
+      .compare-card.featured {
+        border-color: var(--gold);
+        background: linear-gradient(165deg, #131522, #0c0d14);
+      }
+
+      .compare-card h3 {
+        font-family: var(--font-display);
+        margin: 0.35rem 0 0.9rem;
+        font-size: 1.35rem;
+      }
+
+      .clean-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+      }
+
+      .clean-list li {
+        padding-left: 1.35rem;
+        position: relative;
+        color: var(--ink-muted);
+      }
+
+      .clean-list li strong {
+        color: var(--ink);
+      }
+
+      .clean-list li::before {
+        content: '◆';
+        position: absolute;
+        left: 0;
+        color: var(--gold);
+        font-size: 0.72rem;
+        top: 0.22rem;
+      }
+
+      .compare-card.featured .clean-list li::before {
+        color: var(--emerald-bright);
+      }
+
+      /* Bottom Install Banner */
+      .closing-banner {
+        margin: 4.5rem 0 4rem;
+        padding: 2.4rem 1.75rem;
+        border-radius: 22px;
+        border: 1px solid var(--gold-line);
+        background: linear-gradient(145deg, #121420, #0a0b11);
+        text-align: center;
+      }
+
+      .cmd-pill {
+        display: inline-block;
+        margin: 1rem auto 1.35rem;
+        padding: 0.8rem 1.25rem;
+        border-radius: 12px;
+        background: #08090f;
+        border: 1px solid rgba(0, 212, 146, 0.35);
+        font-family: var(--font-mono);
+        font-size: 0.88rem;
+        color: var(--emerald-bright);
+        max-width: 100%;
+        overflow-x: auto;
+      }
+
+      footer {
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 2rem 0 3rem;
+        text-align: center;
+        color: var(--ink-dim);
+        font-size: 0.86rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a href="/" class="brand" aria-label="Le Sanctum Home">
+          <span class="brand-keystone" aria-hidden="true"><span class="brand-gem"></span></span>
+          <span>LE SANCTUM</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#cockpit"><span data-en>Live Cockpit</span><span data-qc>Cockpit interactif</span></a>
+          <a href="#compare"><span data-en>Why One App</span><span data-qc>Pourquoi une app</span></a>
+          <a href="/guides/sanctum-app/"><span data-en>Technical Guide</span><span data-qc>Guide technique</span></a>
+          <a href="/getting-started/pricing/"><span data-en>Pricing</span><span data-qc>Prix</span></a>
+          <a href="/"><span data-en>All Docs</span><span data-qc>Documentation</span></a>
+        </nav>
+
+        <div class="lang-switch" role="group" aria-label="Language selector">
+          <button type="button" class="lang-btn" id="btn-en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" id="btn-qc" aria-pressed="false">QC</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <div class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          <span data-en>Sanctum App · Preview, not for download yet</span>
+          <span data-qc>Sanctum App · Aperçu, pas encore à télécharger</span>
+        </div>
+
+        <h1>
+          <span data-en>The most natural way to <em>rule your haus</em>.</span>
+          <span data-qc>La façon la plus naturelle de <em>driver ta cabane</em>.</span>
+        </h1>
+
+        <p class="hero-lede" data-en>
+          Your haus is a three-dimensional place, not a spreadsheet of ninety-four smart-bulb toggles. One native Apple app groups every room into single-tap controls, speaks step-by-step guidance in Master Yoda's voice, guards family Wi-Fi, warms your second haus, and keeps 28.7 million encyclopedia articles offline when the fiber snaps.
+        </p>
+        <p class="hero-lede" data-qc>
+          Ta cabane, c'est un vrai lieu en 3D, pas un tableur de quatre-vingt-quatorze switches d'ampoules. Une seule app Apple native regroupe chaque pièce en un bouton simple, te guide étape par étape avec la voix de Yoda, protège le Wi-Fi familial, préchauffe le chalet, pis garde 28,7 millions d'articles hors ligne quand la fibre coupe.
+        </p>
+        <p class="hero-lede" data-en>
+          <strong>You cannot download the app yet.</strong> This page is a preview that runs in your browser. The hub and its local model are ready today, and they are free.
+        </p>
+        <p class="hero-lede" data-qc>
+          <strong>L'app se télécharge pas encore.</strong> C'te page-là est un aperçu qui roule dans ton navigateur. Le hub pis son modèle local sont prêts astheure, pis y sont gratis.
+        </p>
+
+        <div class="cta-row">
+          <a href="#cockpit" class="btn btn-gold">
+            <span data-en>Touch the Live Cockpit</span>
+            <span data-qc>Essayer le cockpit</span>
+          </a>
+          <a href="/guides/sanctum-app/" class="btn btn-ghost">
+            <span data-en>Architecture &amp; Pairing Guide</span>
+            <span data-qc>Architecture et jumelage</span>
+          </a>
+          <a href="/getting-started/quick-start/" class="btn btn-ghost">
+            <span data-en>Hub Quick Start</span>
+            <span data-qc>Démarrage rapide du hub</span>
+          </a>
+        </div>
+
+        <div class="devices-strip" aria-label="Supported Apple platforms">
+          <div class="device-pill"><strong>macOS</strong><span>Fullscreen + Menu Bar</span></div>
+          <div class="device-pill"><strong>iPadOS</strong><span>Split-Pane Wall Deck</span></div>
+          <div class="device-pill"><strong>iPhone</strong><span>1-Tap + LiDAR Scan</span></div>
+          <div class="device-pill"><strong>Apple TV</strong><span>Living Room Hearth</span></div>
+          <div class="device-pill"><strong>Vision Pro</strong><span>Volumetric 3D Haus</span></div>
+          <div class="device-pill"><strong>Apple Watch</strong><span>Wrist Moods &amp; Heat</span></div>
+        </div>
+
+        <div class="hero-art-frame">
+          <img
+            src="/hero-sanctum-app.png"
+            alt="Isometric dark-obsidian 3D architectural cutaway of a manor glowing with warm gold room lights and emerald wireless waves linked to a second house across six dark-glass Apple screens"
+            width="1408"
+            height="792"
+          />
+        </div>
+      </section>
+
+      <!-- Interactive Live Cockpit -->
+      <section id="cockpit" aria-labelledby="cockpit-heading">
+        <div class="section-head">
+          <div class="kicker">
+            <span data-en>Interactive Preview · Runs in Your Browser</span>
+            <span data-qc>Aperçu interactif · Roule dans ton navigateur</span>
+          </div>
+          <h2 id="cockpit-heading">
+            <span data-en>Every chamber of your haus, one click apart.</span>
+            <span data-qc>Chaque pièce de ta cabane, à un seul clic.</span>
+          </h2>
+          <p data-en>
+            Toggle grouped room fixtures, drag the dimmer bar, ask Yoda for a live spotlight walkthrough, pause a console for dinner, or read the offline library below.
+          </p>
+          <p data-qc>
+            Allume les pièces regroupées, glisse la luminosité, demande à Yoda de te montrer où cliquer, mets une console sur pause pour le souper, ou ouvre la bibliothèque hors ligne.
+          </p>
+        </div>
+
+        <div class="cockpit">
+          <div class="cockpit-titlebar">
+            <div class="window-dots" aria-hidden="true">
+              <span class="window-dot gold"></span>
+              <span class="window-dot emerald"></span>
+              <span class="window-dot"></span>
+            </div>
+            <div class="cockpit-status" id="live-status-banner">
+              HA GREEN TLS · ED25519 KEYCHAIN PAIRED · X25519MLKEM768 PQ
+            </div>
+          </div>
+
+          <div class="cockpit-grid">
+            <div class="cockpit-rail">
+              <div class="rail-tabs" role="tablist" aria-label="Sanctum App Chambers">
+                <button type="button" class="rail-tab" role="tab" id="tab-btn-haus" aria-selected="true" aria-controls="panel-haus" data-tab="haus">
+                  <span class="rail-tab-title">Haus</span>
+                  <span class="rail-tab-sub" data-en>3D &amp; Grouped Rooms</span>
+                  <span class="rail-tab-sub" data-qc>3D et pièces groupées</span>
+                </button>
+                <button type="button" class="rail-tab" role="tab" id="tab-btn-yoda" aria-selected="false" aria-controls="panel-yoda" data-tab="yoda">
+                  <span class="rail-tab-title">Ask Yoda</span>
+                  <span class="rail-tab-sub" data-en>169 ms Voice Guide</span>
+                  <span class="rail-tab-sub" data-qc>Guide vocal 169 ms</span>
+                </button>
+                <button type="button" class="rail-tab" role="tab" id="tab-btn-wifi" aria-selected="false" aria-controls="panel-wifi" data-tab="wifi">
+                  <span class="rail-tab-title">Wi-Fi</span>
+                  <span class="rail-tab-sub" data-en>Family-First Devices</span>
+                  <span class="rail-tab-sub" data-qc>Appareils familiaux</span>
+                </button>
+                <button type="button" class="rail-tab" role="tab" id="tab-btn-codex" aria-selected="false" aria-controls="panel-codex" data-tab="codex">
+                  <span class="rail-tab-title">Codex</span>
+                  <span class="rail-tab-sub" data-en>653 Guides + 28.7M ZIMs</span>
+                  <span class="rail-tab-sub" data-qc>653 guides + 28,7M ZIM</span>
+                </button>
+                <button type="button" class="rail-tab" role="tab" id="tab-btn-chalet" aria-selected="false" aria-controls="panel-chalet" data-tab="chalet">
+                  <span class="rail-tab-title">Chalet + Twin</span>
+                  <span class="rail-tab-sub" data-en>Satellite Heat &amp; Health</span>
+                  <span class="rail-tab-sub" data-qc>Chauffage et santé</span>
+                </button>
+              </div>
+
+              <div class="rail-badge">
+                <strong id="rail-lights-count">7 / 10 LIGHTS ACTIVE</strong>
+                <span>108 Lean 4 theorems · 0 sorry</span>
+              </div>
+            </div>
+
+            <div class="cockpit-stage">
+              <!-- TAB 1: HAUS & GROUPED ROOMS -->
+              <div class="tabpanel" id="panel-haus" role="tabpanel" aria-labelledby="tab-btn-haus">
+                <div class="mood-bar" id="mood-bar-card">
+                  <span class="mood-label" data-en>ONE-TAP MOODS:</span>
+                  <span class="mood-label" data-qc>AMBIANCES 1 CLIC :</span>
+                  <button type="button" class="chip-btn active" data-mood="cozy">Cozy Evening</button>
+                  <button type="button" class="chip-btn" data-mood="cinema">Movie Night</button>
+                  <button type="button" class="chip-btn" data-mood="party">Haus Party</button>
+                  <button type="button" class="chip-btn" data-mood="off">All Lights Off</button>
+                </div>
+
+                <div class="haus-layout">
+                  <div class="blueprint-card">
+                    <div class="blueprint-head">
+                      <span>DEMO PLAN · MAIN FLOOR</span>
+                      <span id="blueprint-temp">22.3°C · SONOS PLAYING</span>
+                    </div>
+                    <svg class="blueprint-svg" viewBox="0 0 420 290" role="img" aria-label="Interactive main floor architectural cutaway">
+                      <rect x="14" y="14" width="392" height="262" rx="12" fill="#0d0f18" stroke="#d4952e" stroke-opacity="0.35" stroke-width="1.5" />
+                      <!-- Kitchen -->
+                      <rect id="svg-room-kitchen" x="24" y="24" width="178" height="118" rx="8" fill="#d4952e" fill-opacity="0.28" stroke="#f0d4a0" stroke-width="1.4" />
+                      <text x="36" y="48" fill="#f4f3ef" font-size="13" font-weight="700">Kitchen</text>
+                      <text id="svg-lbl-kitchen" x="36" y="66" fill="#f0d4a0" font-size="11" font-family="IBM Plex Mono, monospace">3 bulbs grouped · 75%</text>
+                      <!-- Office -->
+                      <rect id="svg-room-office" x="214" y="24" width="182" height="118" rx="8" fill="#00d492" fill-opacity="0.22" stroke="#6ef7c4" stroke-width="1.4" />
+                      <text x="226" y="48" fill="#f4f3ef" font-size="13" font-weight="700">Office</text>
+                      <text id="svg-lbl-office" x="226" y="66" fill="#6ef7c4" font-size="11" font-family="IBM Plex Mono, monospace">3 bulbs grouped · 60%</text>
+                      <!-- Living & Ambient -->
+                      <rect id="svg-room-ambient" x="24" y="152" width="372" height="114" rx="8" fill="#d4952e" fill-opacity="0.16" stroke="#d4952e" stroke-opacity="0.6" stroke-width="1.4" />
+                      <text x="36" y="178" fill="#f4f3ef" font-size="13" font-weight="700">Living Room &amp; Ambient Lamps</text>
+                      <text id="svg-lbl-ambient" x="36" y="196" fill="#f0d4a0" font-size="11" font-family="IBM Plex Mono, monospace">4 WiZ lamps grouped · 45% · Sonos Active</text>
+                    </svg>
+                  </div>
+
+                  <div class="room-cards">
+                    <div class="room-card" id="card-room-kitchen">
+                      <div class="room-top">
+                        <div>
+                          <span class="room-title">Kitchen Lights</span>
+                          <span class="spotlight-pill">YODA SPOTLIGHT</span>
+                          <div class="room-meta" id="meta-kitchen">All 3 on · 75% · 22.5°C</div>
+                        </div>
+                        <button type="button" class="toggle-btn" id="toggle-kitchen" data-room="kitchen" data-on="true">On</button>
+                      </div>
+                      <div class="slider-row">
+                        <label for="slider-kitchen" class="kicker">DIM</label>
+                        <input id="slider-kitchen" type="range" min="0" max="100" value="75" data-slider="kitchen" aria-label="Kitchen grouped brightness" />
+                        <span class="slider-pct" id="pct-kitchen">75%</span>
+                      </div>
+                    </div>
+
+                    <div class="room-card" id="card-room-office">
+                      <div class="room-top">
+                        <div>
+                          <span class="room-title">Office Lights</span>
+                          <span class="spotlight-pill">YODA SPOTLIGHT</span>
+                          <div class="room-meta" id="meta-office">All 3 on · 60% · 22.0°C</div>
+                        </div>
+                        <button type="button" class="toggle-btn" id="toggle-office" data-room="office" data-on="true">On</button>
+                      </div>
+                      <div class="slider-row">
+                        <label for="slider-office" class="kicker">DIM</label>
+                        <input id="slider-office" type="range" min="0" max="100" value="60" data-slider="office" aria-label="Office grouped brightness" />
+                        <span class="slider-pct" id="pct-office">60%</span>
+                      </div>
+                    </div>
+
+                    <div class="room-card" id="card-room-ambient">
+                      <div class="room-top">
+                        <div>
+                          <span class="room-title">Ambient Lamps (4 WiZ Bulbs)</span>
+                          <span class="spotlight-pill">YODA SPOTLIGHT</span>
+                          <div class="room-meta" id="meta-ambient">1 of 4 on · 45% · Sonos Playing</div>
+                        </div>
+                        <button type="button" class="toggle-btn" id="toggle-ambient" data-room="ambient" data-on="true">On</button>
+                      </div>
+                      <div class="slider-row">
+                        <label for="slider-ambient" class="kicker">DIM</label>
+                        <input id="slider-ambient" type="range" min="0" max="100" value="45" data-slider="ambient" aria-label="Ambient Lamps grouped brightness" />
+                        <span class="slider-pct" id="pct-ambient">45%</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 2: ASK YODA VOICE GUIDE -->
+              <div class="tabpanel" id="panel-yoda" role="tabpanel" aria-labelledby="tab-btn-yoda" hidden>
+                <div class="yoda-grid">
+                  <div class="prompt-list" role="group" aria-label="Sample voice commands">
+                    <button type="button" class="prompt-btn" data-yoda="kitchen" aria-pressed="true">
+                      "Dim the kitchen lights to 30 percent"
+                      <small>169 ms Apple Neural Engine STT (:9012) · EN / FR</small>
+                    </button>
+                    <button type="button" class="prompt-btn" data-yoda="chalet" aria-pressed="false">
+                      "Chauffe le chalet à 21 degrés"
+                      <small>Bilingual Québécois switch · 4 Nuheat radiant floors</small>
+                    </button>
+                    <button type="button" class="prompt-btn" data-yoda="wifi" aria-pressed="false">
+                      "Pause the living room console Wi-Fi for dinner"
+                      <small>Touch ID parent gate · Smart bulbs stay protected</small>
+                    </button>
+                    <button type="button" class="prompt-btn" data-yoda="offline" aria-pressed="false">
+                      "The fiber is down, open the offline medical guide"
+                      <small>Local Kiwix :8888 · 28.7M articles air-gapped</small>
+                    </button>
+                  </div>
+
+                  <div class="yoda-card">
+                    <div class="kicker">MASTER YODA VOICE WALKTHROUGH (:8008 MLX TTS)</div>
+                    <p class="yoda-quote" id="yoda-spoken">
+                      "Grouped together, all three Kitchen bulbs now are. Spotlighted Kitchen in gold, I have. Slide the single dimmer bar, or tap Do It For Me."
+                    </p>
+                    <div class="step-box">
+                      <span class="step-pill" id="yoda-step-pill">STEP 1 OF 2</span>
+                      <div style="font-weight:700;margin-bottom:0.25rem;" id="yoda-step-title">Open Haus · Rooms</div>
+                      <div style="color:var(--ink-muted);font-size:0.9rem;" id="yoda-step-body">
+                        Every multi-bulb fixture is grouped into one simple room card so nobody hunts through individual bulb IDs.
+                      </div>
+                    </div>
+                    <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+                      <button type="button" class="btn btn-gold" id="yoda-do-it">Do It For Me</button>
+                      <button type="button" class="btn btn-ghost" id="yoda-next-step">Next Step</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 3: FAMILY-FIRST WI-FI -->
+              <div class="tabpanel" id="panel-wifi" role="tabpanel" aria-labelledby="tab-btn-wifi" hidden>
+                <p style="margin-top:0;color:var(--ink-muted);font-size:0.94rem;">
+                  Personal tablets, phones, and consoles sit first with 1-tap Wi-Fi pause. Local-only smart bulbs and core hubs carry automatic safety locks so pausing dinner Wi-Fi never breaks a light switch.
+                </p>
+                <div class="two-col">
+                  <div class="wifi-host">
+                    <div class="wifi-host-top">
+                      <div>
+                        <strong>Living Room Console</strong>
+                        <div style="font-family:var(--font-mono);font-size:0.74rem;color:var(--gold-bright);">Family &amp; Media</div>
+                      </div>
+                      <span class="status-tag" id="wifi-tag-console">ONLINE</span>
+                    </div>
+                    <button type="button" class="chip-btn" data-wifi-toggle="console">Pause Wi-Fi</button>
+                  </div>
+
+                  <div class="wifi-host">
+                    <div class="wifi-host-top">
+                      <div>
+                        <strong>Study iPad Air</strong>
+                        <div style="font-family:var(--font-mono);font-size:0.74rem;color:var(--gold-bright);">Family &amp; Media</div>
+                      </div>
+                      <span class="status-tag" id="wifi-tag-ipad">ONLINE</span>
+                    </div>
+                    <button type="button" class="chip-btn" data-wifi-toggle="ipad">Pause Wi-Fi</button>
+                  </div>
+
+                  <div class="wifi-host">
+                    <div class="wifi-host-top">
+                      <div>
+                        <strong>Kitchen &amp; Corridor Bulbs (12 IoT)</strong>
+                        <div style="font-family:var(--font-mono);font-size:0.74rem;color:var(--gold-bright);">Smart Home LAN</div>
+                      </div>
+                      <span class="status-tag protected">LOCAL LAN</span>
+                    </div>
+                    <div class="lock-bar">Smart Home Local-Only Protection (WAN Blocked Safely)</div>
+                  </div>
+
+                  <div class="wifi-host">
+                    <div class="wifi-host-top">
+                      <div>
+                        <strong>Home Assistant Green &amp; Mac Mini Hub</strong>
+                        <div style="font-family:var(--font-mono);font-size:0.74rem;color:var(--gold-bright);">Core Infrastructure</div>
+                      </div>
+                      <span class="status-tag protected">ALWAYS ON</span>
+                    </div>
+                    <div class="lock-bar">Core Home Hub Lock (Windu Protected Allowlist)</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 4: OFFLINE CODEX -->
+              <div class="tabpanel" id="panel-codex" role="tabpanel" aria-labelledby="tab-btn-codex" hidden>
+                <div class="codex-split">
+                  <div class="codex-list" role="group" aria-label="Offline Codex volumes">
+                    <button type="button" class="codex-item" data-doc="sanctum" aria-pressed="true">
+                      <strong>Le Sanctum</strong>
+                      <small>653 Sanctum &amp; Memory Vault Chapters</small>
+                    </button>
+                    <button type="button" class="codex-item" data-doc="medical" aria-pressed="false">
+                      <strong>MDWiki Medical &amp; First Aid</strong>
+                      <small>Kiwix ZIM · 100% Air-Gapped (:8888)</small>
+                    </button>
+                    <button type="button" class="codex-item" data-doc="ifixit" aria-pressed="false">
+                      <strong>iFixit + Wikipedia + DevDocs</strong>
+                      <small>48 ZIM Volumes · 28.7M Articles</small>
+                    </button>
+                  </div>
+                  <div class="codex-reader">
+                    <div class="kicker" id="codex-kicker">SANCTUM GUIDE · ZERO RAW MARKUP</div>
+                    <h3 id="codex-title">Your haus. Your data. Your rules.</h3>
+                    <p id="codex-body" style="color:var(--ink-muted);margin-bottom:0.9rem;">
+                      Every Starlight card, diagram, table, and runbook compiles into clean dark-obsidian editorial typography inside a permanent fullscreen split-pane reader, with A-/A+ zoom, Zen full-width mode, and instant Memory Vault note broadcasting.
+                    </p>
+                    <div class="lock-bar" id="codex-footer">
+                      EcoFlow UPS: 100% GRID · WAN Outage Fallback: READY · Ark Offline Library: MOUNTED
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 5: CHALET & DIGITAL TWIN -->
+              <div class="tabpanel" id="panel-chalet" role="tabpanel" aria-labelledby="tab-btn-chalet" hidden>
+                <div class="two-col">
+                  <div class="room-card" id="chalet-heat-card">
+                    <div class="kicker">SATELLITE · PQ TAILSCALE MESH</div>
+                    <h3 style="margin:0.35rem 0 0.4rem;font-family:var(--font-display);">Chalet Radiant Floors</h3>
+                    <p style="color:var(--ink-muted);font-size:0.9rem;margin:0 0 0.85rem;" id="chalet-status-text">
+                      Current Mode: Eco · 8.0°C Freeze-Guard Armed across all 4 Nuheat zones + Firewalla Purple online.
+                    </p>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                      <button type="button" class="chip-btn active" data-chalet-mode="away">Eco</button>
+                      <button type="button" class="chip-btn" data-chalet-mode="preheat">Pre-Heat · 21°C</button>
+                    </div>
+                  </div>
+
+                  <div class="room-card">
+                    <div class="kicker">WINDU SCOPED BRIDGE (:8421)</div>
+                    <h3 style="margin:0.35rem 0 0.4rem;font-family:var(--font-display);">Zero Shared Admin Tokens</h3>
+                    <p style="color:var(--ink-muted);font-size:0.9rem;margin:0 0 0.85rem;">
+                      Each Apple device generates a hardware-bound Curve25519 key in Keychain (ThisDeviceOnly) via a 6-digit pairing code. Admin, Family, and Guest scopes plus Touch ID guard locks, climate, and Unified Control Center daemons.
+                    </p>
+                    <div class="lock-bar">Gamified Digital Twin + Private Inner-Circle CRM Included</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Brutal Simplicity Comparison -->
+      <section id="compare" aria-labelledby="compare-heading">
+        <div class="section-head">
+          <div class="kicker">
+            <span data-en>Brutal Simplicity of Thought</span>
+            <span data-qc>La simplicité brutale</span>
+          </div>
+          <h2 id="compare-heading">
+            <span data-en>Twelve fragmented dashboards vs. one sovereign app.</span>
+            <span data-qc>Douze apps éparpillées contre une seule app souveraine.</span>
+          </h2>
+        </div>
+
+        <div class="hero-art-frame" style="margin-bottom: 1.5rem;">
+          <img
+            src="/sanctum-app-six-chambers.png"
+            alt="Four-chamber visual storyboard of Sanctum App: 3D Haus and 1-Tap Rooms, Ask Yoda 169ms Voice Guide, Family Wi-Fi with IoT Local-Only Protection, and the 28.7M-Article Offline Codex"
+            width="1408"
+            height="792"
+            loading="lazy"
+          />
+        </div>
+
+        <div class="compare-grid">
+          <div class="compare-card">
+            <div class="kicker">THE USUAL SMART HOME</div>
+            <h3>
+              <span data-en>An unpaid 02:47 night shift</span>
+              <span data-qc>Un quart de nuit pas payé à 02 h 47</span>
+            </h3>
+            <ul class="clean-list">
+              <li><strong>94 separate entities:</strong> Six kitchen bulbs, duplicate DLNA speakers, and raw hex names nobody in your family wants to touch.</li>
+              <li><strong>Cloud microphones:</strong> Voice assistants shipping dinner-table audio and bedtime routines to northern Virginia for $14.99 a month.</li>
+              <li><strong>Fragile Wi-Fi controls:</strong> One wrong tap quarantines an ESPHome relay and kills the basement lights.</li>
+              <li><strong>Dead when fiber cuts:</strong> Blank screens the second an ice storm drops your ISP.</li>
+            </ul>
+          </div>
+
+          <div class="compare-card featured">
+            <div class="kicker" style="color:var(--emerald-bright);">SANCTUM APP V2.4</div>
+            <h3>
+              <span data-en>Effortless for everyone under your roof</span>
+              <span data-qc>Simple pour tout le monde sous ton toit</span>
+            </h3>
+            <ul class="clean-list">
+              <li><strong>Grouped 1-tap rooms:</strong> Multi-bulb fixtures and WiZ lamps merge automatically into one room switch and one smooth dimmer bar.</li>
+              <li><strong>Ask Yoda voice walkthrough:</strong> 169 ms on-device Neural Engine speech spotlights the exact control in gold or executes it in 1 tap.</li>
+              <li><strong>IoT local-only safety:</strong> Family phones and consoles pause cleanly while smart bulbs stay locked and protected on LAN.</li>
+              <li><strong>Planned price, $9.99 once:</strong> No subscription. It runs against your own Apple Silicon hub.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Closing Install & Docs CTA -->
+      <section class="closing-banner" aria-labelledby="closing-heading">
+        <div class="kicker">
+          <span data-en>The hub is free today · The app comes later</span>
+          <span data-qc>Le hub est gratis astheure · L'app s'en vient plus tard</span>
+        </div>
+        <h2 id="closing-heading" style="font-family:var(--font-display);font-size:clamp(1.7rem,3.2vw,2.4rem);margin:0.45rem 0 0.5rem;">
+          <span data-en>Install the hub tonight. The app joins it when it is ready.</span>
+          <span data-qc>Installe le hub à soir. L'app va le rejoindre quand a va être prête.</span>
+        </h2>
+        <div class="cmd-pill">$ curl -sSfL https://sanctum.run/install.sh | bash</div>
+        <div class="cta-row" style="margin-bottom:0;">
+          <a href="/guides/sanctum-app/" class="btn btn-gold">
+            <span data-en>Read the Sanctum App Chapter</span>
+            <span data-qc>Lire le guide Sanctum App</span>
+          </a>
+          <a href="/operations/2026-12-20-one-app-to-rule-the-haus/" class="btn btn-ghost">
+            <span data-en>Read Tonight's v2.4 Field Note</span>
+            <span data-qc>Lire la note de terrain v2.4</span>
+          </a>
+          <a href="/getting-started/pricing/" class="btn btn-ghost">
+            <span data-en>Our Napkin Pricing</span>
+            <span data-qc>Notre prix su une napkin</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        Le Sanctum · Private AI on Apple Silicon · <a href="/">sanctum.run</a>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        // Language switcher (EN / QC)
+        const html = document.documentElement;
+        const btnEn = document.getElementById('btn-en');
+        const btnQc = document.getElementById('btn-qc');
+        function setLang(lang) {
+          html.setAttribute('data-lang', lang);
+          html.setAttribute('lang', lang === 'qc' ? 'fr-CA' : 'en');
+          if (btnEn && btnQc) {
+            btnEn.setAttribute('aria-pressed', String(lang === 'en'));
+            btnQc.setAttribute('aria-pressed', String(lang === 'qc'));
+          }
+        }
+        if (window.location.hash === '#qc' || new URLSearchParams(window.location.search).get('lang') === 'qc') {
+          setLang('qc');
+        }
+        btnEn?.addEventListener('click', () => setLang('en'));
+        btnQc?.addEventListener('click', () => setLang('qc'));
+
+        // Accessible Tablist switching (click + keyboard Left/Right/Up/Down)
+        const tabButtons = Array.from(document.querySelectorAll('.rail-tab'));
+        const panels = Array.from(document.querySelectorAll('.tabpanel'));
+        function activateTab(tabId) {
+          tabButtons.forEach((btn) => {
+            const active = btn.getAttribute('data-tab') === tabId;
+            btn.setAttribute('aria-selected', String(active));
+          });
+          panels.forEach((panel) => {
+            panel.hidden = panel.id !== 'panel-' + tabId;
+          });
+        }
+        tabButtons.forEach((btn, idx) => {
+          btn.addEventListener('click', () => activateTab(btn.getAttribute('data-tab')));
+          btn.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+              e.preventDefault();
+              const next = tabButtons[(idx + 1) % tabButtons.length];
+              next.focus();
+              activateTab(next.getAttribute('data-tab'));
+            } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+              e.preventDefault();
+              const prev = tabButtons[(idx - 1 + tabButtons.length) % tabButtons.length];
+              prev.focus();
+              activateTab(prev.getAttribute('data-tab'));
+            }
+          });
+        });
+
+        // Interactive Grouped Room Lights + Live SVG Floorplan
+        const state = {
+          kitchen: { bulbs: 3, pct: 75, temp: '22.5°C' },
+          office: { bulbs: 3, pct: 60, temp: '22.0°C' },
+          ambient: { bulbs: 4, pct: 45, temp: 'Sonos Playing' },
+        };
+
+        function renderRooms() {
+          let activeBulbs = 0;
+          Object.entries(state).forEach(([key, rm]) => {
+            const isOn = rm.pct > 0;
+            if (isOn) activeBulbs += rm.bulbs;
+            const toggle = document.getElementById('toggle-' + key);
+            const slider = document.getElementById('slider-' + key);
+            const pctEl = document.getElementById('pct-' + key);
+            const metaEl = document.getElementById('meta-' + key);
+            const svgRect = document.getElementById('svg-room-' + key);
+            const svgLbl = document.getElementById('svg-lbl-' + key);
+
+            if (toggle) {
+              toggle.setAttribute('data-on', String(isOn));
+              toggle.textContent = isOn ? 'On' : 'Off';
+            }
+            if (slider) slider.value = String(rm.pct);
+            if (pctEl) pctEl.textContent = rm.pct + '%';
+            if (metaEl) {
+              metaEl.textContent = isOn
+                ? `All ${rm.bulbs} on · ${rm.pct}% · ${rm.temp}`
+                : `${rm.bulbs} bulbs · Off · ${rm.temp}`;
+            }
+            if (svgRect) {
+              const alpha = isOn ? (0.08 + (rm.pct / 100) * 0.34).toFixed(2) : '0.03';
+              svgRect.setAttribute('fill-opacity', alpha);
+            }
+            if (svgLbl) {
+              svgLbl.textContent = isOn
+                ? `${rm.bulbs} bulbs grouped · ${rm.pct}%`
+                : `${rm.bulbs} bulbs grouped · Off`;
+            }
+          });
+          const railCount = document.getElementById('rail-lights-count');
+          if (railCount) railCount.textContent = `${activeBulbs} / 10 LIGHTS ACTIVE`;
+        }
+
+        document.querySelectorAll('[data-room]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-room');
+            if (!key || !state[key]) return;
+            state[key].pct = state[key].pct > 0 ? 0 : 75;
+            renderRooms();
+          });
+        });
+
+        document.querySelectorAll('[data-slider]').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const key = input.getAttribute('data-slider');
+            if (!key || !state[key]) return;
+            state[key].pct = Number(e.target.value);
+            renderRooms();
+          });
+        });
+
+        const moods = {
+          cozy: { kitchen: 45, office: 35, ambient: 55 },
+          cinema: { kitchen: 0, office: 0, ambient: 20 },
+          party: { kitchen: 90, office: 85, ambient: 100 },
+          off: { kitchen: 0, office: 0, ambient: 0 },
+        };
+        document.querySelectorAll('[data-mood]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-mood]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            const m = moods[btn.getAttribute('data-mood')];
+            if (!m) return;
+            state.kitchen.pct = m.kitchen;
+            state.office.pct = m.office;
+            state.ambient.pct = m.ambient;
+            renderRooms();
+          });
+        });
+
+        // Interactive Ask Yoda Walkthrough
+        const yodaScenarios = {
+          kitchen: {
+            quote: '"Grouped together, all three Kitchen bulbs now are. Spotlighted Kitchen in gold, I have. Slide the single dimmer bar, or tap Do It For Me."',
+            steps: [
+              ['STEP 1 OF 2', 'Open Haus · Rooms', 'Every multi-bulb fixture is grouped into one simple room card so nobody hunts through individual bulb IDs.'],
+              ['STEP 2 OF 2', 'Slide Kitchen Brightness to 30%', 'Drag the single Kitchen slider or click Do It For Me to dim all 3 bulbs in unison.'],
+            ],
+            exec() {
+              activateTab('haus');
+              document.querySelectorAll('.room-card').forEach((c) => c.classList.remove('spotlight'));
+              document.getElementById('card-room-kitchen')?.classList.add('spotlight');
+              state.kitchen.pct = 30;
+              renderRooms();
+            },
+          },
+          chalet: {
+            quote: '"Facile, chauffer le Chalet est. En mode Pre-Heat 21°C tu peux mettre les quatre planchers radiants d\'un seul clic."',
+            steps: [
+              ['STEP 1 OF 2', 'Open Chalet + Twin', 'Switch to the satellite over the post-quantum Tailscale mesh.'],
+              ['STEP 2 OF 2', 'Tap Pre-Heat · 21°C', 'Warms all 4 Nuheat radiant floors while keeping the 8.0°C freeze-guard armed.'],
+            ],
+            exec() {
+              activateTab('chalet');
+              setChaletMode('preheat');
+            },
+          },
+          wifi: {
+            quote: '"Pause the console for dinner without touching a single smart bulb, you can. Opened Family Wi-Fi for you, I have."',
+            steps: [
+              ['STEP 1 OF 2', 'Open Wi-Fi · Family & Media', 'Personal devices sit at the top; local-only smart bulbs stay locked safely in Smart Home LAN.'],
+              ['STEP 2 OF 2', 'Tap Pause Wi-Fi on Living Room Console', 'One Touch ID tap pauses WAN internet on the console and leaves room lighting untouched.'],
+            ],
+            exec() {
+              activateTab('wifi');
+              toggleWifi('console', true);
+            },
+          },
+          offline: {
+            quote: '"Even with the fiber cut, 28.7 million encyclopedia and medical articles remain awake inside your walls."',
+            steps: [
+              ['STEP 1 OF 2', 'Open Codex · Split-Pane Reader', 'No modal popups: catalog on the left, clean editorial typography on the right.'],
+              ['STEP 2 OF 2', 'Select MDWiki Medical & First Aid', 'Served locally from Kiwix (:8888) on battery-backed Apple Silicon.'],
+            ],
+            exec() {
+              activateTab('codex');
+              selectCodex('medical');
+            },
+          },
+        };
+
+        let currentYodaKey = 'kitchen';
+        let currentStepIdx = 0;
+
+        function renderYoda() {
+          const sc = yodaScenarios[currentYodaKey];
+          const step = sc.steps[currentStepIdx];
+          const qEl = document.getElementById('yoda-spoken');
+          const pEl = document.getElementById('yoda-step-pill');
+          const tEl = document.getElementById('yoda-step-title');
+          const bEl = document.getElementById('yoda-step-body');
+          if (qEl) qEl.textContent = sc.quote;
+          if (pEl) pEl.textContent = step[0];
+          if (tEl) tEl.textContent = step[1];
+          if (bEl) bEl.textContent = step[2];
+        }
+
+        document.querySelectorAll('[data-yoda]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-yoda]').forEach((b) => b.setAttribute('aria-pressed', 'false'));
+            btn.setAttribute('aria-pressed', 'true');
+            currentYodaKey = btn.getAttribute('data-yoda') || 'kitchen';
+            currentStepIdx = 0;
+            renderYoda();
+          });
+        });
+
+        document.getElementById('yoda-next-step')?.addEventListener('click', () => {
+          const sc = yodaScenarios[currentYodaKey];
+          currentStepIdx = (currentStepIdx + 1) % sc.steps.length;
+          renderYoda();
+        });
+
+        document.getElementById('yoda-do-it')?.addEventListener('click', () => {
+          yodaScenarios[currentYodaKey].exec();
+          const banner = document.getElementById('live-status-banner');
+          if (banner) banner.textContent = 'YODA EXECUTED ACTION · DONE, IT IS.';
+        });
+
+        // Wi-Fi pause toggle
+        function toggleWifi(id, forcePause) {
+          const tag = document.getElementById('wifi-tag-' + id);
+          const btn = document.querySelector(`[data-wifi-toggle="${id}"]`);
+          if (!tag || !btn) return;
+          const paused = forcePause !== undefined ? forcePause : !tag.classList.contains('paused');
+          tag.classList.toggle('paused', paused);
+          tag.textContent = paused ? 'PAUSED' : 'ONLINE';
+          btn.textContent = paused ? 'Resume Wi-Fi' : 'Pause Wi-Fi';
+        }
+        document.querySelectorAll('[data-wifi-toggle]').forEach((btn) => {
+          btn.addEventListener('click', () => toggleWifi(btn.getAttribute('data-wifi-toggle')));
+        });
+
+        // Offline Codex switcher
+        const codexDocs = {
+          sanctum: [
+            'SANCTUM GUIDE · ZERO RAW MARKUP',
+            'Your haus. Your data. Your rules.',
+            'Every Starlight card, diagram, table, and runbook compiles into clean dark-obsidian editorial typography inside a permanent fullscreen split-pane reader, with A-/A+ zoom, Zen full-width mode, and instant Memory Vault note broadcasting.',
+          ],
+          medical: [
+            'KIWIX ZIM (:8888) · 100% AIR-GAPPED',
+            'Offline Emergency & First-Aid Clinical Reference',
+            'When an ice storm snaps upstream fiber, MDWiki clinical protocols, pediatric dosing tables, and appropedia water-filtration guides render instantaneously over LAN with inlined diagrams and zero external DNS calls.',
+          ],
+          ifixit: [
+            '48 ZIM VOLUMES · 28.7M ARTICLES',
+            'Wikipedia, iFixit Tear-Downs, and Complete DevDocs',
+            'Repair hardware, query Python/Rust/Swift standard libraries, or compute Haversine corridor bearings between your primary haus and your satellite while EcoFlow UPS battery telemetry streams live in the margin.',
+          ],
+        };
+        function selectCodex(key) {
+          document.querySelectorAll('[data-doc]').forEach((b) => {
+            b.setAttribute('aria-pressed', String(b.getAttribute('data-doc') === key));
+          });
+          const d = codexDocs[key];
+          if (!d) return;
+          document.getElementById('codex-kicker').textContent = d[0];
+          document.getElementById('codex-title').textContent = d[1];
+          document.getElementById('codex-body').textContent = d[2];
+        }
+        document.querySelectorAll('[data-doc]').forEach((btn) => {
+          btn.addEventListener('click', () => selectCodex(btn.getAttribute('data-doc')));
+        });
+
+        // Chalet mode switcher
+        function setChaletMode(mode) {
+          document.querySelectorAll('[data-chalet-mode]').forEach((b) => {
+            b.classList.toggle('active', b.getAttribute('data-chalet-mode') === mode);
+          });
+          const txt = document.getElementById('chalet-status-text');
+          if (!txt) return;
+          txt.textContent =
+            mode === 'preheat'
+              ? 'Current Mode: Pre-Heat (21.0°C) · Warming all 4 Nuheat radiant floors over PQ Tailscale · 8.0°C Freeze-Guard Armed.'
+              : 'Current Mode: Eco · 8.0°C Freeze-Guard Armed across all 4 Nuheat zones + Firewalla Purple online.';
+        }
+        document.querySelectorAll('[data-chalet-mode]').forEach((btn) => {
+          btn.addEventListener('click', () => setChaletMode(btn.getAttribute('data-chalet-mode')));
+        });
+      })();
+    </script>
+  </body>
+</html>

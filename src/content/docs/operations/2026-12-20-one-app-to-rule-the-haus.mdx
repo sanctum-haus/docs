@@ -1,0 +1,68 @@
+---
+title: "2026-12-20: One App to Rule the Haus"
+description: "How we completed the clean break to Sanctum.app v2.4.0 across all six Apple platforms, eliminated every raw MDX leak across 653 Codex chapters, grouped multi-bulb room fixtures, and wired an interactive 169 ms Yoda voice walkthrough."
+heroImage: "./images/hero-2026-12-20-one-app-to-rule-the-haus.png"
+heroPrompt: "Fine silver-graphite architectural pencil sketch on deep matte dark-obsidian slate paper with refined crosshatching and generous dark negative space: an antique brass-and-emerald keystone compass resting beside a glowing spoken soundwave ribbon that illuminates a warm amber three-bulb chandelier above a clean minimalist home card while a tangle of old toggle switches fades away in shadow, one localized warm amber and electric-teal halo, 16:9, zero text, zero numbers, zero letters, zero logos"
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Fine silver-graphite architectural pencil sketch on matte obsidian slate of a brass-and-emerald keystone compass beside a spoken soundwave ribbon lighting a three-bulb chandelier above a minimalist card while tangled toggle switches dissolve into shadow](./images/hero-2026-12-20-one-app-to-rule-the-haus.png)
+
+Every honest UX flaw confesses in ten seconds. Just hand your smart-home app to someone you love who never wrote a line of its YAML.
+
+Yesterday's [TestFlight milestone](/operations/2026-12-19-holocron-universal-testflight-and-3d-haus/) proved that one Swift 6 codebase could render a live 3D manor across Mac, iPhone, iPad, and Apple Vision Pro, yet putting the window fullscreen on `manoir` tonight exposed the last mile between an engineer's cockpit and a calm family app. Raw JSX spilled into the Codex reader. Multi-bulb rooms listed every Tuya and hex-named WiZ bulb separately. Worse, the network tab sorted twelve WAN-quarantined ESPHome relays ahead of family iPads with giant green `Resume Wi-Fi` buttons.
+
+Nobody wants that at dinner. Tonight we closed all three gaps, finished the clean cutover to [Sanctum App](/guides/sanctum-app/) (`v2.4.0`, build `7`, zero legacy name references across `/Users/neo/Projects/sanctum-app`), and published the interactive showcase at [`sanctum.run/app`](/app/).
+
+## Compiling 653 Starlight chapters with zero leaked markup
+
+Splash pages in `sanctum-docs` are not plain Markdown. They weave YAML `hero.tagline` blocks, Astro `import` statements, `<CardGrid>`, `<Card>`, `<LinkCard>`, `<Steps>`, `<Tabs>`, `<Aside>`, `<Fact>`, `<Image src={...} />`, `<ZoomImage />`, constellation `<svg>` blocks, and raw HTML containers into one chapter. Previously, `fetch_sanctum_doc` inside `bridge_server.py` escaped unrecognized tags verbatim.
+
+In `haus.sanctum.haus-bridge` `v1.6.0`, we replaced that flat pass with a recursive Starlight MDX compiler. Fenced code blocks stash first. Astro image variables resolve directly to local `data:image/...;base64` payloads (`2.5 MB` per-image cap), web-only language switchers strip out, and every Starlight component compiles into dark-obsidian, 18k gold, and Link-Emerald editorial HTML.
+
+We did not spot-check two pages and hope. An automated sweep compiled every single chapter in the live catalog (`653` Sanctum docs and [Memory Vault](/guides/memory-vault/) notes) and asserted zero raw `<Card`, `<Aside`, `<Steps`, `<Image`, or escaped `<div class=` tokens. Zero leaks survived.
+
+## Regrouping multi-bulb rooms and protecting local-only IoT
+
+Live Home Assistant Green telemetry arrives messy. Ceiling fixtures expose `Kitchen 1`, `Kitchen 4`, and `Kitchen 6` without area tags, four accent lamps announce themselves as `WiZ RGBW Tunable` plus six hex digits, and dining rooms with both native Sonos and DLNA bridges register two identical `Dining Room` speakers.
+
+Inside `SanctumKit`, `HausSpatialMapper` now infers rooms from entity prefixes, collapses mirror speakers behind native Sonos coordinators, and folds multi-bulb fixtures into `HausLightGroup` cards:
+
+| # | Friction Before `v2.4.0` | Natural Behavior in `v2.4.0` |
+|---:|---|---|
+| 1 | `3` to `6` separate rows per ceiling fixture | One `Chalet Lights` or `Kitchen Lights` card, one dimmer slider, optional `3 v` bulb disclosure |
+| 2 | Raw `WiZ RGBW Tunable <HEX>` strings | Grouped `Ambient Lamps` card with human `Lamp 1..4` labels inside disclosure |
+| 3 | Duplicate `Dining Room` speaker rows | Single coordinator row (`groupMembers` + playback-state scoring) |
+| 4 | `12` WAN-blocked ESPHome bulbs shown as `PAUSED` | Default `Family & Media` view first; IoT bulbs locked under `Smart Home Local-Only Protection` |
+| 5 | Portrait iPad pill overflow and sysadmin badges | Adaptive grids, calm human rail titles, deep telemetry inside `System & Security Telemetry` |
+
+That fourth fix came straight from inspecting our own live Retina screenshot. On [Sanctum Firewalla](/architecture/sanctum-firewalla/), [Windu](/agents/windu/) blocks public WAN access on ESPHome switches and floor thermostats intentionally while keeping them live on LAN. Presenting local-only smart bulbs as "Paused Wi-Fi" invited a well-meaning parent to tap `Resume Wi-Fi` and punch twelve IoT holes through the perimeter. Separating `Family & Media` from locked `Smart Home` IoT makes the screen both calmer and safer.
+
+## Ask Yoda: 169 ms on-device speech and live gold spotlights
+
+Reducing clicks was half the brief; teaching anyone in the haus how to do anything without reading a manual was the rest. We mounted a floating `Ask Yoda` voice orb (`YodaVoiceGuideOverlay.swift`) across the app and wired three Ed25519-signed `admin` and `family` routes on `haus-bridge` (`:8421`):
+
+1. **`POST /v1/yoda/transcribe`:** Streams base64 `16 kHz` PCM WAV to [Yoda](/agents/yoda/)'s warm Apple Neural Engine listener (`haus.sanctum.yoda-stt-ane` on `127.0.0.1:9012`, `cohere-transcribe-2.0-nano-coreml`), returning bilingual English or Québécois French text in `169 ms`.
+2. **`POST /v1/yoda/guide`:** Maps lighting, Sonos, [Chalet](/architecture/satellite-runtime/) floor heating, family Wi-Fi pause, doorbell cameras, and offline outage requests into structured walkthroughs (`navTab`, `navSubTab`, `highlightTarget`, and `quickAction`).
+3. **`POST /v1/yoda/tts`:** Synthesizes Master Yoda's spoken guidance locally via `haus.sanctum.tts` (`cbx-yoda-mlx-q8` on `127.0.0.1:8008`), falling back to on-device `AVSpeechSynthesizer` whenever an iPhone or iPad roams offline.
+
+Ask *"Dim the office lights"* and `Sanctum.app` switches straight to `Haus -> Rooms`, illuminates the target card with a gold `YODA SPOTLIGHT` badge, walks through `STEP 1 OF 2`, and offers a one-tap `Do It For Me` button.
+
+<Aside type="note">
+[Qui-Gon](/agents/quigon/) and [Mothma](/agents/mothma/) kept the voice loop strictly fail-safe: Yoda's walkthrough navigates the UI and stages an optional `Do It For Me` button, while Touch ID and server-side domain kill switches still govern every protected actuation.
+</Aside>
+
+## Six platforms verified and ready for reboot
+
+Before preparing `manoir` for reboot alongside today's [AGX prefill escapement fix](/operations/2026-12-20-two-prefills-seven-resets-and-the-advisory-lock/), we ran every verification gate end to end:
+
+| # | Gate | Result |
+|---:|---|---|
+| 1 | Legacy name audit (`git grep -i`) | `0` legacy matches across `sanctum-app` |
+| 2 | `haus-bridge` `v1.6.0` + `653`-doc MDX sweep | `2/2` `pytest` suites green; `653/653` chapters leak-free; live `:9012` + `:8008` round-trip |
+| 3 | `SanctumKit` Swift 6 + Node UX/Mantis suites | `30/30` Swift tests + `13/13` unit + `70/70` UX, vault, and hardening checks green |
+| 4 | Universal Apple Ecosystem + TestFlight archives | All `6` OS targets built (`macOS`, `iPadOS`, `iOS`, `tvOS`, `visionOS`, `watchOS`); `v2.4.0` `.xcarchive` bundles signed |
+| 5 | Reboot durability (`RunAtLoad` + `codesign`) | `/Applications/Sanctum.app` `2.4.0` valid; all upstream `haus.sanctum.*` daemons `RunAtLoad=true` |
+
+Hand the tablet across the kitchen island now and nothing needs explaining. One voice orb listens in two languages, one slider dims the room, and the whole haus comes back clean on the other side of a reboot.

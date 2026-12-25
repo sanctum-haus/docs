@@ -1,0 +1,227 @@
+---
+title: sanctum-cli config (the cli block)
+description: Configuration reference for the cli block of instance.yaml — the slice the sanctum CLI reads and validates. Providers, routing, telemetry, backup, recipes, modules.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+
+![sanctum-cli config — five intricate hand-forged brass keys on a single ring with a worn leather strap, each key uniquely cut, an amber halo from above. One ring, one block, every key earning its place.](./images/hero-sanctum-yaml.png)
+
+Open `~/.sanctum/instance.yaml` expecting the usual config sprawl and the file is almost rude about how little it asks of you: two required keys and a lot of white space. That one file ([`instance.yaml`](/reference/instance-yaml/)) describes the entire constellation — networking, node topology, every service — but the `sanctum` CLI's loader checks only two slices of it. The loader validates four fields of the `instance:` block and the `cli:` block, and ignores what other top-level blocks (`users`, `network`, `services`) hold; the whole file must still parse, so an impossible date anywhere fails the load with exit `5`; `sanctum node` reads `nodes:`, and the satellite probe in `sanctum self-test` reads `router:`. This page is the second slice: `cli:`, the block the CLI itself reads.
+
+The block is optional, which is the point. A fresh install runs entirely on defaults; you add a `cli:` block only when you want to steer routing, pick a provider, or point backups somewhere. `sanctum onboard` scaffolds a minimal `instance.yaml` (just `instance: { name, slug }`) when none exists, then walks its numbered steps — it never opens an editor. And when a key is wrong, `sanctum config validate` names the offender out loud, before anything downstream gets the chance to fail more interestingly. The whole design assumes you will get it wrong at least once; it just refuses to be quiet about it.
+
+<Aside type="note">
+The CLI loads this through pydantic v2 with `extra="forbid"` (see `sanctum_cli/config.py`), so a typo in a key name fails loudly with a precise pointer rather than silently doing nothing. Comments in the YAML survive on disk but never reach the parser. Write notes for the future operator (probably you, in six months) liberally.
+</Aside>
+
+## Minimal Example
+
+The smallest input the CLI accepts is just the `instance:` metadata — no `cli:` block at all, every setting on its default:
+
+```yaml
+instance:
+  name: "Manoir Sanctum"
+  slug: "manoir-sanctum"
+  timezone: "America/Montreal"
+```
+
+Only `instance.name` and `instance.slug` are required; `timezone` and `role` are optional. Everything else in this reference is a key you add *under* `cli:` to override a default. Skip the `cli:` block entirely and you get the local model once it is installed, telemetry on, and the built-in `family` and `operator` backup recipes — which, after watching one long cloud outage in real time, is a defensible place to start.
+
+---
+
+## instance (metadata the CLI reads)
+
+The loader validates four fields in the `instance:` block, and any other key there fails the schema. `slug` is the URL-safe identifier; `name` shows up in `sanctum status` and alerts; `role` says what kind of machine this is.
+
+| Key | Type | Required | Description |
+|-----|------|----------|-------------|
+| `name` | `string` | Yes | Human-readable instance name. Surfaced in `sanctum status` and alert subjects. |
+| `slug` | `string` | Yes | URL-safe identifier. Lowercase, no spaces — used in paths and hostnames. |
+| `timezone` | `string` | No | IANA zone, e.g. `America/Montreal`. Used for schedule and report timestamps. |
+| `role` | `hub \| satellite` | No | What this machine declares itself to be. `sanctum self-test` grades a satellite on the satellite profile; on a hub it runs the haus-tier probes ([CLI reference](/reference/sanctum-cli/#sanctum-self-test)). Without a role, the tier follows what is installed. Written by `sanctum init --role`. |
+
+```yaml
+instance:
+  name: "Manoir Sanctum"
+  slug: "manoir-sanctum"
+  timezone: "America/Montreal"
+  role: hub
+```
+
+`instance.role` is what this machine declares about itself. The hub's roster keeps its own record of every node, as `nodes.<node_id>.type` in the hub's [`instance.yaml`](/reference/instance-yaml/#nodes). Set both consistently: the hub is `role: hub` and `type: hub`, and a satellite that declares `role: satellite` is `type: satellite` in the hub's roster.
+
+<Aside type="tip">
+The slug becomes part of file paths and hostnames. Choose something short, lowercase, and easy to type. The renaming surface is small but non-zero; doing it once is cheaper than doing it twice.
+</Aside>
+
+---
+
+## cli.default_provider and cli.routing
+
+Which model seat answers by default, and the rules that override it. `routing.rules` come first (first match wins). When no rule matches, `routing.fallback` answers if you set it, then `default_provider` if you set that. With neither, the local model answers once it is installed.
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `default_provider` | `claude \| gemini \| mlx_local` | `claude` | Provider used when no rule matches and `routing.fallback` is not set. `sanctum onboard` writes it after it tested your key. |
+| `routing.rules` | `list` | `[]` | Ordered `when`/`then` rules. First match wins. |
+| `routing.fallback` | `claude \| gemini \| mlx_local` | `claude` | Provider used when no rule matches. If you set it, it wins over `default_provider`. |
+
+```yaml
+cli:
+  default_provider: claude
+  routing:
+    rules:
+      - when: { offline: true }
+        then: mlx_local
+    fallback: claude
+```
+
+A `then:` value names a *seat* — `claude`, `gemini`, or `mlx_local` — not a specific model. Which model sits behind each seat lives in the provider block below, so you can swap the model without rewriting every rule. It is the same seat vocabulary the [Smart Router](/architecture/dynamic-model-routing/) speaks one layer up.
+
+---
+
+## cli.providers
+
+The three model backends, each with its own endpoint, model, and — where it talks to a paid API — a Keychain pointer. Secrets never live in this file; only a `{service, account}` tuple that the CLI resolves at runtime.
+
+| Provider | Key | Default | Description |
+|----------|-----|---------|-------------|
+| `claude` | `via` | `proxy` | `direct` uses the Anthropic SDK with your own API key. `sanctum onboard` writes that. `proxy` asks a program of your own that has the OpenAI API. Sanctum has none. |
+| `claude` | `endpoint` | `http://127.0.0.1:3456`, or `https://api.anthropic.com` for `via: direct` | Where the question goes. |
+| `claude` | `model` | `claude-opus-4`, or `claude-opus-5-6` for `via: direct` | The first one is a name for a proxy of your own. The second is Anthropic's. An organization with zero data retention can need `claude-opus-5-5` here, because [Anthropic requires 30 days](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) for the other one. |
+| `claude` | `keychain` | `{service: anthropic-api-key, account: sanctum}` | Keychain entry for `via: direct`. |
+| `gemini` | `model` | `gemini-3.8-flash` | Google model; key at `{service: google-ai-api-key, account: sanctum}`. |
+| `mlx_local` | `endpoint` | `https://127.0.0.1:4040` | The local proxy that `sanctum haus install` starts. `sanctum chat -p mlx_local` asks the model on this Mac there, without a key. |
+| `mlx_local` | `model` | `council-mlx` | The name of that model in the local proxy. |
+
+```yaml
+cli:
+  providers:
+    claude:
+      via: proxy
+      keychain: { service: "anthropic-api-key", account: "sanctum" }
+    mlx_local:
+      endpoint: "https://127.0.0.1:4040"
+      model: "council-mlx"
+```
+
+The canonical Keychain lookup carries both halves of the tuple — account *and* service. The CLI shells exactly this (`sanctum_cli/keychain.py`):
+
+```bash
+security find-generic-password -a sanctum -s anthropic-api-key -w
+```
+
+<Aside type="caution">
+The token is not in this file. It is not in any file in `~/.sanctum`. It is in Keychain, behind that account/service tuple. This is deliberate — config syncs, repo backups, and screenshots are all reasons your config may end up somewhere you did not expect. The secret never rides along.
+</Aside>
+
+---
+
+## cli.telemetry
+
+A local, append-only CLI usage log. On by default, prompts redacted by default. Sanctum does not send it to us. The `operator` backup recipe copies it, encrypted, to your own bucket.
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `enabled` | `bool` | `true` | Write a JSONL line per invocation. |
+| `path` | `string` | `~/.sanctum/telemetry/cli.jsonl` | Where the log lands. |
+| `redact_prompts` | `bool` | `true` | Strip prompt text before writing. |
+| `aggregate_window_days` | `int` | `7` | Rolling window for status aggregates (1–365). |
+
+<Aside type="note">
+"Telemetry" usually means a packet leaving for someone else's dashboard. Here it means a line appended to a file on your own disk, with the prompt already scrubbed. Set `enabled: false` and even that line stops.
+</Aside>
+
+---
+
+## cli.cloud_backup
+
+Restic/borg/kopia repo pointers for `sanctum backup`: a `primary` repo, an optional `secondary`, and a retention policy. This is the one `cli:` sub-block that most people fill in; everything else runs on defaults.
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `primary.kind` | `restic \| borg \| kopia` | `restic` | Backup engine. |
+| `primary.repo` | `string` | — | Repo path or rclone remote. |
+| `primary.keychain` | `{service, account}` | — | Keychain entry holding the repo password. |
+| `retention.keep_daily` | `int` | <Fact name="cli.keep_daily" /> | Daily snapshots that [the daily backup](/operations/backup-restore/#the-daily-backup) keeps. It never removes a backup that you made by hand. |
+| `retention.keep_weekly` | `int` | <Fact name="cli.keep_weekly" /> | Weekly snapshots that it keeps. |
+| `retention.keep_monthly` | `int` | <Fact name="cli.keep_monthly" /> | Monthly snapshots that it keeps. |
+
+```yaml
+cli:
+  cloud_backup:
+    primary:
+      kind: restic
+      repo: "/Volumes/Backup/sanctum-restic"
+      keychain: { service: "sanctum-backup-key", account: "sanctum-backup" }
+    secondary:
+      kind: restic
+      repo: "rclone:gdrive-sanctum:sanctum-restic"
+      keychain: { service: "sanctum-backup-key", account: "sanctum-backup" }
+    retention: { keep_daily: 7, keep_weekly: 4, keep_monthly: 12 }
+```
+
+---
+
+## cli.recipes and cli.ui
+
+Recipes are named bundles of backup sources/excludes for an audience (`family`, `operator`); `ui` is cosmetic. Both ship sane built-ins, so most operators never touch either.
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `recipes` | `map` | built-ins | Named source/exclude bundles. Override `family`/`operator` or add your own. |
+| `default_recipe` | `string` | unset | Recipe of the daily backup when you name none. `sanctum setup` writes it. Unset means `family`. |
+| `ui.color` | `auto \| always \| never` | `auto` | Color output policy. |
+| `ui.json_default` | `bool` | `false` | Emit JSON without passing `--json`. |
+
+---
+
+## cli.modules
+
+A per-module enable/disable map, keyed by module name. The only field today is `enabled` (YAGNI — the rest is intentionally absent). Driven by the `sanctum module list / status / install / uninstall` command group.
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `modules.<name>.enabled` | `bool` | `true` | Whether the named module is active. |
+
+```yaml
+cli:
+  modules:
+    backup:
+      enabled: false
+```
+
+<Aside type="note">
+An empty or absent `modules` map means "all installed modules on their own defaults" — there is no migration ceremony around present-but-empty here. `sanctum module list` shows what is actually installed; this map only flips the switches.
+</Aside>
+
+---
+
+## Environment Variable Overrides
+
+The env vars the CLI actually honors at runtime, grepped straight from `sanctum_cli/`. Useful for tests, sandboxes, and one-off runs. None are needed for normal operation.
+
+| Variable | Overrides | Notes |
+|----------|-----------|-------|
+| `SANCTUM_INSTANCE_FILE` | Path to `instance.yaml` | Default: `~/.sanctum/instance.yaml` |
+| `SANCTUM_DEVICES_FILE` | Devices file path | Read by `sanctum devices` |
+| `SANCTUM_MODULES_DIR` | Installed-modules directory | Where `sanctum module` looks |
+| `SANCTUM_PROVIDER` | `cli.default_provider` | Force a provider for one invocation |
+| `SANCTUM_PROVIDERS_CLAUDE_ENDPOINT` | `cli.providers.claude.endpoint` | Direct-SDK endpoint override |
+| `SANCTUM_PROVIDERS_CLAUDE_PROXY_ENDPOINT` | Claude proxy endpoint | The `via: proxy` address |
+| `SANCTUM_BRIDGE_URL` | Firewalla bridge URL | Local bridge address |
+| `HA_GREEN_URL` | Home Assistant address | Default: `http://homeassistant.local:8123` |
+| `SANCTUM_SKIP_PREFLIGHT` | The check before a download | `1` skips the look at the macOS, the memory and the disk |
+| `SANCTUM_PREFIX` | Install prefix | Where the CLI looks for its own files |
+| `SANCTUM_SPLASH` | Startup splash toggle | Cosmetic |
+
+<Aside type="caution">
+Notice what is *not* on this list: there is no env var that injects a secret directly. Every key still resolves through the Keychain tuple. That is on purpose — env-var secrets surface in process listings, shell history, and crash dumps in places config files do not.
+</Aside>
+
+---
+
+That is the whole `cli:` block: five keys on one ring, each earning its place, and not a single secret riding along on any of them — the tokens stay in Keychain, exactly as the [secrets trifecta](/architecture/secrets-trifecta/) demands. When something downstream misbehaves, this file is where you start, because `sanctum config validate` reads it first and will tell you which key is lying. The rest of the constellation waits next door in [`instance.yaml`](/reference/instance-yaml/); it just no longer has an opinion about how the CLI is run.

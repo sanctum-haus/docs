@@ -1,0 +1,140 @@
+---
+title: AI Agent System
+description: Multi-agent architecture with specialized roles, model fallback chains, and cross-instance communication.
+---
+
+import { Aside, Steps, Tabs, TabItem, Card, CardGrid } from '@astrojs/starlight/components';
+import CouncilRoster from '../../../components/CouncilRoster.astro';
+
+Somewhere around the third agent, this stopped being a haus automation project. It became a personnel management problem. Sanctum runs a multi-agent AI system split across two platforms — five specialized agents on the VM, one on the Mac — each with a defined role, shared skills, and the quiet confidence of software that doesn't know it's running on consumer hardware in a closet.
+
+![AI Agent System — six holographic minds gathered around a council table, projecting a unified network.](./images/hero-guides-agents.png)
+
+## Agent Roster
+
+### VM Agents
+
+The VM hosts five agents. Yes, five. Each is named after a Star Wars Jedi, because if you're going to build a council of AI minds inside a Mac Mini, you might as well commit to the bit.
+
+| Agent      | Role        | Responsibilities                                           |
+|------------|-------------|------------------------------------------------------------|
+| **Yoda**   | Main        | General intelligence, coordination, primary user interface  |
+| **Windu**  | Security    | Network monitoring, threat assessment, security briefings   |
+| **Qui-Gon**| Efficiency  | Resource optimization, automation suggestions, cost analysis|
+| **Cilghal**| Health      | Wearable and scale data, trend detection, daily health briefings |
+| **Mundi**  | Finance     | Financial tracking, budget analysis, investment monitoring  |
+
+All VM agents run through the OpenClaw gateway as a systemd user service. The gateway manages agent lifecycle, message routing, and plugin access. It is, effectively, the Jedi Temple — if the Jedi Temple ran on 12 gigs of RAM and needed its secrets decrypted from a YAML file.
+
+### Mac Agent
+
+| Agent       | Role | Responsibilities                              |
+|-------------|------|-----------------------------------------------|
+| **Jocasta** | CRM  | Contact management, relationship intelligence |
+
+Jocasta runs natively on the Mac host (`haus.sanctum.jocasta-crm` on `:6666` over `workspace.duckdb`, reading Apple data exclusively via signed `Sanctum Bridge.app` on `:4444`) with Affinity CRM integration. She is named after the Jedi archivist. Someone has to remember everyone's birthday.
+
+## Model Configuration
+
+Agents use a tiered model strategy with automatic fallback to maintain availability during outages or rate limits. The philosophy: if one brain goes dark, there's always a dumber one willing to try.
+
+### Tiered Model Strategy
+
+Each agent is assigned a logical **tier** that resolves to a primary model and a fallback chain. All routing goes through the Sanctum Proxy on port 4040, which reads `~/.sanctum/sanctum-proxy/config.yaml` for the resolution.
+
+The mapping below is generated from the live Mini config — not hand-maintained here, because champion models swap often enough that a typed table is wrong within the week. One JSON file owns the truth; every page that shows the roster reads from it.
+
+<CouncilRoster variant="tiered" />
+
+The constant across every row is the last fallback: when the cloud is rate-limited or dark, each Jedi cascades down to the local Qwen tier and keeps answering. The chain exists so the lights stay on even when OpenRouter is having a day.
+
+<Aside type="caution" title="The privacy filter covers 1 path only">
+  The filter works on a request that goes out through OpenRouter. It replaces the personal data that it recognizes, and the router refuses the request when the filter does not answer. A request to Claude or Gemini goes to that company as you wrote it, without the filter. [Privacy](/operations/privacy/) has the full list.
+</Aside>
+
+### Local Models
+
+| Model | Port | Use Case |
+|-------|------|----------|
+| Ornith-1.5-9B-MLX-4bit | 3301 (sanctum-mlx, mTLS) | Local coding tier (`council-code`) |
+| Qwen3.8-27B 4-bit | 1337 (sanctum-mlx, mTLS) | Local council brain — primary and last-resort fallback |
+
+Both are served by the `sanctum-mlx` cathedral binary (`sanctum-rs-cathedral`), not LM Studio. Both seats are mTLS-only (`--no-plain`) with signed weight manifests, serving `Qwen3.8-27B-4bit` on `:1337` and `Ornith-1.5-9B-MLX-4bit` (with Qui-Gon's LoRA adapter) on `:3301`.
+
+`council-code` is intentionally not a prompt trick. The proxy owns that routing decision. When the request is clearly about code, tests, shell, or config surgery, the infrastructure routes it to the code seat on `:3301` and logs the handoff like any other policy decision.
+
+The current local serving split, once you stop lying to yourself about it:
+- `:3301` is Ornith-1.5-9B-MLX-4bit — the coding specialist (`council-code`, mTLS).
+- `:1337` is Qwen3.8-27B-4bit — the local council brain and everyone's final fallback (mTLS).
+
+One model for code, one for everything else. LM Studio and the old `:1234` lane are retired; the `socat` bridge that fronted it went with them (retired 2026-06-07), so nothing answers on `:1234` at all. Fewer onions.
+
+### Sanctum Proxy
+
+The Sanctum Proxy is the **primary routing layer** for all agent model requests. It is a single Rust binary on port 4040 that handles request sanitization, content-based routing, prompt caching, assistant prefill stripping, model resolution, fallback routing, PII scrubbing, and analytics.
+
+See the [Services](/architecture/services/) page for the full 7-step request pipeline.
+
+## Gateway Architecture
+
+Each platform runs its own gateway instance:
+
+| Platform | Surface | Port | Bind | Config / Bundle |
+|----------|---------|------|------|-----------------|
+| Mac | Sanctum Bridge + Jocasta CRM | 4444 / 6666 | Loopback / Tailnet | `Sanctum Bridge.app` (`haus.sanctum.bridge`) |
+| VM | OpenClaw | 1977 | Host-forwarded | `~/.openclaw/` |
+
+The VM gateway runs as a systemd user service with linger enabled, starting automatically at boot. It uses a SOPS wrapper script to decrypt secrets before launch. Its `1977` is forwarded to the Mac over the Lima port-bridge, so a `curl` to `127.0.0.1:1977` on the Mac reaches the VM gateway.
+
+Mac-native data never passes through an unprivileged host gateway: `Sanctum Bridge` holds the macOS TCC grants on `:4444`, while the VM runs the isolated agent runtime. Two domains, one strict boundary.
+
+## Council Bridge
+
+The Council Bridge enables communication between Jocasta (Mac) and Yoda (VM). Since gateways block plaintext WebSocket connections to non-loopback IPs, all cross-instance communication routes through SSH. Because nothing says "cutting-edge AI" like shelling out to a protocol from 1995.
+
+### Mac to VM
+
+```
+Jocasta → SSH to ubuntu@10.10.10.10 →
+  openclaw agent --agent main --message "..."
+```
+
+### VM to Mac
+
+```
+Yoda → SSH to neo@10.10.10.1 →
+  PATH=<node path> openclaw agent --agent main --message "..."
+```
+
+<Aside type="caution">
+  VM-to-Mac SSH requires an explicit PATH prefix because the fnm-managed Node.js installation is not in the default SSH PATH. The bridge handles this automatically, but if you're debugging manually, you'll need to know this or you'll stare at "command not found" wondering if the machines have finally turned on you.
+</Aside>
+
+The bridge skill maintains a heartbeat every 2 hours to confirm bidirectional connectivity. If the heartbeat fails, an alert is raised through the watchdog system. Silence is itself a signal.
+
+## Plugins
+
+Agents have access to shared plugins that extend their capabilities:
+
+| Plugin       | Status | Description                                          |
+|--------------|--------|------------------------------------------------------|
+| **Neo4j KG** | live   | Knowledge graph via Graphiti on `:31416` (VM-side python, backed by a Neo4j container) |
+| **memory-core** | disabled | In-gateway persistent memory; currently `enabled: false` — cross-session state lives in the Memory Vault instead |
+
+Plugins are configured at the gateway level and available to all agents on that gateway instance. The gateway's own `memory-core` is off; the persistence agents actually use is the markdown Memory Vault on the Mini, synced over SSH — which is a fancy way of saying the council leaves each other notes.
+
+## Skills System
+
+Agents access executable skills from the shared skills repository. Skills provide domain-specific tools that agents can invoke during conversations. See the [Skills Development](/guides/skills/) guide for details on the skill system architecture.
+
+Skills are loaded from:
+- The built-in skills directory in the OpenClaw installation
+- Extra skills directories configured in `openclaw.json` (pointing to `~/Projects/openclaw-skills`)
+
+## Sanctum App Interface
+
+[Sanctum App](/guides/sanctum-app/) is the family-facing surface, the part of this system that doesn't require a terminal. In the haus where we build Sanctum, it is a signed universal Apple app (`/Applications/Sanctum.app`, bundle ID `haus.sanctum.app`) for Mac, iPad, iPhone, Apple TV, Vision Pro, and Watch. You cannot download it yet. See [Sanctum App](/guides/sanctum-app/) for the pairing, voice walkthrough, and build workflow.
+
+Legacy plain-HTTP browser chat aliases on `:80` and `:19001` are permanently retired so nothing listens on unencrypted HTTP. Family members use the signed native app or the post-quantum Command Center front door (`:1111`).
+
+The point of either surface is the same: let haushold members interact with the agent system without needing direct gateway access. Because explaining SSH to your family is a different kind of support ticket.

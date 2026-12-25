@@ -1,0 +1,49 @@
+---
+title: "2026-12-19: Three Reboots to Silence"
+description: "How three macOS 27.3 reboot passes exposed every hidden cold-boot race across bridge aliasing, Lima SSH host keys, Sanctum Bridge callers, the watchdog circuit breaker, and a thirty-six-second deal-flow scan that poisoned proxyd health."
+heroImage: "./images/hero-2026-12-19-pristine-reboot-hardening.png"
+heroPrompt: "Fine silver-graphite architectural pencil sketch on deep matte obsidian slate dark background, refined crosshatching, generous clean dark negative space around the subject: a vintage mechanical ship engine-order telegraph and precision brass pressure manifold mounted on a quiet stone plinth, its indicator needle locked into a glowing electric-teal equilibrium notch while interlocking bronze escapement gears and three warm amber glass vacuum-tube filaments ignite in orderly sequence along a horizontal steel rail, 16:9 aspect ratio, zero text, zero numbers, zero letters, zero logos"
+---
+
+![Fine silver-graphite architectural pencil sketch on deep matte obsidian slate of a mechanical ship engine-order telegraph and brass pressure manifold locked into an electric-teal equilibrium notch as bronze gears and three amber vacuum-tube filaments ignite in sequence](./images/hero-2026-12-19-pristine-reboot-hardening.png)
+
+A cold reboot never lies. Services that look spotless after six days of uptime reveal every hidden ordering assumption the instant macOS starts all 265 LaunchAgents and system daemons in one burst.
+
+After upgrading `manoir` to macOS 27.3, [The Wizard](/agents/wizard/) asked one blunt question after each restart. Was the reboot pristine? Three passes answered it, peeling off a deeper layer of cold-boot races each time until every gate held cleanly with zero manual fixes.
+
+## Pass 1: Bridge aliasing, PQ-TLS probes, and Lean 4 sandboxes
+
+The first post-upgrade reboot came up green on the surface, yet left six real scars in the logs because `apple-post-boot.sh` stamped the VM gateway alias onto `bridge100` even though `bridge101` already owned the `socket_vmnet` interface, splitting host-to-guest traffic for `sanctum-vm`. Health probes in `apple-services.sh` still spoke classical LibreSSL to hybrid-only post-quantum listeners on `:1111` and `:4040`, failing every check on arrival.
+
+[Windu](/agents/windu/) caught workspace sandbox resolution drift in `sanctum-law`. R2D2 missed its `chitti` IPC bearer token. `sanctum-doctor.sh` tripped over macOS Stealth Mode during loopback probing. Fixing all six lifted the fleet back to `265/265` operational agents and `582/582` passing Lean 4 checks in the [Constitution](/architecture/constitution/).
+
+## Pass 2: Preserving Lima SSH host keys across restarts
+
+The second reboot exposed a sharper trap. Lima stamps a fresh cloud-init instance ID on every boot, which prompted `cloud-init` inside `sanctum-vm` to regenerate the guest SSH host keys on startup. Strict SSH refused `yoda` on sight. Downstream checks tumbled from there into `yoda-boot-canary` timeouts and a wave of secondary alerts.
+
+We killed that failure class inside `vm-autostart.sh`. Writing `/etc/cloud/cloud.cfg.d/99-sanctum-preserve-ssh-keys.cfg` with `ssh_deletekeys: false` keeps the guest ED25519 host key identical across VM restarts and full Mac reboots. We also added bounded cold-boot waits to `proxyd-launch` (up to 180 seconds for SanctumVault certificates), `sanctum-tts` (`ProcessType: Standard`), `yoda-orchestrator`, `imessage-securityd-sentinel`, `sanctum-constitutional-guardian`, `hag-guardian`, and `sanctum-spam-shield`. At the same time, we wired [Qui-Gon](/agents/quigon/) Forge out-of-band approval codes through `p1` Signal routing in [Force Flow](/architecture/force-flow/) and verified live delivery.
+
+## Pass 3: Five final races that broke silence
+
+The third reboot proved every Pass 2 fix held under real cold start. The VM kept its exact ED25519 fingerprint, `bridge100` and `bridge101` stayed clean, `yoda-boot-canary` assembled automatically, and Lean 4 passed `582/582`. Yet silence still slipped away. `sanctum doctor` reported `5` degraded LaunchAgents, [Force Flow](/architecture/force-flow/) paged the phone with `3 alerts held during boot`, and `apple-post-boot.sh` kicked `proxyd-system` twice.
+
+Reading the timestamps uncovered one surprise chain reaction alongside four classic boot races:
+
+| # | Cold-boot failure | Root cause | Durable fix |
+|---:|---|---|---|
+| 1 | 4 mail and calendar agents exited 1 | Fired before [Sanctum Bridge](/architecture/sanctum-bridge/) (`:4444`) bound or Vault mounted | Added 90-second cold-boot retry (under 300 seconds uptime) in `sanctum_crm/bridge_client.py` and `screen-calendar-hours.py` |
+| 2 | `firewalla-ssh-keycheck` exited 1 at `T+58s` | `tailscale ping` passed before TCP port 22 routed to the Firewalla alias | Waits up to 120 seconds for real SSH TCP reachability on cold boot, breaking fast on host-key or auth errors |
+| 3 | `Proxy All Models Failed` and `proxyd` `/health` HTTP 503 | Work-lane `vc.work.jocastacouncil` (`dealflow_agent.py`) queried `council-code` at `T+36s` while `:3301` was still warming weights, poisoning both `local` and `openrouter` provider health counters | Added cold-boot wait for `boot-ready.json`, `proxyd` HTTP 200, and a warm local coder seat, plus `X-Sanctum-Agent: jocasta-council` |
+| 4 | `Circuit Breaker Tripped` and `Services Down` at `T+38s` | `sanctumd` ([Living Force](/architecture/living-force/) watchdog) ran its first `service-graph.py check-all` at `T+0s` before 33 services had started | Deferred cold-boot `check-all --json` in `service-graph.py` and `sanctum-watchdog` until `boot-ready.json`, with `apple-post-boot.sh` nudging `:2187/trigger` once ready |
+| 5 | `drift-sentinel` warned at `T+9s` and post-boot double-kicked `proxyd` | `drift-sentinel` probed `firewalla-bridge` before login settled; alias rules (`mac/sanctum-proxy` and `mac/proxyd`) fired the same label twice | Added cold-boot settle wait to `drift-sentinel.sh` and deduplicated Phase 3 fixes by label in `apple-post-boot.sh` |
+
+Row three was the catch of the sprint. Because [proxyd](/architecture/proxy/) tracks only two upstream provider families (`local` and `openrouter`), two premature coder failures from [Jocasta's](/agents/jocasta/) work-lane deal-flow scanner dragged both upstream providers below the 70 percent health floor and caused the post-boot health probe one minute later to receive a service unavailable response and restart an otherwise healthy router twice. Two early calls had flipped the whole board red.
+
+## Verified on disk across five repositories
+
+Every fix landed in tracked git repositories via [gitsync](/architecture/gitsync/) and passed unit tests plus live verification before the next restart:
+
+1. **Unit tests green:** `7/7` in `sanctum-crm`, `24/24` in `screen-calendar-hours`, `24/24` in `drift-sentinel`, `43/43` in `pq-curl`, `56/56` in `windu` and `openrouter-sync`, `145/145` in `r2d2`, `6/6` in `service-doctor`, `25/25` in `ha-green-toolkit`, `36/36` Rust lib tests in `sanctum-watchdog`, and full `jocasta-council` checks.
+2. **Live gates green:** `sanctum doctor` reports `265/265` operational (`0` degraded, `0` failed), `sanctum-law verify-live` passes `582/582` (`0` violations), `sanctum-code doctor` shows `8/8` active seats including Thunderbolt 5 `:31337` (which self-healed automatically), `apple-services.sh` reports `41/41` OK, `service-graph.py` reports `50/50` healthy, `sanctum-doctor.sh` reports `0` issues, `sanctum self-test` passes `14/14`, and `pre-reboot-check.sh` clears the host as `SAFE TO REBOOT`.
+
+This sprint builds directly on [The Reboot That Stayed Up](/operations/2026-07-31-the-reboot-that-stayed-up/) and [The Reboot That Met July's Board](/operations/2026-10-26-the-reboot-that-met-julys-board/). Every engine-room gauge now waits for its upstream rail before pulling power. The next cold reboot has nothing left to say.

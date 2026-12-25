@@ -1,0 +1,317 @@
+---
+title: Services
+description: Complete catalog of every Sanctum service, organized by category with ports, LaunchAgent names, and configuration.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import ZoomImage from '../../../components/ZoomImage.astro';
+import CouncilRoster from '../../../components/CouncilRoster.astro';
+import Fact from '../../../components/Fact.astro';
+import servicesCatalog from './images/sanctum-services-catalog.svg';
+
+Every Sanctum service has an `enabled` flag in `instance.yaml`. Disabled services are skipped by the plist generator, excluded from the dashboard, and ignored by the watchdog. This page is the authoritative catalog of all services in the platform.
+
+![The Docker ship — containers carrying services across the stack](./images/docker-ship.png)
+
+<ZoomImage src={servicesCatalog.src} alt="Sanctum services catalog — every service, every port, organized by category" />
+
+There are a lot of them. What started as "I'll just automate the speakers" has become something that requires its own port allocation strategy and a documentation site. This is either a haus automation system or a small government. The line blurred around service number twelve and never came back. Thirty-eight services now — enough to staff two Habs benches on a good night, and they all think they're the centreman. Each with a launchd unit, a port, a plist, and opinions about what should have been done on Tuesday.
+
+<Aside type="note" title="Domain note (post-W6/W7, 2026-05-07/08)">
+Six P0 services — `force-flow`, `proxyd`, `watchdog`, `mlx`, `ha-gateway`, `firewalla` — run as system-domain LaunchDaemons (`/Library/LaunchDaemons/`, `system/`) under `UserName=neo`, promoted from user-domain LaunchAgents (`~/Library/LaunchAgents/`, `gui/501`) after W6/W7. They survive any reboot pattern, also one where nobody logs in. Their rows below carry the daemon name in the same "LaunchAgent / Unit" column the user-agents use — most other services remain user-agents. Full story in [the 2026-05-07 reboot-reveals field-note](/operations/2026-05-07-the-reboot-reveals/).
+</Aside>
+
+<Aside type="note" title="Service principal (wave-1, 2026-08-07)">
+On the hub, `proxyd`, `force-flow`, and `memory-vault` run as system LaunchDaemons under local user `sanctum` — not the interactive login. Install: `sanctum service-user install`. Chapter: [Service Principal](/architecture/service-user/).
+</Aside>
+
+
+## Core Services
+
+A <Fact name="hub.footprint" /> aluminum square shouldering the responsibilities of a small government. These six services are the load-bearing walls. Remove any one and the haus doesn't just creak -- it files a complaint with the watchdog, the dashboard goes red, and your family asks why the chat isn't working during dinner.
+
+Every hub node runs all of them. No exceptions, no "I'll enable that later." Later is where haus automation projects go to die.
+
+| Service | Port | LaunchAgent / Unit | Description |
+|---------|------|--------------------|-------------|
+| Sanctum Bridge | 4444 | `haus.sanctum.bridge` | Signed Mac-side TCC data door (`Sanctum Bridge.app`) serving Jocasta CRM (`:6666`) for iMessage, WhatsApp, Mail, Contacts, and EventKit Calendar; the isolated agent gateway (`:1977`) runs inside the VM (see [VM Services](#vm-services)). |
+| Home Assistant | 8123 | HA Green box (10.0.0.3) | Home automation hub. Runs on its own dedicated Home Assistant Green box — a tailnet node at static `10.0.0.3` — with HomeKit bridge on port 21063. The Mini side reaches it through the HA gateway on :8199. |
+| Command Center | 1701 / 1111 | `com.sanctum.dashboard` | Web dashboard for service status, agent activity, and system health. Backend + UI on loopback `:1701` (NCC-1701); tailnet PQ front door on `:1111`. Parent unlock gates mutations after passkey — see [Parent Unlock](/guides/parent-unlock/). |
+| Health Center | 2222 | `com.sanctum.health-center` | Digital twin portal — health, wellness, and haushold telemetry. Twin twos for the twin. |
+| Holocron (Dench) | -- | `com.sanctum.dench` (retired) | RETIRED 2026-12-11. Legacy family chat alias superseded by The Holocron desktop shell and Command Center (`:1111`); retired `/etc/hosts` and router `dnsmasq` aliases scrubbed across the fleet. |
+| Dench Proxy | 80 | `com.sanctum.dench-proxy` (retired) | RETIRED 2026-12-11. Former root reverse proxy on `:80`; LaunchDaemon booted out, plist and binary removed, and `sanctum-dench` pruned from `sanctum-airlock` so nothing binds plain HTTP `:80` on any interface. |
+
+<Aside type="note" title="Port 80 retired (2026-12-11)">
+  The Dench Proxy used to run as a root LaunchDaemon solely so a browser could type `http://holocron/` on port `:80`. With every human-facing door now served over post-quantum TLS 1.3 (`X25519MLKEM768`), an idle plain-HTTP listener on `*:80` was pure attack surface. Both the LaunchDaemon and the `sanctum-dench` Rust binary target are permanently retired.
+</Aside>
+
+### Config Example
+
+```yaml
+services:
+  openclaw_gateway:
+    enabled: true
+    port: 1977
+  home_assistant:
+    enabled: true
+    port: 8123
+    homekit_port: 21063
+  dashboard:
+    enabled: true
+    port: 3333          # frontend UI
+    backend_port: 1111  # backend API
+```
+
+## AI Services
+
+Five AI models sharing a single Mac Mini is either an act of architectural genius or the opening scene of a disaster movie. We've been running it for months. The jury remains out, but the Mac Mini hasn't caught fire, so we're calling it genius until the thermal paste says otherwise.
+
+This is where Apple Silicon earns its keep. The M4 Pro runs local inference, text-to-speech, and a voice agent simultaneously -- the kind of multitasking that would make an Intel chip file a workers' comp claim.
+
+| Service | Port | Codename | LaunchAgent | Description |
+|---------|------|----------|-------------|-------------|
+| Coder MLX | `1338` | — | `com.sanctum.mlx-coder` (retired) | RETIRED 2026-06-07. Hosted `Qwen2.5-Coder-14B-Instruct-4bit` on a pure-Rust `sanctum-mlx-coder` server, having replaced the LM Studio app. Retired once Codestral 22B on `:3301` proved a sufficient single coder seat; GGUF archived, weights reclaimed, the `:1338` seat torn down. (The separate LM-Studio-era `:1234` socat bridge went with it — retired 2026-06-07; see the note below.) |
+| Council MLX | `1337` | leet — the local workhorse | `com.sanctum.mlx` | Pure-Rust `sanctum-mlx` server. Qwen3.8-27B-4bit, one model in one process that also serves Cilghal's ablated door on `:6669`, no adapter since 2026-10-02, mTLS-only. The 27B returned as a selectable secondary on 2026-07-15 — the prior `--draft-model` 27B (a backwards draft for the 3B-active MoE) and the Devstral `:1337` secondary were dropped, Devstral consolidated to its dedicated `:3301` seat (~14 GB reclaimed). The 27B-distilled era originally ended 2026-04-22 when the council moved to the 35B MoE. The 35B MoE, which ran with the TurboQuant Slice 4a fused Metal kernel, and the dual residency are retired; the brain has run Qwen3.8-27B since August. |
+| TTS Voice | `8008` | Calculator Classic — Yoda's mouth | `com.sanctum.tts` | Rust post-quantum `sanctum-tts` front door (X25519MLKEM768/ML-DSA, signed, audited) proxying to the Chatterbox `cbx-yoda` engine on `8011` (`com.sanctum.yoda-tts-worker`). Migrated from Qwen3-TTS 2026-06-29; XTTS retired 2026-04-19. |
+| Voice Agent | 1138 | — | `com.sanctum.yoda-agent` | Yoda voice interface (LiveKit agent). Integrates with Sonos speakers via the Sonos Bridge REST API on port 1969. |
+| Sanctum Proxy | `4040` | .40 caliber — the gateway | `com.sanctum.proxyd` | LLM routing proxy on port 4040 (binary: `proxyd`). System-domain LaunchDaemon — one of the W6/W7 six. Single Rust binary handling tiered model routing, prompt caching, request sanitization, PII scrubbing, and automatic fallback. KeepAlive enabled. Not to be confused with `com.sanctum.server`, which serves an MLX model on :8900. |
+| Memory Vault | `42069` | Nice. | `com.sanctum.memory-vault` | Long-term memory store for agent context. SQLite vault at `~/.sanctum/memory/.vault.db`; consolidates nightly at 04:17 via `com.sanctum.memory-consolidate`. SSE transport for MCP clients. |
+| Jina Reranker | `42070` | The Pair Port | `com.sanctum.reranker` | Jina v2 reranking server. Companion to Memory Vault on 42069 — the two travel together by design. Improves RAG precision for long-context memory queries. |
+
+### Model Routing
+
+Each agent is pinned to a **logical model tier**, and the Smart Router resolves that tier to a concrete model at request time — dispatching on model field, glob patterns, or intent keywords. When the primary path is unavailable, traffic cascades down the fallback chain until it hits local Metal inference. The generator always kicks in.
+
+The table below is rendered straight from `council-roster.json` — the same single source the [Council page](/architecture/agents/) owns. It is never hand-edited; a champion swap is one `pnpm refresh:council` away, and every page that names a model updates at once.
+
+<CouncilRoster variant="tiered" />
+
+Cloud-tier traffic runs through the Sanctum Proxy on :4040 with daily cost caps, audit logging, and automatic fallback to local models when the budget circuit breaker fires. The cloud proxy does not negotiate. It does math.
+
+The **Sanctum Proxy** (port 4040) intercepts all requests and applies a 7-step pipeline before routing them to the appropriate model. Seven steps between an agent's thought and the outside world. The TSA wishes they were this thorough.
+
+0. Smart content-based routing (model field, glob patterns, intent keywords)
+1. Anthropic prompt caching injection
+2. Thinking block sanitization
+3. Empty content block fixes
+4. Context window truncation
+5. Assistant message prefill stripping
+6. PII anonymization for OpenRouter
+
+<Aside>
+  The Sanctum Proxy is a single Rust binary on port 4040. It handles model resolution, fallback routing, request sanitization, and content-based routing in one process. All external traffic enters through port 4040. One port, seven pipeline stages, and a hope that the content blocks aren't empty again.
+</Aside>
+
+### Config Example
+
+```yaml
+services:
+  mlx_coder:
+    enabled: true
+    port: 3301                         # CODER role — mTLS, replaced mlx_coder :1338 (retired 2026-06-07)
+    model_path: ~/models/mlx/Ornith-1.5-9B-MLX-4bit
+  council_mlx:
+    enabled: true
+    port: 1337                         # mTLS
+    model_path: ~/models/mlx/Qwen3.8-27B-4bit
+    adapter_path: null                 # no adapter on the brain since 2026-10-02
+  voice_agent:
+    enabled: true
+    port: 1138
+  qwen3_tts:
+    enabled: true
+    port: 8008
+  proxy:
+    enabled: true
+    port: 4040
+```
+
+<Aside type="note">
+The pre-2026-05-11 catalog had a `lm_studio: port: 1234` block here. LM Studio was first retired in favor of `sanctum-mlx-coder` once the pure-Rust path proved equal quality with stricter operational controls (mTLS, manifest verification, signed weights), and the CODER role now runs `Ornith-1.5-9B-MLX-4bit` + Qui-Gon LoRA on `:3301` (`haus.sanctum.mlx-coder`, succeeding Muse-Glimmer-30B and Devstral) — the `sanctum-mlx-coder` `:1338` seat retired 2026-06-07. The clean ending finally got clean: the `com.sanctum.lmstudio-bridge` job was booted out and nothing answers on `:1234` anymore (the plain-HTTP forward across the Mac↔VM bridge was retired 2026-06-07). `com.sanctum.council-guardian` is the one that stayed — still loaded, slimmed since, and watching the council rather than a retired app.
+</Aside>
+
+## Network Services
+
+Bridges and tunnels. The unglamorous plumbing that connects a Mac Mini to a router, a mesh access point, a VM with no internet, and the wider world beyond the front door. If the core services are the organs, these are the nervous system -- delicate, invisible when they work, and the first thing you suspect when something goes wrong.
+
+Eight of them. One is an SSH tunnel. One is an mDNS broadcaster. One talks to the router by first authenticating through a cloud server three thousand miles away. One talks to Sonos speakers because Docker couldn't. Home networking in 2026 is the kind of helpful that suggests splitting up at Crystal Lake while Jason Voorhees is standing right behind the shed.
+
+| Service | Port | Codename | LaunchAgent | Description |
+|---------|------|----------|-------------|-------------|
+| SanctumBridge | `4078` | The FDA Neighbor | `com.sanctum.bridge` | Read-only HTTP proxy to FDA-protected SQLite databases (iMessage, WhatsApp, Contacts, Calendar). Jocasta-mcp queries through it so the MCP server itself doesn't need Full Disk Access. |
+| Firewalla Bridge | `1984` | Orwell — Big Brother watches | `haus.sanctum.firewalla` | Pure-Rust [`sanctum-firewalla`](/architecture/sanctum-firewalla/) 1.0 bridge (+ internal SDK sidecar) to the Firewalla Gold Pro P2P API (port 8833). Loopback-bound (`127.0.0.1:1984`) with constant-time bearer auth and per-peer lockout. KeepAlive enabled. |
+| Sonos Bridge | `1969` | — | `com.openclaw.sonos-bridge` | Native Mac SoCo REST API for the Sonos speakers. Replaces HA's built-in Sonos integration. Handles TTS via the sanctum-tts dispatcher (Rust PQ front door on port 8008, Chatterbox `cbx-yoda` engine on 8011; migrated from Qwen3-TTS 2026-06-29), volume control, grouping, and announcements. KeepAlive enabled. |
+| Orbi Bridge | 18080 / 18085 | — | `com.sanctum.orbi-bridge` | Socat bridge forwarding traffic from the VM to the Orbi access point (`10.0.0.X` ports 80 and 5000). KeepAlive enabled. |
+| Cloudflare Tunnel | -- | — | `com.sanctum.tunnel` | Named tunnel `manoir-hub`, token-mode (`cloudflared tunnel run`, no local config.yml — the routes live in the Zero Trust dashboard, the token in Keychain as `cloudflare-tunnel-token`). Exposes `health.example.net` via Cloudflare Zero Trust. KeepAlive enabled. |
+| Network Control | `4007` | 007 — licensed to ping | Lima port-forward | Forwards `127.0.0.1:4007` to the VM for Home Assistant integrations. Used to be a dedicated SSH-tunnel LaunchAgent (`com.sanctum.ha-tunnel`, retired 2026-05-01); Lima/vz now provides the forward itself, so the agent was retired and never replaced. |
+| Health Ingester | `10101` | binary heartbeat | `com.sanctum.health-tunnel` | SSH tunnel forwarding port 10101 to the VM for the health data ingester. KeepAlive enabled. |
+| mDNS Alias | -- | — | `com.sanctum.mdns-docs` | Broadcasts haus aliases (`sanctum-hub.local`, `holocron.local`, etc.) via mDNS for LAN discovery. KeepAlive enabled. Consolidated from the old `mdns-alias` / `mdns-dench` split. |
+
+### Tunnel Routes
+
+One subdomain. One Cloudflare Zero Trust route. The entire external attack surface of the instance, right here in a table small enough to fit on a sticky note. That's the goal. If your external exposure can't fit on a sticky note, you have too much external exposure.
+
+| Subdomain | Local Target | Purpose |
+|-----------|-------------|---------|
+| `health.example.net` | `localhost:10101` | Health data ingestion endpoint |
+
+Home Assistant is no longer a tunnel route at all — it lives on its own Green box at `10.0.0.3`, and remote access rides the tailnet instead of Cloudflare. The sticky note got shorter.
+
+<Aside type="caution">
+  The Firewalla Bridge requires cloud authentication to `firewalla.encipher.io` before it can issue local P2P commands. The bridge token lives at `~/.sanctum/secrets/firewalla-bridge-token`. So yes -- to talk to the router sitting three feet away, we first authenticate through a cloud service. Home networking in 2026.
+</Aside>
+
+### Config Example
+
+```yaml
+services:
+  firewalla_bridge:
+    enabled: true
+    port: 1984
+  sonos_bridge:
+    enabled: true
+    port: 1969
+  orbi_bridge:
+    enabled: true
+    port: 18080
+    admin_port: 18085
+  cloudflare_tunnel:
+    enabled: true
+    tunnel_name: manoir-hub
+```
+
+## System Services
+
+The immune system. The janitors. The 3 AM shift workers nobody thanks until something rots. These services watch the other services, rotate secrets before they expire, file documents nobody asked them to file, and back themselves up to two places at once in case one of the places is having a day. The system watches itself with more dedication than most humans watch their own cholesterol.
+
+Background agents and supporting services, zero ports for most of them, and one that requires you to physically plug in a hard drive like it's 2008. We contain multitudes.
+
+| Service | Port | LaunchAgent | Description |
+|---------|------|-------------|-------------|
+| Watchdog | 2187 | `com.sanctum.watchdog-rust` | System-domain LaunchDaemon (binary `sanctumd`). Runs a check loop every 600 seconds, checks all enabled services, and auto-heals failures via `service-doctor`. Exposes a status port on :2187. |
+| Secret Rotation | -- | `com.sanctum.rotate-secrets` | Runs on the 1st of each month at 3:30 AM. Rotates gateway tokens and updates Keychain entries. |
+| iCloud Filer | -- | `com.sanctum.icloud-filer` | Auto-filing daemon. Organizes documents from iCloud Drive into structured folders. KeepAlive enabled. |
+| Backup | -- | `com.sanctum.backup` | restic dual-repo backup of Sanctum configuration and data (local SSD + off-box). Paired with `com.sanctum.backup-canary`, a dead-man's-switch heartbeat — if the backup stops running, the canary stops chirping and Force Flow notices. |
+| VM Autostart (Lima/vz) | -- | `com.sanctum.vm-autostart` | Starts the Ubuntu VM via Lima/vz on login (migrated off QEMU/HVF 2026-05-30) and restores the bridge100 interface IP. Lima also auto-forwards the VM-side ports the Mac needs (`:1977` gateway, `:4007` HA) onto `127.0.0.1`. |
+| Kiwix | 8888 | `com.sanctum.kiwix-serve` | Offline knowledge library. Serves cached reference content. Requires external T9 drive. KeepAlive enabled with 30-second throttle. |
+| Outline | 3100 | Docker container | Self-hosted wiki and documentation service. Provides a collaborative knowledge base for haushold documentation. |
+| Jocasta MCP | CLI | CLI and Stdio RPC | [The unified offline data proxy](/architecture/jocasta-mcp/). Provides the Jedi Council safe, offline read-access to 16 disparate components: Apple Notes, Calendars, Contacts, Unified Logs, Maps, multiple messaging apps, and local file parsing. |
+| Force Flow | `4077` | `com.sanctum.force-flow` | Notification triage and curfew enforcement engine. Mothma's dispatch layer — decides what deserves attention and what gets filed under "haus is fine, stop asking." M\*A\*S\*H 4077th energy: triages the critical from the cosmetic with gallows humor and a functioning still. |
+| SanctumBridge | `4078` | `com.sanctum.bridge` | FDA-privileged HTTP proxy to iMessage, WhatsApp, Contacts, and Calendar SQLite databases. Jocasta-mcp routes reads through this so jocasta-mcp itself doesn't need Full Disk Access granted. |
+| LiveKit Server | `7880` | `com.sanctum.livekit-server` | Private voice server for Yoda. Bound to the hub's Tailscale IP (`100.0.0.X`) only — no LAN or WAN exposure. RTC TCP companion on 7881. |
+
+<Aside type="note">
+  Kiwix requires an external T9 drive to be connected. If the drive is absent, the service will start, fail, wait 30 seconds, and try again. Forever. KeepAlive is patient. KeepAlive believes in you plugging that drive back in.
+</Aside>
+
+### Config Example
+
+```yaml
+services:
+  watchdog:
+    enabled: true
+    settle_delay: 15
+    auto_fix: true
+    dedup_window: 1800
+  secret_rotation:
+    enabled: true
+    schedule: "0 3:30 1 * *"
+  icloud_filer:
+    enabled: true
+  kiwix:
+    enabled: true
+    port: 8888
+```
+
+## VM Services
+
+On the other side of bridge100, in a Lima/vz virtual machine (Ubuntu 24.04, migrated off QEMU/HVF on 2026-05-30) with no internet access, lives an entirely separate operating system running its own init system with its own opinions about how services should start. A whole different world. Twelve gigabytes of RAM. Eight CPU cores. Five personalities. Zero contact with the outside world unless the Mac says so.
+
+The VM is, in the most literal sense, a brain in a jar. An air-gapped brain in a jar that runs your haushold security agent. We thought about this. We thought about this a lot. The architecture diagram made it look intentional.
+
+| Service | Port | Codename | Systemd Unit | Description |
+|---------|------|----------|-------------|-------------|
+| OpenClaw Gateway | `1977` | Star Wars — the year hope was born | `openclaw-gateway.service` (user) | VM agent gateway with 1.5 GB heap. Runs 5 agents: Yoda (grand master), Windu (security), Qui-Gon (infrastructure), Cilghal (health), Ki-Adi-Mundi (finance). |
+| Docker | -- | `docker.service` | Container runtime for any VM-side containers. |
+| SSH | 22 | `ssh.socket` | Remote access. Key-only auth with PQ key exchange enabled. |
+
+### Agent Details
+
+Five routed seats. One gateway. 1.5 gigabytes of heap memory. This is either a well-orchestrated council or a timeshare dispute waiting to happen. So far, the council metaphor holds. We'll let you know if Windu stages a coup.
+
+| Agent | Role | Specialization |
+|-------|------|---------------|
+| **Yoda** | Grand Master | Senior council lead. Orchestration, council routing, final synthesis of complex decisions. |
+| **Qui-Gon** | Infrastructure | System health, Docker stability, automated recovery, memory triage. |
+| **Windu** | Security | Security audits, Firewalla and PF rules, perimeter monitoring, daily security briefings. |
+| **Cilghal** | Health | Wellness monitoring. |
+| **Ki-Adi-Mundi** | Finance | Budgets, costs and expense categorization. |
+
+Mon Mothma (operations) holds no VM chair. Her seat is on the seven-seat `sanctum council` bench in sanctum-cli — tool-armed on `council-brain` per the 2026-06-12 council ruling — alongside Jocasta, who runs on the Mac host via Claude Code. Five personas in the jar; seven at the bench.
+
+The gateway uses SOPS+age encryption for secrets. The `sops-start.sh` wrapper decrypts environment variables at startup and never writes plaintext to disk. Secrets exist in cleartext only in RAM, only while the process runs. Paranoid? Maybe. But Windu insisted, and you don't argue with the security agent.
+
+<Aside>
+  The VM has no direct internet access. All external API calls route through Mac-side proxies or SSH tunnels. Skills sync from the Mac via rsync every 30 minutes. The VM learns about the outside world the way a medieval monk learned about distant kingdoms -- through couriers, on a schedule, with a thirty-minute delay.
+</Aside>
+
+### VM Gateway Management
+
+```bash
+# Restart the VM gateway
+ssh ubuntu@10.10.10.10 'systemctl --user restart openclaw-gateway'
+
+# Check status
+ssh ubuntu@10.10.10.10 'systemctl --user status openclaw-gateway'
+
+# View logs
+ssh ubuntu@10.10.10.10 'journalctl --user -u openclaw-gateway -f'
+```
+
+## Developer Tools
+
+One tool. It searches markdown. That sounds trivial until you have 287 documents spread across four repositories and you're trying to remember which file documents the port that the service you're debugging is supposedly listening on. Then it sounds essential.
+
+| Service | Port | LaunchAgent | Description |
+|---------|------|-------------|-------------|
+| QMD | -- | -- | On-device hybrid markdown search (v2.0.1). Combines BM25, vector similarity, and LLM reranking across 4 collections (287 documents). Indexes openclaw, skills, sanctum, and sanctum-docs. Exposes three MCP tools for Claude Code integration: keyword search, semantic search, and deep hybrid search. Nightly index refresh via docs-gardener. Metal-accelerated on Apple Silicon. |
+
+<Aside>
+  QMD runs three small GGUF models locally -- an embedding model, a reranker, and a query expansion model -- totaling about 2.4 GB of cache. It has no port, no LaunchAgent, and no daemon. It indexes on demand and searches on demand. The quietest service in the stack, which is exactly what a search engine should be.
+</Aside>
+
+## Service Lifecycle
+
+Every service follows the same lifecycle through the configuration system. Three states: enabled, disabled, and that liminal space where you changed the YAML but forgot to regenerate the plists. We've all been there. The watchdog has opinions about it.
+
+<Tabs>
+  <TabItem label="Enable">
+    Set `enabled: true` in `instance.yaml`, run `generate-plists.sh`, then load the LaunchAgent:
+
+    ```bash
+    launchctl load ~/Library/LaunchAgents/com.sanctum.service-name.plist
+    ```
+  </TabItem>
+  <TabItem label="Disable">
+    Set `enabled: false` in `instance.yaml`, unload the LaunchAgent, then regenerate plists:
+
+    ```bash
+    launchctl unload ~/Library/LaunchAgents/com.sanctum.service-name.plist
+    ~/.sanctum/generate-plists.sh
+    ```
+  </TabItem>
+  <TabItem label="Health Check">
+    The watchdog checks enabled services every 10 minutes. A service is considered healthy if its port responds (for port-based services) or its process is running (for background agents).
+
+    ```bash
+    # Manual health check
+    sanctum_enabled openclaw_gateway && curl -sf http://localhost:1977/health
+    ```
+  </TabItem>
+</Tabs>
+
+Three states, one truth: until `generate-plists.sh` runs and `launchctl` agrees, the YAML is just an opinion. The watchdog is the tie-breaker, and the watchdog has *very* little patience for opinions.
+
+## Port Summary
+
+Every Sanctum port — what it carries, where it lives, and the joke that justifies the number — lives at [Port Summary](/architecture/port-summary/), alongside the Deadpool Protocol that governs how new ports earn their numbers. Forty rows, forty cultural references, one architectural commitment that the infrastructure is going to be *consistently* absurd if it's going to be absurd at all. Pulled out of this page so the service catalog can stay about services and the port catalog can be appreciated as its own art form.

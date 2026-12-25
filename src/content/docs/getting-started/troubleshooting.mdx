@@ -1,0 +1,265 @@
+---
+title: Troubleshooting
+description: The things that go wrong on day one, 1 symptom at a time. Find the words you see on your screen, copy the fix, keep going.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+
+It is Tuesday night, the kids want the Wi-Fi to behave, and your terminal just answered with a red word you have never seen. Good. You are on the right page, and Tommy has already sat on the keyboard, so nothing you do next can be worse.
+
+![Pilot troubleshooting: a calm helper with a clipboard pointing at the one glowing teal component in a partially-disassembled machine; the diagnostic tools are already laid out on the bench, because day-one problems are the ones we've all seen before.](./images/hero-getting-started-troubleshooting.png)
+
+This page is about version <Fact name="cli.checked" />. Run these 2 commands first. They answer half of the questions below.
+
+```bash
+sanctum haus status     # the local engine, service by service
+sanctum status          # the backup and the disk
+```
+
+If something broke after an update, start with [Update](#update).
+
+## Install
+
+### The terminal does not know `sanctum`
+
+You see `command not found: sanctum`. Homebrew is not in the path of this window yet.
+
+```bash
+eval "$(/opt/homebrew/bin/brew shellenv)"
+sanctum --version
+```
+
+The installer writes that line in `~/.zprofile`, so each new window knows it.
+
+### Homebrew refuses the tap
+
+Homebrew 7 does not trust a tap that you did not accept. Look at the [formula](https://github.com/sanctum-haus/homebrew-sanctum/blob/main/Formula/sanctum-cli.rb), then accept it once.
+
+```bash
+brew trust --formula sanctum-haus/sanctum/sanctum-cli
+brew install sanctum-haus/sanctum/sanctum-cli
+```
+
+### Homebrew asks for the Command Line Tools
+
+```bash
+xcode-select --install
+```
+
+Apple opens its own window. Let it finish, then run the Sanctum installer again. It skips what is already there.
+
+### `sanctum haus install` stops before the download
+
+It looks at your macOS, your memory and the free room on the disk first, and 1 sentence says what is missing. [Requirements](/getting-started/requirements/) has the numbers. Nothing was downloaded, so there is nothing to clean up.
+
+## Backup
+
+### `R2 rejected credentials (403)`
+
+The token has the wrong permission. The wizard makes a new bucket for you, and [Cloudflare gives that right](https://developers.cloudflare.com/r2/api/tokens/#permissions) only to **Admin Read & Write**. "Object Read & Write" is not enough.
+
+Make a new R2 API token with **Admin Read & Write**, then run `sanctum cloud setup` again. The message `R2 does not let this token make a bucket (403)` has the same cause.
+
+### `backup script not found`
+
+`sanctum backup run` needs the name of a recipe.
+
+```bash
+sanctum backup run --recipe family
+```
+
+### `both cloud_backup.primary and .secondary already configured`
+
+Each run of `sanctum cloud setup` fills the next free place, and there are 2 places. Your backup still works. To change it, open `~/.sanctum/instance.yaml` and remove 1 of the 2 blocks.
+
+### The backup is saved `without` some files
+
+The rest is in the backup. The end of the sentence says why these files are not.
+
+- **`macOS did not let it read them`:** open **System Settings → Privacy & Security → Files & Folders**, and give the folder to your terminal app. Then run the backup again.
+- **`they are in iCloud and not on this Mac`:** right click on the folder in the Finder, and choose **Keep Downloaded**.
+- **`they could not be read`:** the lines above it that start with `error:` name the files.
+- **`this folder is not there`:** connect the disk that it is on. To go on without the folder, run `sanctum backup schedule --on`. Its older backups stay.
+
+### `repository contains errors`
+
+The weekly check or `sanctum backup verify` found damaged data in your backup store. **Do not delete the store.** Run `sanctum bug-report`, and we help you.
+
+### Does the daily backup run?
+
+```bash
+sanctum backup schedule
+```
+
+A green line shows the age of the last backup, and when it last read some of your files back. A red line says what is wrong. If the daily backup is off, `sanctum backup schedule --on` switches it on.
+
+It tries again every hour, so a problem with the network goes away without you. Its log is `~/.sanctum/logs/daily-backup.log`.
+
+### macOS asks if Python may read your Documents
+
+That is the daily backup. Sanctum is a Python program, so macOS can use that name. Click **Allow**.
+
+Did you click Don't Allow, or do you see `macOS does not let the backup read`? Open **System Settings → Privacy & Security → Files & Folders**, and switch the folder on for Python. The next try comes within the hour. After an update of Homebrew, macOS can ask again.
+
+### How do I switch the daily backup off?
+
+```bash
+sanctum backup schedule --off
+```
+
+Your backups stay in your cloud storage. `sanctum backup run --recipe family` still makes one when you want it.
+
+### `sanctum status` shows the backup in red
+
+The last backup is older than 72 hours. `sanctum backup schedule` says why. [Backup and Restore](/operations/backup-restore/) has the rest.
+
+## Local model
+
+### `This command needs a full Sanctum haus`
+
+It also says `missing: council`. It means that the local engine is not on this Mac. `sanctum council` and `sanctum brainstorm` stop without it.
+
+```bash
+sanctum haus install
+```
+
+The engine needs macOS <Fact name="brain.macos" /> or later. You do not need a Firewalla for it, whatever the message says.
+
+### `there is no model on this Mac yet`
+
+`sanctum chat` found nobody to ask. `sanctum haus install` downloads a model for this Mac. Or run `sanctum onboard`, and give your own Claude or Gemini key.
+
+### `claude call failed`
+
+`sanctum code` always goes to Claude. `sanctum chat` goes there when `sanctum status` names `claude` as the default provider. Both need your own [Anthropic API key](https://platform.claude.com/settings/keys) and a working connection. Run `sanctum onboard` again to give a new key. It tries the key first, so a typo does not cost you the old one. This line asks the model on your Mac, with no key:
+
+```bash
+sanctum chat --provider mlx_local "hello"
+```
+
+### A service is offline or does not start
+
+Did you stop a service yourself? It stays off until you start it or log in again, and `sanctum haus status` says `Stopped on purpose`. This line starts all of them:
+
+```bash
+sanctum haus start
+```
+
+It also brings back a service that is missing. Your Mac looks for missing ones once a day, and so does `sanctum update`. If a service refuses, you see `macOS did not start` and its name. Restart the Mac then, because macOS starts them all again when you log in. Is the file of a service gone? `sanctum haus install` writes it again.
+
+Is there no engine on this Mac yet? Then the command says so, and `sanctum haus install` installs it.
+
+A log says more. The first line lists the names, and Control-C ends the second one.
+
+```bash
+sanctum logs --list
+sanctum logs proxyd
+```
+
+### The local brain does not answer
+
+After a start or an update the model loads first, and that can take some minutes. Then ask it 1 question:
+
+```bash
+sanctum self-test --only yoda
+```
+
+Still no answer? Look at the end of `~/.sanctum/logs/sanctum-mlx.log`, and check these 4 things.
+
+1. **The start.** `sanctum haus start` starts it again.
+2. **macOS.** `sw_vers -productVersion` must say <Fact name="brain.macos" /> or more.
+3. **Memory.** On a <Fact name="brain.memory_27b_gb" /> GB Mac, close the large apps. `sanctum haus install --tier 9b` installs the smaller model.
+4. **The download.** If it stopped halfway, run `sanctum haus install` again. It keeps the files that are complete.
+
+### Yoda does not answer on Signal
+
+`sanctum yoda status` shows each part. If you write to Yoda from the number that he uses himself, he ignores you: he needs his own number. Run `sanctum yoda setup` again and give him one.
+
+## Update
+
+### `sanctum update` finds no `ogilthorp3/sanctum/sanctum-cli`
+
+You have version 1.0.21 or older. Our Homebrew tap has a new name, and the old program does not know it. Run these 2 lines, 1 time:
+
+```bash
+brew update && brew upgrade sanctum-haus/sanctum/sanctum-cli
+sanctum update
+```
+
+### `brew upgrade` failed
+
+Homebrew says above that line why, for example the network or a full disk. The version from before is still there. Repair what Homebrew names, then run `sanctum update` again.
+
+### You come from version 1.0.22
+
+Run `sanctum update` 2 times. The first run brings the new command line. The second run lets it check the engine. After that, 1 run is enough.
+
+### The engine works badly after an update
+
+When a new engine cannot answer 1 question, Sanctum puts the old one back by itself and tells you. Do you see a problem later? Go back yourself:
+
+```bash
+sanctum haus rollback
+```
+
+[Upgrade Path](/operations/upgrade-path/#go-back-to-the-engine-from-before) says what happens at the next update.
+
+## Health checks
+
+### `sanctum doctor` shows FAILED
+
+Doctor shows red only for something that you set up, so it is a real fault.
+
+- **`claude` or `gemini`:** run `sanctum onboard`, and give the key again.
+- **`mlx_local`:** the engine is on this Mac and does not answer. [The local brain does not answer](#the-local-brain-does-not-answer) has the steps.
+
+### `Keychain is locked`
+
+Your keys lie in the Keychain of macOS, and it is closed at this moment. Over `ssh` it usually is, because macOS opens it only for a person who logs in at the Mac. This command asks for the password of your Mac and opens it:
+
+```bash
+security unlock-keychain
+```
+
+Then run your command again. Sanctum looks first and stops before it makes a new key, so nothing is lost.
+
+Does it refuse your password? When somebody resets the password of a Mac, the Keychain keeps the one from before. Try that one.
+
+### `Yoda on Signal needs Node`
+
+Only Yoda on Signal uses Node.js, and it is not on this Mac.
+
+```bash
+brew install node
+```
+
+## Leave
+
+### How do I remove Sanctum?
+
+```bash
+sanctum uninstall --dry-run     # shows the whole list, changes nothing
+sanctum uninstall
+```
+
+It stops the services and the daily backup, and it removes the programs. It also removes your AI keys, your cloud keys and your router passwords from the Keychain.
+
+Both lines show what stays, with the size and the command that removes it. The largest things on that list:
+
+- your data in `~/.sanctum`: settings, logs and memory
+- the models in `~/models/mlx`
+- your chats with Yoda, if you connected him
+- Node.js, 3 fonts and other packages that another program can need
+
+The backups in your cloud account stay too, and so does the key that opens them. If something did not work, the last lines name it.
+
+<Aside type="danger">
+Copy your backup key before you remove anything or erase the Mac: `sanctum keys backup ~/Desktop/sanctum-keys.enc`. Without that key, nobody can open the backup.
+</Aside>
+
+## Not on this page?
+
+Run `sanctum bug-report`. It collects the state of the Mac, takes out keys, email addresses and your user name, and opens a [GitHub issue](https://github.com/sanctum-haus/sanctum-cli/issues/new/choose) form. GitHub receives the text when the form opens. To read it first, run `sanctum bug-report --no-open`. A maintainer reads it after you do.
+
+Then close the laptop. A red word at 10 PM is still there at 8 AM, and it is much smaller then. Tommy has moved from the keyboard to the warm lid of the Mini, which is his way to say that the hardware is fine.

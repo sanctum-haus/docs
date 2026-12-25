@@ -1,0 +1,104 @@
+---
+title: "2026-12-24: One Key, Five Centuries"
+description: "How the Mont-Royal game learned to stand in 1535 and 2026 at the same time, how a robot plays it 15 times faster than we can, and the one thing that robot will never notice."
+heroImage: "./images/hero-2026-12-24-one-key-five-centuries.png"
+heroPrompt: "One large round brass-rimmed magnifying lens hovers over the snowy summit of a small city mountain at night. Outside the lens: a quiet winter lookout with a stone balustrade, bare frosted trees, a steel-lattice cross on the ridge and a distant skyline in cold graphite. Inside the lens: the same summit almost five hundred years earlier, with autumn trees, a wooden palisade and one bark longhouse beside a campfire, and the only colour is the amber glow of that fire inside the glass. Wide 16:9 technical pencil sketch on dark charcoal paper, no people, no text"
+---
+
+import { Aside, Card, CardGrid, Steps } from '@astrojs/starlight/components';
+
+![A brass lens floats over the snowy summit of Mont-Royal: outside the glass, a winter lookout and the lattice cross in cold graphite; inside it, the same summit in 1535, a bark longhouse and one small amber fire that has no idea how many build steps it took](./images/hero-2026-12-24-one-key-five-centuries.png)
+
+On Christmas Eve, `W1Z4RD` sat down at the council fire and missed the log. He hung 40 centimetres above it, boots flat on the bark, looking completely at ease. The four other founders sat where they should. Every test was green.
+
+That is the kind of bug you earn when a game stands in two centuries at once. The [first version](/operations/2026-12-24-mont-royal-palisade-twin/) of the Mont-Royal game changed the scenery when you pressed a key. This one asks every pixel on the screen what year it is.
+
+## One number per pixel
+
+The number runs from 0 to 1. At 0 it is an evening in October 1535, with a palisade village under red maples. At 1 it is a blue night in December 2026, with snow on the lookout and the cross lit on the ridge.
+
+Press `SHIFT` and a sphere grows from where you stand. Everything it crosses changes century: leaves turn into snow, bark into steel, a falcon into a drone.
+
+A switch can only be on or off. A number can be different in two places, and that is where the game lives:
+
+<CardGrid>
+
+<Card title="The lens" icon="magnifier">
+
+A round window that shows the other century. Look through it before you jump, because the wall in front of you may not exist yet.
+
+</Card>
+
+<Card title="The dome" icon="moon">
+
+A piece of 1535 that stays open in the middle of 2026. The last scene puts the whole village under it, with the city around the glass.
+
+</Card>
+
+</CardGrid>
+
+The fights run on the same idea. An enemy hits you in one century. Change at the last moment and the blow lands in a place you left 491 years ago. The game teaches this exactly once: time stops just before the hit, and one key is lit.
+
+## A robot that plays badly on purpose
+
+The game has 12 chapters. Nobody can replay them after every change, so a robot does it. It presses real keys, follows the same markers as a player, and runs about 15 times faster than the clock on the wall.
+
+Its talent is a dial. At full skill it only proves that a door opens. At 0.3 it panics, mashes buttons and walks into walls, and if it still wins the siege, so will your cousin.
+
+| # | Who plays | How | What it is for |
+|---|---|---|---|
+| 1 | The robot | Real keys, skill from 0 to 1 | Every chapter ends, for good and bad players |
+| 2 | The monkey | Every key at random | Nothing gets stuck, whatever you press |
+| 3 | The tourist | Walks to all 15 clues and kicks the traffic cones | Every place can be reached on foot |
+| 4 | The commuter | Opens and leaves each chapter 9 times | Memory comes back |
+| 5 | The thumb | Taps like a phone | Every button works without a keyboard |
+
+The cones get their own row. It is Montréal.
+
+## What the robot will never notice
+
+The robot asked the game where `W1Z4RD` was. The game said: sitting, on solid ground. Both were true. You can climb on a log in this game, so a log is a floor, and the floor had politely lifted him.
+
+No number was wrong. A picture showed it, on a contact sheet of the finale, and we had already looked at that sheet once and nodded. The repair is one line: whoever sits asks the floor no questions.
+
+The second bug was quieter. A browser that asks a static host for a missing script can get the home page back, with status 200 and a note that says "keep this for a year". The loading ring then turns until next Christmas.
+
+<Aside type="caution" title="The most confident wrong answer on the internet">
+If your host falls back to `index.html`, a missing `.js` file is not a 404. It is a web page wearing a script's name, and an `immutable` header tells the browser to believe it for a year. Check the content type, ask once more with `cache: 'reload'`, and if that fails, say it in words instead of a spinner.
+</Aside>
+
+## Everything that makes a sound was made here
+
+The game holds no recording of a person or an instrument. The music and the effects are computed in the browser at 96 beats per minute, so a punch can land on the beat. The two narrators speak with a local voice model on the Mini, with a phonetic dictionary that knows how Québec says things.
+
+The five founders only have subtitles. They are real people, and a real person's voice is not ours to generate.
+
+## A door for each founder
+
+A link in a group chat decides in one second if anybody clicks. So each founder has an address with their own poster, and the page behind it opens on their own mission. A friend who starts there never saw the tutorial, so a small coach shows one key at a time, at the moment when it helps, and then shuts up for good.
+
+<Steps>
+
+1. The card in the chat shows the founder, by handle.
+
+2. The title screen shows the same founder, looking at the city.
+
+3. The first line of the menu is their mission. The prologue comes after it, as a flashback.
+
+</Steps>
+
+## One more street, at suppertime
+
+At 18:30 on Christmas Eve, with the release packed and waiting, the crew asked for a wink at the smallest arena of the shooters we all grew up with. So the west plateau of the mountain got a film set: two house fronts, a school bus, and twelve mannequins with a sign that counts them.
+
+A mannequin turns its head only when your camera looks somewhere else. That is one question per frame: is this head in the picture? If yes, stand very still. Knock off all twelve and the bodies start to dance, because nobody told them the match was over.
+
+A long series earns a mushroom cloud, 34 metres high, over the forest. It is made of snow. Then a house front falls on the hero, who happens to stand where the open window lands. [Steamboat Bill, Jr.](https://en.wikipedia.org/wiki/Steamboat_Bill,_Jr.) did that stunt in 1928 with a real wall of 2 tons. We only had to be brave with a number.
+
+## Lineage
+
+- [2026-12-24: Five Spines on Mont-Royal](/operations/2026-12-24-mont-royal-palisade-twin/) : the version before this one, where five heads finally met five spines
+- [Wintermute Switchboard](/architecture/wintermute-switchboard/) : the crew architecture that the narrator of this game borrowed its name from
+- [The Wizard](/agents/wizard/) : the human who asked for all this, and who is much better at sitting down
+
+In Québec, a log burns on television every Christmas. Ours does too: leave the title screen alone for 45 seconds, and the founders come and sit around the fire, two dogs beside them, a village under glass in the middle of a lit city. `W1Z4RD` takes his place on the log. We checked twice.

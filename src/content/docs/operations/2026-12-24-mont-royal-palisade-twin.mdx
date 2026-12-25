@@ -1,0 +1,76 @@
+---
+title: "2026-12-24: Five Spines on Mont-Royal"
+description: "Aligning five 3D founder avatars onto vertical cervical plumb-lines with world-space conjugate quaternion Idle poses, and shipping a real-DEM 1535-to-2026 Mont-Royal digital twin on Cloudflare Workers."
+heroImage: "./images/hero-2026-12-24-mont-royal-palisade-twin.png"
+heroPrompt: "Asymmetric diagonal 16:9 graphite-and-ink editorial architectural cutaway on deep charcoal slate: warm burnt-amber cross-section of a 1535 cedar-bark longhouse, sharpened timber palisade stakes, and five standing figures around a campfire on the lower-left, sweeping diagonally up a Mont-Royal bedrock cliff etched in luminous cyan-teal topographic wireframe grids and crimson autumn maples to a stepped greystone Belvedere Kondiaronk balcony and illuminated steel-lattice Croix du Mont-Royal beacon in the upper-right third, zero text, zero letters, zero logos"
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![Asymmetric architectural graphite-and-ink cutaway contrasting a warm amber 1535 cedar-bark longhouse, sharpened palisade stakes, and five scouts around a campfire on the lower-left with a Mont-Royal bedrock cliff etched in glowing cyan-teal elevation wireframe climbing to a stepped greystone Belvedere terrace and steel-lattice summit cross on the upper-right](./images/hero-2026-12-24-mont-royal-palisade-twin.png)
+
+Five 3D scouts stood around a council fire on Mont-Royal, and four of their heads sat six centimeters ahead of their spines. From straight on, the portraits almost passed. Turn the camera ninety degrees to the side, and every split-mesh collar betrayed the illusion. Skulls ran oversized. `C4S3` showed a single-view beak profile. Every `Idle` frame slumped forward.
+
+The crew behind [Wintermute](/architecture/wintermute-switchboard/) had just converged on a single Montreal narrative for Hackelaga: an AI frontier collective rooted in the 1535 fortified palisade village on the flank of Mont-Royal and the timber-crew spirit of `Hakelag`, with modern neighborhood shorthand moved out of the headline. Shipping a half-aligned avatar into that story would ruin the first impression in three seconds.
+
+## Fixing posture without breaking six motion clips
+
+Two subtle rigging bugs caused every live WebGL slump. First, moving Mixamo `EditBones` after motion capture was authored shifted the bind pose underneath `Walk`, `Run`, `Jump`, `Dance`, and `Superpower`. Second, pasting one avatar's `Idle` quaternions onto a sibling skeleton with different local bone rolls twisted shoulders and pitched upper torsos forward by twenty degrees. Both bugs had clean math fixes.
+
+We stripped both mistakes out of `scripts/fix_all_avatars_sota.py` and kept every native Mixamo `EditBone` untouched:
+
+- **Rebuilt `C4S3` in four views:** Rendered a clean three-view profile turnaround and regenerated the head through four-view Rodin Gen-2.5 High, eliminating the single-view nose stretch cleanly.
+- **Vertical plumb-line seating:** Scaled and translated each split head mesh directly onto its `Spine2` vertical axis and recomputed smooth cosine-hermite `Spine2` to `Neck` to `Head` weights across the collar.
+- **World-space conjugate `Idle`:** Computed arm drop, thirteen-degree forward elbow bend, gentle chest breathing, and level head glances in world space relative to each avatar's own rest pose, then conjugated back into bone-local quaternions (`R_eff^-1 * R_delta * R_eff`).
+- **Orthographic before-and-after gate:** Rendered both Rest Pose and Posed `Idle` Frame 30 Front and Side plates in Blender 5.3.1, followed by live WebGL Face 360 portraits for `W1Z4RD`, `GH0S7`, `N30N`, `C4S3`, and `B2CB`.
+
+## Building Mont-Royal from real elevation and satellite data
+
+Rather than sculpting a fantasy hill, we pulled real AWS Mapzen Terrarium elevation tiles (41.7 m to 231.7 m) and Esri World Imagery 2K orthoimagery into a static 340 m digital twin served directly from Cloudflare Workers Static Assets with zero runtime third-party tile calls.
+
+<CardGrid>
+
+<Card title="1535 Palisade Fortress" icon="open-book">
+
+Twenty barrel-vaulted bark dwellings, four elevated watchtowers, twin timber gates, and a central fieldstone hearth conformed centimeter-by-centimeter to Mont-Royal terrain and surrounded by 190 instanced autumn maples from `threejs-lab`.
+
+</Card>
+
+<Card title="2026 Deus Ex Chrono-Shift" icon="rocket">
+
+Pressing `R` morphs the mountain in real time into obsidian-and-gold topographic contours, holographic summit beams over the 31 m Croix du Mont-Royal, and an `[Q]` Eagle Vision sonar wave guiding five distinct founder quests.
+
+</Card>
+
+</CardGrid>
+
+Live visual QA caught two final terrain bugs before promotion. Removing a concentric-UV center disc restored seamless autumn leaf cover right up to the fire stones, and adding a walkable deck floor at Belvedere Kondiaronk inside `getTerrainHeight` lifted `B2CB` and his summit beacon cleanly onto the stepped greystone terrace overlooking downtown Montreal.
+
+<Aside type="caution">
+Always test both `webglcontextlost` and `webglcontextrestored` on a mobile viewport before promoting a Three.js worker. A canvas that prevents default on loss without clearing its recovery overlay on restore leaves phones stranded on a dead banner after an app switch.
+</Aside>
+
+## Council review, privacy firewall, and production cutover
+
+Before promoting `/game-v3` to production `/game`, the [Jedi Council](/architecture/agents/) reviewed the build with fallback refused. [Yoda](/agents/yoda/) flagged visible map-data attribution and public-facing quest phrasing. [Mace Windu](/agents/windu/) demanded HSTS, a full context-restore test, and a check of the binary GLBs and the git history before release. [Mon Mothma](/agents/mothma/) blocked release until every source file, asset, and rollback version sat in git and `RELEASE_LEDGER.json`.
+
+| # | Production Gate (`https://roundtable.hackelaga.org/game`) | Live Result | Rollback / Guard |
+|---|---|---|---|
+| 1 | Desktop `1440x900` (`desktop-high`) | 52 to 63 FPS, 61 to 78 draw calls, 0 errors | `/game-v1` and `/game-v2` kept live (HTTP 200) |
+| 2 | Mobile `390x844` (`mobile-low`) | 70 FPS, 35 draw calls, 0 errors | `webglcontextlost` and `restored` verified live |
+| 3 | Privacy and secret scan (`dist/` + git) | 0 filename, 0 asset string, 0 `gitleaks` hits | Enforced in `build.mjs` |
+| 4 | Security headers and attribution | HSTS 1y, CSP, `DENY`, `nosniff`, Esri + AWS credit | Immutable 1y `/assets/*`, no-cache HTML |
+
+We refined `W1Z4RD`'s opening quest wording to bioluminescent forest mycelium, added HSTS and HUD attribution, verified zero leaks with `gitleaks`, pushed clean `main` to its private repository, and recorded the exact rollback target in `RELEASE_LEDGER.json`.
+
+## Lineage
+
+- [2026-12-24: One Key, Five Centuries](/operations/2026-12-24-one-key-five-centuries/) : the version after this one, where the whole mountain stands in two centuries at once
+- [Wintermute Switchboard](/architecture/wintermute-switchboard/) : five-founder hackathon council architecture that birthed the Hackelaga collective
+- [Agents Architecture](/architecture/agents/) : seven-seat Council doctrine governing the pre-promotion audit
+- [Yoda](/agents/yoda/) : strategic reviewer whose framing and attribution catch tightened the public release
+- [Mace Windu](/agents/windu/) : security lead behind the zero-leak GLB, git-history, HSTS, and context-restore gates
+- [Mon Mothma](/agents/mothma/) : release gatekeeper whose ledger and git-durability hold forced clean remote backup before cutover
+- [2026-12-24: Two Brains, Zero Settling](/operations/2026-12-24-two-brains-zero-settling/) : same-day local MLX preemption upgrade restoring all seven independent Council seats on `manoir`
+
+Now all five scouts stand level around one fire on real Mont-Royal bedrock. Turn the camera ninety degrees to the side, shift five centuries with a single keystroke, and every spine holds its plumb-line.

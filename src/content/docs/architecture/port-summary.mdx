@@ -1,0 +1,108 @@
+---
+title: Port Summary
+description: Every port in Sanctum and what it carries, plus the Deadpool Protocol — the doctrine that says any new port number had better earn its keep with a joke.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Port summary — a vintage telephone switchboard cabinet at night, a gloved operator's hand mid-patch on a complex weave of brass plug-cables, a single teal spark glowing at the contact point.](./images/hero-port-summary.png)
+
+Every port in Sanctum has a number, and most of those numbers mean something — a movie year, a calculator joke, a cry for help. We didn't set out to build a Deadpool-style naming convention into our network topology. It just happened, the way it always does: one engineer picks 1337 for the LLM server, another picks 42069 for the memory store, and suddenly you're maintaining a spreadsheet of cultural references alongside your firewall rules. We leaned in. If the infrastructure is going to be absurd, it should at least be _consistently_ absurd.
+
+## The Deadpool Protocol
+
+**Acceptable forms for a named port:**
+
+- **Palindromes** — 10101 reads the same backwards. The binary-21 joke is the bonus.
+- **Pop-culture references** — a release year (1977 = Star Wars), a number from a movie (2001 = HAL), a band album (5150 = Van Halen), a sitcom unit (4077 = M\*A\*S\*H).
+- **Numeric puns or math constants** — 31416 ≈ π × 10⁴. The knowledge graph circles back on itself. The number earns its keep.
+- **Paired/sequential wit** — 42069/42070: memory-vault and its reranker companion. The gag travels with the pair. One port, one joke, twice the coverage.
+- **Upside-down calculator** — 8008. You know what you did.
+- **The dry acknowledgment** — for defaults (8123) and sequential allocations (18080), the commentary acknowledges exactly what it is. The humor is in the honesty.
+
+**What is not acceptable:** forcing a cultural reference onto a number that is just doing its job. 3030 is 3030. It is not anything else. The commentary for 3030 says "the port offers no additional commentary." That _is_ the commentary.
+
+**The mandate for new ports:** Any PR introducing a new port must include the gag in the PR description. It _should_ also leave a `# port_lore: <one sentence>` comment on the `port:` field in `~/.sanctum/services/<name>.yaml` — optional, per EDITORIAL.md, because the watchdog schema ignores it but the next engineer at 2 AM will not. In practice nobody has written that comment yet, which tells you something about the gap between a documented convention and a 2 AM that hasn't arrived. See CONTRIBUTING.md for the full checklist.
+
+## The catalog
+
+Two hosts carry nearly all of it — the Mac and the VM, mapped in the [node topology](/architecture/node-topology/); the full running set with live health lives in the [service catalog](/architecture/services/). What follows is every number and the joke it is quietly serving.
+
+| Port | Service | Host | Codename | Commentary |
+|------|---------|------|----------|------------|
+| 22 | SSH | VM | — | The one port that doesn't need a personality. |
+| 80 | Dench Proxy (retired) | Mac | Vanity Mirror | Retired 2026-12-11. Existed solely for a plain-HTTP vanity alias; LaunchDaemon booted out, binary deleted, and Rust target pruned so nothing listens on `:80`. |
+| 1111 | Command Center (PQ front door) | Mac | Make-A-Wish | 11:11 — you're supposed to close your eyes, not open a socket. Post-quantum TLS terminator on the tailnet; backend is loopback `:1701`. |
+| 1701 | Command Center (API + UI) | Mac | NCC-1701 | Star Trek command bridge. Deadpool rename from boring `:3002` — the dashboard process binds here; `:1111` is the public face. |
+| 2222 | Health Center | Mac | Twin Twos | The digital twin gets its own pair. Two for the body, two for the system that watches it. |
+| 1138 | Voice Agent | Mac | Don Dagobah | An offer you cannot refuse, make him I will. Formerly Cell Block 1138 (THX 1138), renamed under the Deadpool Protocol when Yoda was promoted from "Wise Mate" to "Consigliere". Star Wars meets The Godfather. |
+| 1234 | Coder Plain Bridge (retired) | Mac | Password1 | The port equivalent of leaving your key under the mat. Was LM Studio (retired 2026-05-11), then a `socat` bridge to `sanctum-mlx-coder` on `:1338` — both retired 2026-06-07 when the coder role moved to Codestral on `:3301`. The `com.sanctum.lmstudio-bridge` socat kept respawning for a while after, forwarding the Mac↔VM bridge IP on `:1234` to a `127.0.0.1:1234` backend that no longer existed — an orphan listener with the lights on and nobody home. Booted out since; nothing listens here anymore. |
+| 1337 | Council MLX | Mac | LEET | Because nothing says elite hacker like a Metal-accelerated language model running inference at home. mTLS-only; the Rust `sanctum-mlx` binary serves Qwen3.8-27B-4bit. |
+| 1338 | Coder MLX (retired) | Mac | LEET+1 | The sequel port to LEET. Hosted `sanctum-mlx-coder` (Qwen2.5-Coder-14B-Instruct-4bit) until 2026-06-07, when the seat was retired — GGUF archived, weights reclaimed. The coder role now lives on `:3301` (`Ornith-1.5-9B-MLX-4bit`, mTLS). |
+| 1452 | Atelier 1452 Family Studio Gateway | Mac | Da Vinci | Leonardo da Vinci was born in 1452, patron saint of refusing to pick between art and rigorous engineering. Native HTTPS (TLS 1.2 or newer, and current clients negotiate 1.3) on both `127.0.0.1:1452` and `tailscale serve --https=1452`, isolating youth and adult family profiles behind one Renaissance workshop door. |
+| 1490 | Atelier 1452 Local Studio Canvas | Family Mac | Vitruvian | Leonardo da Vinci drew the *Vitruvian Man* in 1490, placing human proportion at the center of geometry. Serves the local Keystone 3D canvas (`https://127.0.0.1:1490` with `308` HTTP upgrade) on family Macs without colliding with `:1452` on `manoir`, retiring Vite's generic `:4173` default. |
+| 1904 | Laya Reflex (Dual-Engine) | Mac | Pavlov | Ivan Pavlov won the 1904 Nobel Prize for conditioned reflexes. Runs compiled `421M` `ModernBERT-large` (`15.7 ms`, `100%` EN + QC-FR dict-criteria) as primary and lazy-loads `322M` `laya-multilingual` (`mmBERT-base`, `12.9 ms`, 100+ languages, `4,096` tokens, `0 MB` idle Metal RAM) automatically on non-Latin scripts or long contexts. |
+| 1969 | Sonos Bridge | Mac | Woodstock | The summer of love, Hendrix, and music in every field. The Sonos bridge puts music in every room — same energy, fewer mud-covered hippies. |
+| 1977 | Gateway | Mac + VM | A New Hope | Star Wars release year. The gateway between Mac and VM, which is approximately as fraught as the trench run. |
+| 1949 | Sanctum Presence | Mac | Year Before Telescreens | Orwell published 1984 in 1949. The cross-session lock registry tracks who's writing where — before any of them realize they're being watched. Sister-port to Big Brother on 1984. |
+| 1984 | Firewalla Bridge | Mac | Big Brother | George Orwell wrote a warning. We turned it into a port number for our firewall bridge. He would have had notes. |
+| 2001 | Anthropic Proxy (retired) | VM | HAL | A Space Odyssey. I'm sorry, Dave, I'm afraid I can't let you use the cloud models without a budget. Retired 2026-04-27 — the cloud relay role moved to `claude-max-proxy` on `:3456`. HAL has been disconnected; the mission continues from the Mac. |
+| 2187 | Living Force (Watchdog) | Mac | Detention Block | Princess Leia's cell number. Where we keep the watchdog that monitors all other prisoners. |
+| 2188 | sanctum-chitti (Living Force) | Mac | Cell Block Neighbor | One door down from the watchdog on 2187, one up from the still-empty admission cell on 2189 — the Living Force consciousness daemon journaling every heal and verdict to the vault. The detention block is built three cells deep; two are occupied. |
+| 2189 | Sanctum Castellan | Mac | Gollum | One cell over from 2187 — the Capacity Doctrine controller that decides who gets through the gate, admission control for heavy services before they ever touch the cellblock. `sanctum-admit` had this cell until 2026-05-29. Its Rust successor, the [Castellan](/architecture/the-castellan/) (codename Gollum), holds the keys now. My precious memory pool, it _will_ guard. |
+| 3030 | Rewind Dashboard | Mac | No Additional Commentary | The canonical example from the Deadpool Protocol of a port that earns no joke — except now it carries a service. The commentary is the lack of commentary. |
+| 2600 | Meeting Briefs | Mac | Blue Box | 2600 Hz — the tone Cap'n Crunch's whistle hit to seize an AT&T trunk line, the frequency that launched phone phreaking and lent its name to the hacker quarterly. The meeting-briefs server renders your pre-meeting dossier as mobile HTML so a Signal notification can carry a tappable link to it. Parking it on the phreaker's frequency keeps the covert-intel reference and, deliberately, drops it OUTSIDE the 407x Force Flow block — a read-only document server is not part of the notification stack, and the port number should stop anyone assuming it is. |
+| 3100 | Outline | Mac (Docker) | Page Turner | 3100 — the kind of number that exists because 3000 was taken and someone started incrementing with quiet desperation. |
+| 3301 | Coder Seat | Mac | Cicada | Cicada 3301 — the internet's most elaborate unsolved recruitment puzzle. Currently runs `Ornith-1.5-9B-MLX-4bit` + Qui-Gon LoRA under mTLS (`haus.sanctum.mlx-coder`, swapped 2026-11-10 after Muse-Glimmer-30B and Devstral Small 2). The puzzle stays unsolved; the coder seat keeps shipping. |
+| 3333 | Dashboard Frontend | Mac | Quad Three | Three threes plus one more for good measure. The Vite-served front end across the wire from 1111's backend. The slot machine pays out in auto-refresh loops. |
+| 3344 | Navigator Bridge | Mac | Math Made Comfortable | 33+11=44; 33×100+44=3344. Not a cultural reference — just math made comfortable. The Holocron sidecar that aggregates per-project monitor status. |
+| 6666 | Jocasta Archives (personal) | Mac | Order 66 | Jocasta Nu, Jedi Archivist: "If an item does not appear in our records, it does not exist." She was wrong, and so was this port. The full archive lives here, across every channel, and for months an empty query result was read as an empty world. It was actually nine days of email that never arrived. The archive now says "I could not read" out loud instead of returning nothing and calling it peace. Token-gated. |
+| 6667 | Jocasta Archives (partner) | Mac | Order 66 + 1 | The same archivist, briefing a guest. One digit up and an entire household disappears: the work graph only, personal rows never copied. It sat dark from the day it was written until 2026-08-11, which meant the only Archives anyone could actually open was the one with the family in it. Its token is not the other one's — the discretion is enforced, not remembered. |
+| 3355 | Tommy Guardian | Mac | Pinball Wizard | Tommy by The Who. That deaf, dumb, and blind kid sure plays a mean pinball — and the Guardian Spirit of Manoir Nepveu plays the haus by feel. Dawn and dusk patrols, no daylight. |
+| 3425 | Yoda STT Worker | Mac | Calculator EARS | 3425 spells EARS (3=E, 4=A, 2=R, 5=S). The direct hearing counterpart to TTS on `:8008` (the upside-down calculator classic). Parakeet-TDT runs here turning audio frames into text tokens. See the [migration field note](/operations/2026-09-22-yoda-stt-ears-port-migration/). |
+| 3456 | Claude Max Relay (retired) | Mac | Sequel to Password1 | 1234 is Password1 (above). 3456 was the Node.js wrapper around the local `claude` CLI. Retired 2026-07-11 — `sanctum-proxy` now natively injects the Claude Max OAuth session token directly into Anthropic's Developer API, eliminating the wrapper latency. |
+| 4007 | Network Control | VM | 007 — Licensed to Ping | Network fabric control. The DNS manager with a license to kill NXDOMAIN. Replaces the old 18092 tunnel. |
+| 4040 | Sanctum Proxy | Mac | Forty Cal | Sits at the intersection of every request that enters the haus. Named after the .40-caliber round — the proxy that guards the gate carries accordingly. |
+| 4076 | Message Bus | Mac | The 4076th | One unit over from Force Flow's 4077th M\*A\*S\*H. If 4077 is the field hospital triaging notifications, 4076 is the supply line keeping messages moving between haus services — same warzone, quieter detail. The gag enlists with the pair. |
+| 4077 | Force Flow | Mac | Hawkeye | M\*A\*S\*H 4077th — the field hospital that triaged casualties with gallows humor and a still. Plain HTTP strictly on kernel loopback (`127.0.0.1:4077`) so emergency cert-expiry paging survives PKI failures; tailnet callers enter via `tailscale serve --https=4077` (`TLS 1.3 X25519MLKEM768`). |
+| 4078 | Force Flow PQ Terminator | Mac | The Quantum Doorman | One door down from Force Flow, and now its bodyguard. A strict `SANCTUM_TLS_KX=hybrid-only` post-quantum TLS terminator (`X25519MLKEM768`, classical handshakes refused) fronting Force Flow on the tailnet, so a harvest-now-decrypt-later adversary recording WireGuard gets ML-KEM instead of a transcript. One of a fleet — matching hybrid-only terminators sit on `:1111`, `:4040`, `:1337`, and satellite `:6502`. |
+| 5001 | Presidio Anonymizer | Mac | Microsoft's Default | The redaction half of the proxyd PII-scrub sidecar — takes the spans the analyzer flags and rewrites them before a request ever leaves for a cloud seat. We didn't pick 5001; Presidio did. Sibling to the analyzer on 5002. |
+| 5002 | Presidio Analyzer | Mac | Microsoft's Default +1 | The detection half — spaCy recognizers that find the PII the anonymizer then redacts. With `presidio_scrub: true` in the config, proxyd calls it before a request leaves for OpenRouter. The dry acknowledgment of an upstream default, PII edition. |
+| 5150 | Signal Proxy | VM | Van Halen | Eddie's hottest album and California's code for an involuntary psychiatric hold. Running a messaging proxy on it feels appropriate either way. |
+| 7337 | LiveKit Token Minter | Mac | Palindrome Pass | Reads 7337 from either end, like a well-formed JWT that validates coming and going. Mints short-lived LiveKit access tokens, bound to Tailscale only — a token mint with the doors open is just a counterfeiter. Shares the 7xxx voice block with LiveKit Server on 7880. |
+| 7583 | signal-cli TCP | Mac | Asamk's Default | We didn't pick this one — signal-cli did. The streaming JSON-RPC port that the native daemon (`com.sanctum.signal-cli`) uses to push incoming Signal messages out to the VM-side Yoda chat consumer. The dry acknowledgment of a sane upstream default. |
+| 8008 | TTS Voice | Mac | Calculator | Flip it upside down. You know what you did. Now it is the post-quantum Rust `sanctum-tts` front door, proxying to the Chatterbox voice engine on `:8011` — somehow less juvenile. |
+| 8055 | Smart Router | Mac | BOSS | Flip the calculator upside down: 8055 spells BOSS. The Rust `sanctum-server` routing gateway orchestrating council-secure, coder, spatial, and cloud inference backends without duplicate plaintext baggage. |
+| 8123 | Home Assistant | HA Green (10.0.0.3) | Default | HA's factory port. Sometimes the most radical act is not changing the default. |
+| 8199 | HA Gateway | Mac | The 81xx Neighbor | Sequential allocation in the 81xx block where the Home Assistant family clustered. The Mac-side translation gateway between Sanctum scripts and HA's REST. No deeper joke than that — see also 8123. |
+| 8443 | Sanctum Bridge (TLS) | Mac | Cert in a Trench Coat | 8443 is the boring HTTPS-alt default, and that is the joke — sometimes a port is just a port wearing a client cert. The Python `sanctum_bridge` that fronts the MCP surface over mTLS. The dry acknowledgment, TLS edition. |
+| 896 | Yoda Orchestrator | Mac | Birth Year | Yoda was born in 896 BBY. The orchestrator that lines up STT (9000), TTS (8008), LiveKit Worker (1138), and LiveKit Server (7880). |
+| 8767 | Haus Ops MCP | Mac | Off-by-Two | Two doors down from the old 8765 Countdown, and one digit shy of 867-5309 — but Jenny is not answering, this is just the haus-ops MCP server parked in the orchestrator's old neighborhood. A sequential allocation that wanted to be a phone number and came up short. |
+| 8888 | Kiwix | Mac | Lucky Eights | Four eights. Auspicious in Chinese numerology, overkill everywhere else. Houses the offline encyclopedia for when civilization gets patchy. |
+| 9000 | STT Voice | Mac | HAL 9000 | "I can hear you" — and unlike its namesake, it transcribes you flawlessly instead of refusing to open the pod bay doors. The ear to TTS's 8008 mouth: Parakeet (`parakeet-tdt-0.6b-v3`) turns every word the haus hears into text. Named for the one AI that was always listening. Promoted from a freeloading 8009, where it was just riding the calculator joke's coattails. |
+| 10101 | Health Ingester | VM | Binary 21 | 10101 in binary is 21 — blackjack. The health ingester always hits, never stands. |
+| 18080 | Orbi Bridge (HTTP) | Mac | Orbital-H | 18080: HTTP's older, more paranoid sibling who moved to a five-digit neighborhood to avoid the crowds. |
+| 18085 | Orbi Bridge (API) | Mac | Orbital-A | The API counterpart to 18080. Same Orbi, different verb. REST in peace. |
+| 1988 | Sanctum Thalamus | Mac | Baars 1988 | 1988 — the year Bernard Baars published *A Cognitive Theory of Consciousness* and gave the field its global-workspace theory. The relay that gates what reaches consciousness: agents post salience items, one winner broadcasts each cycle, the last-5 reach every agent context. Not an eighth council seat (the roster is capped at seven) — a software-layer relay, the first emergence piece the body genuinely lacked. |
+| 21063 | HomeKit Bridge | Mac (Docker) | Siri's Doorbell | Five digits of Apple-adjacent infrastructure. HomeKit wanted a port; it got the one nobody else was using. |
+| 30103 | Sanctum Audit (reserved) | Mac | The Bridge Between Bits and Truth | log₁₀(2) ≈ 0.30103 — the bits-per-decimal-digit constant, the exact conversion factor every audit log silently performs when it lets a human read what a machine wrote. Also a palindrome, because the truth reads the same regardless of which end you start at. Reserved pending the promotion of `audit.rs` out of `sanctum-tts` into a standalone daemon. |
+| 31416 | Graphiti Server | VM | Pi | 3.1416 — The knowledge graph circles back on itself. Replaces the old 18093. |
+| 7880 | LiveKit Server | Mac | Tailscale-Only | LiveKit's canonical default. Bound to Tailscale IP only — what happens in the voice channel stays in the voice channel. 7881 is the RTC TCP companion. |
+| 42069 | Memory Vault | Mac | Nice. | The internet's favorite number. We put long-term memory on it because some decisions are permanent. |
+| 42070 | Reranker | Mac | Nice+1. | The sequel nobody asked for but everyone needed. Jina v2 reranking on the port directly after memory-vault. The pair ships together. The gag travels with it. |
+
+<Aside type="tip" title="Why 1977 appears on two hosts">
+The Gateway runs on both the Mac ( origin) and the VM ( reverse-proxied). Same port, same service, two machines — because the Rebel Alliance also operated out of multiple bases and it worked out fine until Hoth.
+</Aside>
+
+<Aside type="note" title="New arrival: 4077 — Force Flow">
+The newest addition to the port registry. [Force Flow](/architecture/force-flow/) handles notification triage — deciding what deserves your attention and what gets filed under the haus is fine, stop asking. We gave it 4077 because, like the 4077th M\*A\*S\*H, it operates in a permanent state of controlled chaos, sorting the critical from the cosmetic while maintaining a dark sense of humor about the whole situation. Hawkeye Pierce would approve of a system that intercepts alerts about your thermostat with the same gravity as a push notification about your front door.
+</Aside>
+
+<Aside type="note" title="New arrivals — the cell block fills up">
+Tonight's audit surfaced live services that had never earned their catalog entry. The watchdog block runs 2187/2188, and the Castellan has 2189; the council seated Codestral on Cicada's 3301; the message bus enlisted next door to Hawkeye on 4076; the LiveKit token minter claimed a palindrome on 7337; and `sanctum_bridge` admitted it was just a cert in a trench coat on 8443. Every one earned the gag before it earned the socket — and the two that haven't quite earned the _socket_ yet (Castellan's cell, Cicada's cert) say so in their rows above, because a catalog that flatters itself is just a wish list with a header row.
+</Aside>
+
+<Aside type="caution" title="Transport Law: HTTPS Everywhere on the Tailnet (2026-12-20)">
+By Jedi Council ruling, zero plaintext `http://` listeners are permitted on the tailnet interface. Every tailnet-reachable service on `manoir.tailnet.ts.net` (`:443`, `:1111`, `:1337`, `:1452`, `:1949`, `:2600`, `:3344`, `:4077`, `:4078`, `:6666`, `:6667`, `:7337`, `:8421`, `:8770`, and `:8888`) terminates TLS (`https://`, 1.3 with current clients, and `:1452` also accepts 1.2), while Atelier 1452 local clients (`https://127.0.0.1:1490`) auto-upgrade legacy `http://` via `308 Permanent Redirect`. Kernel loopback `127.0.0.1:4077` remains the sole written PKI break-glass exception so Force Flow can still page Signal if certificates ever fail.
+</Aside>

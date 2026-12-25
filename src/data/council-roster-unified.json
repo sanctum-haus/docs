@@ -1,0 +1,170 @@
+{
+  "generated_at": "2026-12-25T03:21:38Z",
+  "source": "OpenClaw runtime (5) + sanctum-cli REPL (7-seat bench)",
+  "doctrine": "/architecture/neurodiversity-doctrine/",
+  "note": "Jocasta + Mon Mothma sit on the 7-seat Council bench (Mon Mothma tracks rolling latest Opus via `opus` on :3456). The <CouncilRoster /> component renders all 7.",
+  "agents": [
+    {
+      "id": "main",
+      "label": "Yoda",
+      "role": "Coordinates the council: hears every seat, then gives 1 answer.",
+      "logical_model": "council-tiered/council-max-thinking",
+      "layer": "OpenClaw runtime",
+      "provider": "local",
+      "provider_label": "Claude Max bridge (local)",
+      "api_model": "claude-fable-5-2",
+      "api_base": "http://127.0.0.1:3456",
+      "fallbacks": [
+        {
+          "logical_model": "council-local/council-sovereign",
+          "provider": "local",
+          "provider_label": "Local",
+          "api_model": "deepseek-v4.1-flash"
+        },
+        {
+          "logical_model": "council-local/council-agents",
+          "provider": "local",
+          "provider_label": "sanctum-mlx (local, mTLS)",
+          "api_model": "Qwen4-35B-A3B-4bit-text"
+        }
+      ]
+    },
+    {
+      "id": "mundi",
+      "label": "Ki-Adi-Mundi",
+      "role": "Watches the money: budgets, costs and the price of each question.",
+      "logical_model": "council-tiered/council-finance",
+      "layer": "OpenClaw runtime",
+      "provider": "local",
+      "provider_label": "Grok OAuth bridge (local)",
+      "api_model": "grok-best",
+      "api_base": "http://127.0.0.1:4200",
+      "fallbacks": [
+        {
+          "logical_model": "council-tiered/council-max-thinking",
+          "provider": "local",
+          "provider_label": "Claude Max bridge (local)",
+          "api_model": "claude-fable-5-2"
+        },
+        {
+          "logical_model": "council-local/council-sovereign",
+          "provider": "local",
+          "provider_label": "Local",
+          "api_model": "deepseek-v4.1-flash"
+        },
+        {
+          "logical_model": "council-local/council-agents",
+          "provider": "local",
+          "provider_label": "sanctum-mlx (local, mTLS)",
+          "api_model": "Qwen4-35B-A3B-4bit-text"
+        }
+      ]
+    },
+    {
+      "id": "quigon",
+      "label": "Qui-Gon",
+      "role": "Keeps the machines healthy: load, memory, disks, services and code.",
+      "logical_model": "council-tiered/council-code",
+      "layer": "OpenClaw runtime",
+      "provider": "local",
+      "provider_label": "sanctum-mlx-coder (local, mTLS)",
+      "api_model": "Muse-Glimmer-1.5-30B-MLX-4bit",
+      "api_base": "http://127.0.0.1:3301",
+      "fallbacks": [
+        {
+          "logical_model": "council-tiered/council-brain",
+          "provider": "local",
+          "provider_label": "Claude Max bridge (local)",
+          "api_model": "claude-opus-5-6"
+        },
+        {
+          "logical_model": "council-local/council-sovereign",
+          "provider": "local",
+          "provider_label": "Local",
+          "api_model": "deepseek-v4.1-flash"
+        },
+        {
+          "logical_model": "council-local/council-agents",
+          "provider": "local",
+          "provider_label": "sanctum-mlx (local, mTLS)",
+          "api_model": "Qwen4-35B-A3B-4bit-text"
+        }
+      ]
+    },
+    {
+      "id": "windu",
+      "label": "Windu",
+      "role": "Guards the perimeter: firewall, logins and updates. Reports a threat at once.",
+      "logical_model": "council-tiered/council-secure",
+      "layer": "OpenClaw runtime",
+      "provider": "local",
+      "provider_label": "Gemini AGY bridge (local)",
+      "api_model": "Gemini Helium (High)",
+      "api_base": "http://127.0.0.1:6543",
+      "fallbacks": [
+        {
+          "logical_model": "council-local/council-sovereign",
+          "provider": "local",
+          "provider_label": "Local",
+          "api_model": "deepseek-v4.1-flash"
+        },
+        {
+          "logical_model": "council-local/council-agents",
+          "provider": "local",
+          "provider_label": "sanctum-mlx (local, mTLS)",
+          "api_model": "Qwen4-35B-A3B-4bit-text"
+        },
+        {
+          "logical_model": "council-tiered/council-brain",
+          "provider": "local",
+          "provider_label": "Claude Max bridge (local)",
+          "api_model": "claude-opus-5-6"
+        }
+      ]
+    },
+    {
+      "id": "cilghal",
+      "label": "Cilghal",
+      "role": "Reads health data: finds trends and flags what looks unusual. Makes no diagnosis.",
+      "logical_model": "council-local/cilghal-health",
+      "layer": "OpenClaw runtime",
+      "provider": "local",
+      "provider_label": "sanctum-mlx heretic (local)",
+      "api_model": "Qwen4-35B-A3B-4bit-text-champion-ablated",
+      "api_base": "http://127.0.0.1:6669",
+      "fallbacks": [
+        {
+          "logical_model": "council-local/council-local-think",
+          "provider": "local",
+          "provider_label": "sanctum-mlx (local, mTLS)",
+          "api_model": "Qwen4-35B-A3B-4bit-text"
+        }
+      ]
+    },
+    {
+      "id": "jocasta",
+      "label": "Jocasta",
+      "role": "Keeper of records — iMessage, Calendar, Contacts, Mail, CRM, tech-lookout; answers from what is written.",
+      "layer": "CLI REPL",
+      "logical_model": "council-crm",
+      "provider": "local",
+      "provider_label": "sanctum-mlx (local, mTLS)",
+      "api_model": "Qwen4-35B-A3B-4bit-text",
+      "api_base": "https://127.0.0.1:1337",
+      "fallbacks": [],
+      "note": "Local cathedral model — the archivist's own mind."
+    },
+    {
+      "id": "mothma",
+      "label": "Mon Mothma",
+      "role": "Chief of operations — deployments, runbooks, drift, backups, secret rotation; tool-armed.",
+      "layer": "CLI REPL",
+      "logical_model": "council-brain",
+      "provider": "local",
+      "provider_label": "Claude Max bridge (local)",
+      "api_model": "claude-opus-5-6",
+      "api_base": "http://127.0.0.1:3456",
+      "fallbacks": []
+    }
+  ]
+}

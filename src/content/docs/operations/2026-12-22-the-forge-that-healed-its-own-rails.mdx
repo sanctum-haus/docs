@@ -1,0 +1,74 @@
+---
+title: "2026-12-22: The Forge That Healed Its Own Rails"
+description: "Seven Jedi Council seats voted to keep Qui-Gon on his local seat, upgrade stale Opus 5.5 references to rolling 5.6, and harden the self-improvement forge. Tracing his first full autonomous PR exposed four subtle bugs in local inference caps, Signal steering provenance, session drift, and concurrent rebases."
+heroImage: "./images/hero-2026-12-22-the-forge-that-healed-its-own-rails.png"
+heroPrompt: "Architectural isometric cutaway on deep matte obsidian slate showing a precision forged-steel railway turntable and split switchyard inside an underground forge, one glowing electric-teal signal rail cleanly bypassing a small jammed brass gauge onto a gleaming wider main track while an amber crucible anvil stamps a single crystalline token through two interlocked glass vault rings, crisp silver-graphite technical crosshatching, generous dark negative space, 16:9, zero text, zero numbers, zero letters, zero logos"
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Isometric cutaway of a forged-steel railway turntable inside an underground forge, where an electric-teal signal rail bypasses a jammed brass gauge onto a wider main track beside an amber anvil stamping a token through two glass vault rings](./images/hero-2026-12-22-the-forge-that-healed-its-own-rails.png)
+
+Watch a real task cross the whole track. On a whiteboard, an autonomous coding loop looks clean. In production, four quiet bugs wait in the dark.
+
+On 22 December we approved a live self-improvement pass for [Qui-Gon](/agents/quigon/) and traced every hop from signal to deploy. By afternoon, he had proposed, coded, tested, earned independent review from [Windu](/agents/windu/), and shipped commit `b2986fe` to `main`. Getting there cleanly took a seven-seat Council ruling and six permanent fixes across `proxyd`, `sanctum-mlx`, `quigon-forge`, and the OpenClaw gateway.
+
+## What the seven-seat Council ruled
+
+All seven attested seats answered under `x-sanctum-no-fallback: 1`. Zero fallbacks ran. Three decisions came back.
+
+1. **Opus 5.5 to rolling 5.6 (7-0 GO):** Retire stale aliases, pricing rows, roster defaults, and harness configs to rolling `opus` and `claude-opus-5-6`, keep the `claude-opus-5-5` fallback intact, and leave every other seat's primary untouched.
+2. **Local seat plus 413 failover (5-2 Option C):** [Yoda](/agents/yoda/), [Windu](/agents/windu/), [Mundi](/agents/mundi/), [Cilghal](/agents/cilghal/), and [Jocasta](/agents/jocasta/) voted to keep `:3301` (`council-code`) primary instead of moving routine passes to cloud, while fixing the completion budget, failing HTTP 413 context-limit errors over to `council-brain` (`claude-opus-5-6`), and running `propose.sh` in a fresh per-run session.
+3. **Useful forge, unchanged walls (7-0 with redlines):** Approve sanitized `forge_ready_signals`, `--model opus` coder dispatch capped at 20 turns, additive changed-file tests above the mandatory security floor, and `sanctum-docs` as a writable repo. Hold `sanctum-cli` and `sanctum-rs` out of scope, and keep every Art. IV §6 boundary intact.
+
+## Three invisible bugs in the local rails
+
+First we built HTTP 413 context-limit failover in `proxyd` (`sanctum-rs@dbbeb96`). The live forced-413 drill passed on try one. An 86,039-token strict probe returned `HTTP 413` (`x-sanctum-strict: honoured`), and an unpinned probe failed over cleanly (`200 OK`, `council-code > council-brain`, `claude-opus-5-6`).
+
+Then we watched the next live `propose.sh` turn. Two deeper bugs jumped straight off the server logs (`sanctum-rs@7fbfa1f`).
+
+| # | Symptom seen live | Root cause on disk | Permanent fix |
+|---:|---|---|---|
+| 1 | Every local turn capped at 2,048 tokens | OpenClaw sends `max_completion_tokens` on reasoning seats; `sanctum-mlx` only parsed `max_tokens` and defaulted to 2,048 | `proxyd` normalizes `max_completion_tokens` to `max_tokens` on local seats; `sanctum-mlx` parses both fields natively |
+| 2 | Local `:3301` turns suddenly slowed to 125 seconds | Layer 6 daily-budget circuit breaker in `route.rs` hijacked already-local `$0` `council-code` onto slower `:1337` | Guarded Layer 6 with `!model_entry.is_on_box_inference()` so local seats stay on their assigned local engine |
+| 3 | Targeted Python test failed on `import pytest` | `_discover_targeted_tests` ran `/opt/homebrew/bin/python3` on every `.py` test file | Detect `pytest` imports and invoke `/opt/homebrew/bin/pytest -q` (`sanctum-config@91590de`) |
+
+Live logs proved the cure at once. After deploying `proxyd`, the very next OpenClaw streaming turn landed on `:3301` with `max_tokens=8192`. A `5000`-token probe arrived with `max_tokens=5000`.
+
+## When fail-closed security caught two more real bugs
+
+Next, `propose.sh` ran in a fresh session (`propose-20261222-122031`). [Qui-Gon](/agents/quigon/) called `forge_ready_signals`, spotted manoir disk space sitting below its 150 GiB floor, seconded a writable-repo fix with [Mon Mothma](/agents/mothma/), and sent the first Signal code.
+
+After approval, his `--model opus` coder patched `scripts/haus-pulse.py`, passed 15 security-floor checks plus 10 new unit tests, and won independent approval from [Windu](/agents/windu/). Then the final stretch stalled twice. Both pauses were right.
+
+<Aside type="tip">
+When a security gate stops a valid human action, fix the provenance plumbing instead of weakening the gate. Both pauses below proved that [Yoda](/agents/yoda/) and `quigon-forge` fail closed exactly as designed.
+</Aside>
+
+1. **Mid-run steering corrupted Signal provenance:** The operator's second approval code arrived while [Yoda](/agents/yoda/) was still finishing an inter-session turn from [Qui-Gon](/agents/quigon/). OpenClaw steered the Signal reply into that active run (`steerTargetRunId`), stamping `inter_session` provenance and `senderIsOwner: false` onto a real phone message. [Yoda](/agents/yoda/) stopped cold and asked the operator to confirm.
+2. **Concurrent commits broke apply and burned the code:** Two unrelated commits landed on `origin/main` while [Qui-Gon](/agents/quigon/) built and [Windu](/agents/windu/) reviewed. `forge_apply_approved` set `consumed = true` before running `git push`, so `non-fast-forward` rejected the push and burned the single-use code.
+3. **Unbounded agent main sessions wedged over weeks:** With no `session.reset` policy in `openclaw.json`, [Windu](/agents/windu/)'s and [Qui-Gon](/agents/quigon/)'s main sessions grew past 5 MB and 1,100 to 2,100 events until compaction timed out.
+
+## Four permanent fixes across VM and host
+
+We fixed every cause at the root. Zero post-upgrade hacks were added.
+
+- **Explicit owner identity:** Added `commands.ownerAllowFrom` for the operator's Signal ID in `openclaw.json` via validated `openclaw config patch`, so direct Signal replies resolve `senderIsOwner: true`.
+- **Non-steering Signal queue:** Set `messages.queue.allowCollaborativeSteering: false`, `collaborativeSteeringFallback: "queue"`, and `byChannel.signal: "followup"` so Signal replies never steer into an active inter-session turn.
+- **Automatic session hygiene:** Enabled `session.reset` (`mode: "daily"`, `atHour: 4`, `idleMinutes: 720`), reset `agent:windu:main` and `agent:quigon:main` via the gateway `sessions.reset` RPC, and archived legacy `agent:quigon:propose`.
+- **Safe disjoint rebase on apply:** Upgraded `forge_apply_approved` (`sanctum-config@570ba0b`) to fetch `origin/main`, verify zero file overlap with concurrent commits, cherry-pick cleanly, check byte-for-byte file blobs against [Windu](/agents/windu/)'s approved commit, re-run the test suite, push, sync `~/.sanctum`, and mark the OOB code consumed only after the push succeeds. Any overlapping file still fails closed for a fresh [Windu](/agents/windu/) review without burning the code.
+
+## Live proof from end to end
+
+We sealed the upgraded forge under Art. IV §6 and ran Lean 4 (`1,155` checks, zero violations). Then we ran `forge_apply_approved` on [Qui-Gon](/agents/quigon/)'s task (`disk-alert-result-visibility-9e77bc`). It cleanly rebased commit `7eccee24` onto `570ba0b`, re-verified all 25 checks, pushed `b2986fe` to `origin/main`, synced the live checkout, and removed the worktree.
+
+Running `scripts/haus-pulse.py` live wrote `~/.sanctum/state/disk-alert.json` (`158.0 GiB` free, `82.9%` used, `alert_fired: false`). That closed the visibility gap [Qui-Gon](/agents/quigon/) spotted that morning. Live pings to both reset main seats returned `WINDU_MAIN_OK` and `QUIGON_MAIN_OK` in 16 seconds.
+
+## Lineage
+
+- [Qui-Gon Jinn](/agents/quigon/) : owner of `quigon-forge` and the self-improvement loop
+- [Mace Windu](/agents/windu/) : independent security reviewer and Curfew Canary guardian
+- [Agents & Council Roster](/architecture/agents/) : updated live roster reflecting Opus 5.6 across rolling seats
+- [Constitutional Security](/architecture/constitution/) : Art. IV §6 entrenched boundaries re-sealed after every forge edit
+
+The rails held under load. Every real fault surfaced in the open, and [Qui-Gon](/agents/quigon/)'s first full autonomous PR crossed cleanly from morning health signal to live production state.

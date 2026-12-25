@@ -1,0 +1,139 @@
+---
+title: "Mundi — Finance Agent"
+description: "Financial tracking, budget analysis, and investment monitoring. The only agent who measures success in dollars."
+---
+
+import { Aside, Card, CardGrid, Code } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
+import { mundiCostReport } from '../../../lib/cost-report.mjs';
+
+![Mundi reviewing the monthly infrastructure costs — the numbers are in and nobody is happy](./images/mundi-finance-war-room.png)
+
+Every system has someone who keeps the receipt. In a corporation, it is the CFO. In a marriage, it is whoever opens the credit card statement first. In Sanctum, it is Mundi — the finance agent, the one who tracks what all of this actually costs to run, and who produces monthly reports that read like indictments.
+
+Mundi does not optimize. Mundi does not suggest. Mundi *quantifies*. The difference matters. The other agents make decisions that cost money. Mundi is the agent who tells you exactly how much money, in a tone that implies you should have known better.
+
+## Role
+
+Mundi handles financial tracking, budget analysis, investment monitoring, and the deeply thankless task of calculating infrastructure ROI for a system whose primary return on investment is "my haus knows what temperature I like."
+
+Named after Ki-Adi-Mundi — the Jedi Council member who famously had concerns about things nobody else wanted to think about. The name fits. Nobody wants to think about what their hobby costs per hour.
+
+<Aside type="note">
+Mundi is the only agent in the system who can calculate the cost-per-query of asking him the cost-per-query. He has done this. The number is not zero. He included the amortized GPU time in the answer.
+</Aside>
+
+## Capabilities
+
+### Budget Tracking
+
+Mundi monitors the operational budget for the entire Sanctum stack — cloud API spend, electricity consumption, hardware amortization, subscription services. Every dollar that flows through or because of this infrastructure gets logged, categorized, and judged.
+
+Monthly reports break down spend by category:
+
+| Category | What It Tracks |
+|----------|---------------|
+| Cloud AI | Token spend across Anthropic, OpenRouter, Gemini |
+| Compute | Electricity estimates for Mac Mini, VM, peripherals |
+| Hardware | Amortized cost of Mac Mini, drives, networking gear |
+| Subscriptions | Tailscale, domain registrations, developer accounts |
+| Incidentals | The things you forgot cost money but do |
+
+The reports are automated. They land on the first of the month like a tax audit in a bathrobe. Nobody has ever framed one.
+
+### API Cost Analysis
+
+This is where Mundi earns his keep — or, more precisely, where he tells you how much everyone else's keep costs.
+
+Mundi ingests token-level billing data from the [Sanctum Proxy](/architecture/proxy/). Every request routed through port 4040 gets a price tag: input tokens, output tokens, model used, provider billed, agent responsible. Mundi knows which agent is expensive. Mundi knows which *question* was expensive. If Yoda spent $0.47 reasoning about whether to add paprika to a grocery list, Mundi has a line item for that.
+
+He tracks pricing tier changes across providers in near real-time. When OpenRouter adjusts the per-token rate on Qwen 3.5 Plus, Mundi updates his projections before the blog post goes out. He has opinions about which models deliver the best reasoning-per-dollar. These opinions are backed by spreadsheets.
+
+<Aside type="tip">
+Mundi's API cost tracking feeds directly into the proxy's [budget breaker](/architecture/proxyd-budget/) (Layer 6 of the routing engine). When an agent approaches its daily token limit, it is Mundi's numbers that pull the trigger. The proxy does the cutting. Mundi provides the knife.
+</Aside>
+
+### Infrastructure ROI
+
+The question nobody asks but everybody should: is any of this worth it?
+
+Mundi attempts to answer by quantifying the value side of the ledger — time saved by automations, avoided service costs, energy optimizations from Qui-Gon's recommendations. He compares these against total cost of ownership. The resulting ROI figure is updated monthly and has, to date, never been presented without a footnote explaining that "intangible quality-of-life benefits are excluded from this calculation."
+
+The footnote is doing a lot of work.
+
+### Investment Monitoring
+
+Mundi tracks haushold investment portfolios and financial accounts, providing consolidated views across positions. He does not give investment advice — he is a finance monitoring agent on `council-finance`, not a fiduciary — but he surfaces data, flags significant movements, and produces periodic summaries.
+
+<Aside type="caution">
+Mundi is a monitoring agent, not a financial advisor. His output is informational. He cannot execute trades, move money, or make binding financial decisions. If your haus's AI starts buying equities, something has gone very wrong and you should check your agent permissions before checking your portfolio.
+</Aside>
+
+## Technical Specifications
+
+| Parameter | Value |
+|-----------|-------|
+| Agent name | `mundi` |
+| Agent type | `specialist` |
+| Host | VM (Ubuntu 24.04, systemd user service) |
+| Model seat | `council-finance` (via `proxyd` `:4040`) |
+| Primary model | Grok (`grok-best` → `grok-4.7`) via local `sanctum-grok-proxy` (`:4200`, xAI OAuth subscription, `$0` metered) |
+| Fallback ladder | `grok-latest-metered` (OpenRouter) → `glm-53` → `deepseek-v3` → `council-brain` → `council-mlx` (local) |
+| Workspace | `~/.openclaw/workspace-mundi/` |
+| Skills | Finance toolkit |
+| Plugins | sanctum-memory (local, :42069) + Jina Reranker |
+| Report schedule | 1st of month (monthly), Mondays (weekly summary) |
+| Data sources | Sanctum Proxy logs, utility estimates, hardware manifest |
+
+## Configuration
+
+Mundi is defined in `instance.yaml` under the `services.agents` section:
+
+```yaml
+mundi:
+  enabled: true
+  type: specialist
+  host: vm
+  role: finance
+  workspace: "~/.openclaw/workspace-mundi"
+  model: council-finance
+  skills:
+    - finance-toolkit
+  reports:
+    - type: monthly-cost
+      schedule: "0 7 1 * *"
+      description: "Monthly infrastructure cost report"
+    - type: weekly-summary
+      schedule: "0 7 * * 1"
+      description: "Weekly spend summary"
+    - type: api-cost-daily
+      schedule: "0 23 * * *"
+      description: "Daily API cost rollup"
+  description: "Financial tracking, budget analysis, and investment monitoring"
+```
+
+The daily rollup runs at 23:00 because Mundi believes in closing the books before midnight. The weekly runs Monday morning because bad news pairs well with coffee.
+
+<Aside type="note">
+Mundi's `council-finance` seat rides the local Rust `sanctum-grok-proxy` (`http://127.0.0.1:4200`, xAI Grok OAuth subscription, `$0` per-token), matching the subscription-first proxy architecture used for Claude Max (`:3456`) and Gemini AGY (`:6543`). If the subscription hits a cap, `proxyd` fails over cleanly to `grok-latest-metered` and down to local `council-mlx` (`Qwen3.8-27B-4bit`).
+</Aside>
+
+## Sample Monthly Report
+
+A representative excerpt from a monthly cost report. The full version is longer. It is always longer than you want it to be.
+
+<Code code={mundiCostReport()} lang="plaintext" />
+
+<Aside type="tip">
+The "cost per agent per day" metric is Mundi's signature number. He tracks it monthly and plots the trend line. It has been going up. He would like you to know this. He would like you to think about it. He will bring it up again next month.
+</Aside>
+
+## The Tension
+
+Here is the thing about Mundi that makes him essential and slightly uncomfortable to have around: Sanctum is an expensive hobby disguised as infrastructure. Everyone else in the system participates in the disguise. Yoda coordinates. Windu secures. Qui-Gon optimizes. They all act as though this is a serious operational platform that justifies its existence through the value it provides.
+
+Mundi keeps the receipt.
+
+He will tell you, calmly and with decimal precision, that the haus automation system running on your Mac Mini costs more per month than the streaming services it helps you manage. He will note that the electricity bill for the compute stack exceeds the energy savings from the smart thermostat integration.
+
+This isn't pessimism — it's accounting with the safety off. And accounting, as Mundi loves reminding you, has zero feelings about your emotional attachment to a <Fact name="hub.price" /> aluminum goblin. The numbers sit there, accurate to the penny. Whether you build a prettier dashboard to help yourself cope is strictly between you, your therapist, and your accountant.

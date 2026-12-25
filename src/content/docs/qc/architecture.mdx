@@ -1,0 +1,85 @@
+---
+title: "L'Architecture en 5 minutes"
+description: "Des os en Rust, de la chair en Python, un pont privé comme colonne vertébrale, pis le passage assumé vers les 400 pages techniques en anglais."
+---
+
+import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+
+![Diorama isométrique d'une maison de bois au Québec reliée à une chambre souterraine blindée et à un chalet satellite enneigé par un faisceau lumineux ambre sous un ciel d'hiver étoilé](./images/hero-qc-architecture.png)
+
+Une nuit, à 02 h 47, une console s'est essayée su le Wi-Fi. Trois secondes plus tard, a mangeait un mur au routeur, un message Signal attendait déjà, la trace dormait dans SQLite pis le dashboard luisait en ambre. Personne s'est réveillé.
+
+Voilà toute la philosophie derrière la machine : **on bâtit Sanctum comme un corps vivant**. Des os en Rust qui bougent pus, de la chair en Python qui s'adapte vite, une colonne vertébrale réseau privée, pis un système immunitaire qui fait la différence entre un feu de grange pis une console en cavale.
+
+## La forme : trois nœuds, un pont privé
+
+Ça, c'est le plan de la cabane où on bâtit Sanctum. Le téléchargement en roule un bout, su 1 Mac, sans la VM : [le tableau est icitte](/qc/cest-quoi-sanctum/#cque-tas-astheure-pis-cqui-roule-chez-nous).
+
+Physiquement, notre cabane roule deux cerveaux dans la même petite boîte d'aluminium :
+
+- **Le Hub (Mac Mini M4 Pro : `10.10.10.1`)** porte toute c'qui touche le métal : inférence locale MLX su GPU Apple Silicon, voix locale, Sonos, HomeKit, Firewalla, Signal pis les services critiques en Rust.
+- **La VM Ubuntu (Lima `vz` : `10.10.10.10`)** héberge le cluster d'agents ([Yoda, Windu, Qui-Gon, Cilghal, Mundi](/qc/le-conseil/)) derrière un pont privé Host-Only (`bridge100`). Zéro chemin libre su ton LAN : un locataire en caisson isolé qui sort juste par les portes gardées du Hub.
+- **Le Satellite (Chalet)** roule une pile légère autonome avec [Ahsoka](/qc/le-conseil/) su Apple Silicon, reliée au Hub par mesh Tailscale.
+
+## Les os (Rust) contre la chair (Python)
+
+On a appris une vraie leçon en dix mois : tu peux pas toute réécrire en Rust trop vite, ni toute laisser en Python trop longtemps. La maturité d'un service se juge pas à son prestige; a se juge à sa vitesse de changement.
+
+- **Les os en Rust (`sanctum-rs`) :** dès qu'un service arrête de changer d'idée chaque semaine, on le coule dans un binaire Rust compilé, validé octet-pour-octet avant de remplacer l'ancien chemin. Quatorze services ont déjà gradué, dont les trois gros morceaux :
+  - `sanctum-watchdog` (`:2187`) : checke chaque unité aux dix minutes pis auto-guérit c'qui plante.
+  - `sanctum-proxy` (`:4040`) : route les modèles, tient les plafonds de coûts pis gère les replis.
+  - `sanctum-firewalla` (`:1984`) : pilote le Firewalla Gold Pro en Rust natif.
+- **La chair en Python :** c'qui bouge encore toutes les semaines, surtout `force-flow` (`:4077`, le centre de notifications multicanal) pis `haus-control` (couvre-feu, mode devoirs, pis guerre froide permanente contre des jeunes qui auraient dû faire carrière en cybersécurité offensive).
+
+## Les nerfs : la carte des ports du Hub
+
+Chaque service se parle su la boucle locale en quelques centaines de microsecondes, avec zéro dépendance à l'humeur du DNS à 3h du mat :
+
+```text
+ Mac Mini Hub  10.10.10.1
+   :1111   command-center        (tableau de bord)
+   :1337   sanctum-mlx           (Dragon 27B local, mTLS)
+   :1984   sanctum-firewalla     (pont pare-feu Rust)
+   :2187   sanctum-watchdog      (Living Force / sanctumd)
+   :3301   sanctum-mlx-coder     (Ornith-1.5-9B local, mTLS)
+   :4040   proxyd                (routeur de modèles et budgets)
+   :4077   force-flow            (notifications unifiées)
+   :8008   sanctum-tts           (voix locale -> cbx-yoda :8011)
+   :42069  sanctum-memory        (mémoire longue)
+        |
+   bridge100  10.10.10.0/24  (pont privé Mac <-> VM)
+        |
+ Ubuntu VM  10.10.10.10
+   openclaw-gateway -> Yoda, Windu, Qui-Gon, Cilghal, Mundi
+```
+
+<Aside type="note">
+  L'adresse du pont privé est montée dès le boot par un LaunchAgent dédié. Si a manque, la VM se réveille dans une chambre capitonnée à crier dans `loopback`. C'est exactement c'que le watchdog checke en premier.
+</Aside>
+
+## Le système immunitaire
+
+L'entropie est invaincue. Les services s'encrassent, les jetons expirent, les sockets gèlent. Aux dix minutes, `sanctum-watchdog` checke toute la cabane : soit c'est vert, soit y repart proprement c'qui glisse, soit y escalade vers un humain via `force-flow`.
+
+Quand une sonde pogne un service en train de dériver deux minutes avant une panne en chaîne, le watchdog fait exactement c'que Patrick Roy a fait à Sandström au Forum, match 4, en 1993 : arrêt de la mitaine, p'tit clin d'œil au tireur, retour au banc. La cascade atterrit jamais. Le tableau de bord reste vert. Tu dors.
+
+## La suite du terrier (en anglais)
+
+Rendu icitte, t'as compris toute la patente. Là où on s'en va astheure, on a pas besoin de routes : on a besoin de `launchd`, de clés `age`, pis de 400 pages de plans techniques. Le reste du site (blueprints Rust, mTLS, compression KV Turboquant, bancs d'essai de fine-tuning pis carnets de guerre de *Year One*) continue en anglais. Pas par paresse : parce que personne su c'te planète écrit un `Cargo.toml` ou un audit de noyau Darwin en joual.
+
+<CardGrid>
+  <Card title="Architecture Overview (EN)" icon="open-book">
+    La version longue avec le schéma réseau zoomable pis le tableau vivant des sièges du Conseil. [Ouvrir →](/architecture/overview/)
+  </Card>
+  <Card title="The Living Force (EN)" icon="heart">
+    La doctrine complète d'auto-guérison : dix principes, huit phases, pis les incidents qui les ont forgés. [Ouvrir →](/architecture/living-force/)
+  </Card>
+  <Card title="Services Catalog (EN)" icon="list-format">
+    L'inventaire complet des 38 services, leurs ports, leurs LaunchAgents pis les cicatrices de chacun. [Ouvrir →](/architecture/services/)
+  </Card>
+  <Card title="Year One (EN)" icon="rocket">
+    Les dix mois complets de field notes, pannes nocturnes pis victoires su Apple Silicon. [Ouvrir →](/year-one/)
+  </Card>
+</CardGrid>
+
+Tu préfères te salir les mains su ton propre Mac Mini avant de lire 400 pages de blueprints? File drette au [Démarrage rapide](/qc/demarrage-rapide/) ou retourne voir [C'est quoi, Le Sanctum?](/qc/cest-quoi-sanctum/).

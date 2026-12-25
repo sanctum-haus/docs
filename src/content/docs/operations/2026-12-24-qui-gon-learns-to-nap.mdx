@@ -1,0 +1,114 @@
+---
+title: "2026-12-24: Qui-Gon Learns to Nap"
+description: "The forge seat lost 95 seconds to swap before each answer. It now gives its memory back on purpose, wakes from the SSD with every block checked, and reads the question while he wakes."
+heroImage: "./images/hero-2026-12-24-qui-gon-learns-to-nap.png"
+heroPrompt: "One armored clockwork monk sits cross-legged and asleep on a single thick slab of glowing teal crystal in a dark forge. A narrow stream of small square tiles rises from the slab into the open chest of the monk, and every tile passes through one round watchmaker's loupe held by a thin brass arm. Wide horizontal technical pencil sketch, dark background, clean lines, teal localized accent light, no text."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![Wide pencil sketch of an armored clockwork monk asleep on a slab of glowing teal crystal, while small square tiles climb into his open chest and every one of them has to pass a watchmaker's loupe first](./images/hero-2026-12-24-qui-gon-learns-to-nap.png)
+
+[Qui-Gon](/agents/quigon/) took 107 seconds to answer one short question. He spent 96 of them remembering who he is.
+
+He had won the forge seat [the night before](/operations/2026-12-24-two-brains-zero-settling/) with 200 right answers out of 200, so sending him home was not on the table. The question was where 16 GB of Jedi should go while nobody asks him anything.
+
+## The same disk, 23 times slower
+
+macOS had already answered that one. A model that sits still looks like garbage to a memory manager, so it pushed all of him into the swap file. When the council called, he came back one 16 KB page at a time: 17 GB in 95 seconds, or 0.18 GB/s.
+
+The insulting part is that swap lives on the same SSD that holds his weights, and that SSD, read in large blocks, delivers 4.2 GB/s with every single byte hashed on the way. He was not slow. He was being carried up the stairs one sock at a time.
+
+The memory watch made it worse with the best intentions. In 5 days it found the seat fully swapped out 18 times, and took it off the council each time to protect the rest of the haus.
+
+## Sleep on purpose
+
+So the seat now goes to sleep before macOS can evict it. After 90 quiet seconds it gives all of its memory back. When a question comes, it reads itself from the disk.
+
+[Windu](/agents/windu/)'s rule stood in the way, as it should: no byte reaches Metal unless it matches the signed manifest. A full hash of 25 GB takes 22 seconds, and nobody wants to pay that for a nap.
+
+Start-up has to hash everything anyway. It now also keeps a hash for each block of 256 KiB, a table of 3 MB. At a wake, every block is compared with that table on its way from the disk into Metal. A block that differs never arrives: the process stops, and the next start names the damaged file. A file that the manifest does not name never opens. His eyes stay on the disk, because the forge has no use for them. They are compared all the same, and first.
+
+<Aside type="tip">
+This is stricter than the full hash it replaces. The old way hashed a file, then opened it a second time to use it, and trusted that nobody touched it in between. Now the bytes that were checked are the bytes that think.
+</Aside>
+
+## Reading on the stairs
+
+The first version of the nap woke him completely and then showed him the question. 7 seconds. A monk, waiting for his own last layer.
+
+But a question goes through his 52 layers one after the other, so the first layer is enough to start reading. Now the CPU fetches a layer, checks it and hands it over. While the GPU works on that one, the next one climbs the stairs. By the last layer he is awake, and he has read most of the question. On the MacBook his first word came after 4.4 seconds instead of 7.0, and 9 of 9 answers were the same, letter for letter.
+
+One rule holds it together: the CPU may wait for the disk, the GPU may not. macOS stops GPU work that stands still. We made it wait on purpose. After 5 seconds the work was gone, and the library reported success, 4 times out of 4. So he now asks a second time before he trusts his own last layer.
+
+## The title page that was not there
+
+The seat also learned to keep an opening that 2 questions share. For 2 hours we celebrated 659 tokens that he never had to read again.
+
+Then somebody read the test questions. All 3 had the same long introduction, because we had written them that way. Two real questions share about 150 tokens, and the seat keeps nothing shorter than 256. The feature stays for the one case it helps, the same long document asked about again. The 659 stays here as a warning about whoever writes the test.
+
+## Stop holding the door
+
+A guard makes the forge seat wait while the brain on `:1337` works. That is right for a prompt of 23,000 tokens, which used to freeze [Yoda](/agents/yoda/) for more than a minute.
+
+A council question has a few hundred, and all 7 seats get it in the same second. So Qui-Gon stood at the door for 43 seconds, let 2 long answers pass, and then read for 3. Prompts of up to 2,048 tokens now walk straight in.
+
+## The watch strikes again
+
+The nap went live at 17:57. At 18:41 the memory watch took him off the council anyway, 128 tokens into an answer.
+
+The comedy, in order. He woke up on a full Mac, so macOS packed 26 GB of model weights in 2 seconds to make room, found out that weights look like noise and pack like noise, and unpacked them again. The pressure gauge jumped. The watch saw a Mac that had been short of memory for 30 minutes and went looking for the largest helper. That was the monk who had just sat up.
+
+Two repairs:
+
+- **The watch asks first.** A seat says on its own status page whether it naps. While only the gauge is up, such a seat may finish its sentence. When swap really grows, or the gauge says critical, he still goes. [A flicker is not a panic](/operations/2026-09-28-a-flicker-is-not-a-panic/), part two.
+- **He travels lighter.** His drafter, the small model that guesses ahead, lies on the disk in full size and works in 4 bits. He used to carry all 5.5 GB of it until his first guess. Now every piece is read, shrunk and put away before the next one comes through the door. The most he ever holds fell from 23.7 GB to 19.7, and macOS had 0.7 GB to pack in place of 12.
+
+## Before and after
+
+| # | One question to Qui-Gon, through the council | Before | After |
+|---|---|---|---|
+| 1 | After a quiet hour, to the last word | 107 s | 21 s |
+| 2 | The part of it before he starts to write | 96 s | 10 s |
+| 3 | Awake, right after another question | 13 to 18 s | 12 to 21 s |
+| 4 | A round with Cilghal and Jocasta on the same GPU | 122 s | 37 to 45 s |
+| 5 | Start of the seat, until it answers | 48 to 71 s | 18 to 28 s |
+
+Rows 1 and 2 are the same question, at 14:56 and at 22:17. New questions took 16 to 21 seconds out of sleep, and for 3 of them we know what the stairs were worth: his first word came after 8.2 seconds on average, where he had needed 13.6 as long as he woke up first and read second.
+
+Row 3 did not move. He writes as fast as he did this morning, and its slowest number, like all of row 4, was taken beside a Safari page that never stopped drawing. The time went out of the waiting.
+
+## What we left on the bench
+
+**Streaming the weights from the SSD while he writes.** It sounds like the trick on the stairs, and it is the opposite one. He needs all of his 16 GB for every step he writes, so the disk would hand him 1 step every 4 seconds. A nap reads the weights once. This would read them for every breath.
+
+**3 bits instead of 4.** That reads a quarter less for each step. It also shaves the one thing that got him the seat. We do not pay for speed with right answers.
+
+**Fewer guesses.** He writes by guessing 7 tokens ahead and checking them all in one pass. In council prose, 80 of 83 passes hit 3 guesses or fewer, so checking 7 looked like waste. It is almost free: the pass has to read all 16 GB either way.
+
+**A seat that never blinks.** Between two passes his thread sleeps, and macOS likes to move a sleeper to a slow core. A version that stays awake took 8 to 13% less time on code, and nothing we could prove on council answers. It also kept a core busy for good, and a fresh pair of eyes found that it could lose a GPU error without a word. It stays in the lab.
+
+Every part has its own way back, without a new build:
+
+```bash
+SANCTUM_MLX_IDLE_UNLOAD_SECS=0      # he never sleeps
+SANCTUM_MLX_STREAMED_WAKE=0         # first awake, then the question
+SANCTUM_MLX_CHECKED_READER=0        # full hash before every wake
+SANCTUM_MLX_KEEP_OPENINGS=0         # keeps no shared opening
+SANCTUM_MLX_YIELD_MIN_TOKENS=0      # waits for the brain, always
+```
+
+## Still on the stairs
+
+The brain on `:1337` does not nap, because somebody always wants something from it. So on a really full Mac, macOS now picks on the brain. At 19:59 that evening 4 test browsers and the voice service shared the Mac with both models, and the brain needed 94 seconds for 2 + 2.
+
+That is an old habit, not a new one: the canary has caught it once or more on most days since 2026-12-11. The Laya server cured itself of it by locking its weights into memory. For the brain that costs 21 GB for good, so it is a decision, not a patch. The decision came the same night: [The Brain Stays in Its Chair](/operations/2026-12-25-the-brain-stays-in-its-chair/).
+
+## Lineage
+
+- [Qui-Gon Jinn](/agents/quigon/): the forge seat on `:3301`, now with a bedtime
+- [Mace Windu](/agents/windu/): whose manifest rule shaped the wake, and lost nothing to it
+- [Two Brains, Zero Settling](/operations/2026-12-24-two-brains-zero-settling/): the guard on the GPU that this note teaches some manners
+- [The engine room](/architecture/sanctum-mlx/): where the weights, the manifest and the switches live
+
+The same question takes him 21 seconds now. He puts his boots on while he reads it.

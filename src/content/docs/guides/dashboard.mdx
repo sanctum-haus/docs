@@ -1,0 +1,151 @@
+---
+title: Command Center Dashboard
+description: The dashboard of the haus where we build Sanctum, for its services, its infrastructure and its network. It is not in the download yet.
+---
+
+import { Aside, Steps, Tabs, TabItem, Card, CardGrid } from '@astrojs/starlight/components';
+
+<Aside type="note" title="Not in the download yet">
+The haus where we build Sanctum runs this dashboard. On your own Mac, `sanctum ui` opens a chat with your local model at `http://127.0.0.1:1119`, and `sanctum haus status` lists your services.
+</Aside>
+
+Every haus has a thermostat. This haus has a mission control. The command center dashboard is the primary interface for monitoring and managing a Sanctum instance — real-time visibility into service health, VM status, Docker containers, and network peers, all rendered in a browser window that your spouse will never voluntarily open.
+
+The loopback shell at `http://127.0.0.1:1701/` serves the Command Center React app directly — the page title is `… Command Center`, not a chat window. On the tailnet, reach the same app through the PQ terminator at `https://manoir.tail…:1111/` (WebAuthn passkey). The operational data lives behind `/api/*` on the same process.
+
+Mutating API calls also need **[parent unlock](/guides/parent-unlock/)** (Touch ID or PIN) when that policy is enabled — passkey is the front door; biometrics open the write path.
+
+A native Apple app shows the same haus without a browser tab. You cannot download it yet, but [Sanctum App](/guides/sanctum-app/) shows where it goes.
+
+![The monitoring wall — every service, every status, one screen](./images/monitoring-wall.png)
+
+## Architecture
+
+The dashboard runs a **Vite + React** frontend served by an **Express** backend on port **1701** (NCC-1701), loopback by default. Tailnet clients use **`:1111`** (post-quantum terminator → `:1701`). The number of layers involved in showing you a green dot is, frankly, unreasonable.
+
+```
+Local    -> http://127.0.0.1:1701     -> Express + React (Command Center)
+Tailnet  -> https://manoir...:1111    -> PQ terminator (X25519MLKEM768) -> :1701
+```
+
+<Aside type="tip">
+  The only mDNS broadcaster installed (`com.sanctum.mdns-docs`) advertises `sanctum.local` for the docs site on `:4321` — not a dashboard hostname. Prefer `127.0.0.1:1701` on manoir or the MagicDNS `:1111` front door from the admin laptop.
+</Aside>
+
+## Dashboard Panels
+
+The dashboard polls each data source independently. It's like having a handful of tiny air traffic controllers, each watching one runway and none of them talking to each other.
+
+### Service Health
+
+Probes a fixed roster of services — Home Assistant (remote, on the HA Green box at `10.0.0.3`), Firewalla Bridge, sanctum-tts (`:8008`), Voice Agent, MLX Council, MLX Coder, Kiwix, Outline, and Docker Desktop — by opening a TCP socket on each port. The result is binary:
+
+- **Up** — the port accepted a connection
+- **Down** — connection refused, timed out, or the port is closed
+
+No degraded-yellow or disabled-grey state lives in the backend yet; a port either answers or it doesn't. You will still develop a Pavlovian relationship with that one color.
+
+### VM Status
+
+Shows the Ubuntu VM state by SSHing into the guest (it's Lima-managed — `services.lima.instance: sanctum-vm`) and running `free -m`, `df -h /`, `uptime -p`, and `docker ps`. So: memory, disk, uptime, and the in-guest container list — reported by the guest itself, not by the hypervisor.
+
+### Docker Containers
+
+Lists the names of running Docker containers on the Mac (`docker ps --format '{{.Names}}'`). Names only — image, ports, and resource stats aren't surfaced yet.
+
+### LaunchAgents
+
+Reports the loaded/running state of a curated list of Sanctum-managed LaunchAgents (watchdog, Firewalla bridge, voice agent, MLX server, the dashboard itself, and friends) as a simple up/down per label.
+
+### Tailscale Peers
+
+Renders the Tailscale peer list — each device's name, IP, OS, and online status — straight from `tailscale status`.
+
+### Alerts
+
+Shows non-dismissed alerts with their severity (`info`, `warn`, `error`, `critical`), source, message, and timestamp. Alerts are **dismissed** directly from the panel — there's no separate acknowledged-but-still-showing state; dismiss removes it from the active list.
+
+<Aside type="danger">
+  Dismissing an alert does not fix the underlying problem. It just makes the dashboard stop yelling at you. These are different things, and confusing them is how outages happen at 2 AM.
+</Aside>
+
+## API Endpoints
+
+The Express backend exposes several endpoints consumed by the frontend and available for external tooling.
+
+### GET /api/health/status
+
+Returns a single snapshot of everything the panels render — one object, six top-level keys.
+
+```json
+{
+  "macServices": [{ "name": "Home Assistant", "status": "down", "port": 8123 }],
+  "vm": {
+    "reachable": true,
+    "memory": "1895/7922MB (23%)",
+    "disk": "15G/96G (16%)",
+    "uptime": "up 1 day, 10 hours, 9 minutes",
+    "containers": ["openclaw-sbx-agent-main", "neo4j"]
+  },
+  "dockerContainers": ["homeassistant"],
+  "launchAgents": [{ "name": "Sanctum Watchdog", "status": "down" }],
+  "lmstudioModels": [],
+  "tailscale": [{ "name": "manoir", "ip": "100.0.0.5", "os": "macOS", "online": true }]
+}
+```
+
+There is no top-level `status` or `timestamp` field — each panel reads its own slice and decides for itself how worried to be.
+
+### GET /api/config
+
+Serves the instance configuration from `instance.yaml` with secrets excluded. Used by the frontend to determine which panels to render and how to label the instance.
+
+### GET /api/alerts
+
+Returns all non-dismissed alerts as `{ "alerts": [...], "total": N }`, newest first. It takes no query parameters — no severity filter, no time range, no limit. (`GET /api/alerts/all` includes dismissed ones.) To clear one, `DELETE /api/alerts/:id` sets `dismissed: true`; `DELETE /api/alerts` clears them all.
+
+### GET /api/health/tests
+
+Runs the council-router test suite on demand (`run-suite.sh --suite all`) and returns the results. Think of it as pulling the fire alarm to see if the sprinklers work. Useful, but don't do it during dinner.
+
+## Proxied Services
+
+The dashboard backend proxies requests to services that are not directly accessible from the browser. This is the polite way of saying "some of these services were never designed to talk to a web browser, so we put a translator in the middle."
+
+### Firewalla
+
+Firewalla API calls are proxied by the backend to the Firewalla bridge on `localhost:18094` with a bearer token. The bridge — a separate service — owns the cloud authentication handshake and the box's local P2P connection on port 8833. The dashboard just talks to the bridge; the hard parts happen one hop further in.
+
+### Home Assistant
+
+HA API requests are forwarded to the HA Green box at `10.0.0.3:8123` through the backend, which injects a long-lived access token (`HA_TOKEN`, read from the backend environment) so the browser never sees it.
+
+## Configuration
+
+Dashboard behavior is driven by `instance.yaml`:
+
+```yaml
+services:
+  dashboard:
+    port: 3333         # Vite dev server
+    backend_port: 1111 # Express backend (the one you actually hit)
+```
+
+The backend itself listens on loopback, behind the terminator on `:1111`. Who may reach that port is the host firewall's job, not a config flag here.
+
+## LaunchAgent
+
+The dashboard runs as a persistent LaunchAgent:
+
+| Property       | Value                          |
+|----------------|--------------------------------|
+| Label          | `com.sanctum.dashboard`        |
+| RunAtLoad      | true                           |
+| KeepAlive      | true                           |
+| Port           | 1111                           |
+
+<Aside type="note">
+  Plain-HTTP port `:80` is permanently closed across the fleet (retired `2026-12-11`); remote browsers reach the Command Center exclusively over the post-quantum TLS 1.3 terminator on `:1111`.
+</Aside>
+
+The native Apple app adds rooms, a voice guide and an offline library. It is a preview: see [Sanctum App](/guides/sanctum-app/).

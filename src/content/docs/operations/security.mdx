@@ -1,0 +1,152 @@
+---
+title: Security
+description: Sanctum's security model and hardening practices. Paranoia as a service.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Somewhere a security auditor is reading this page, trying to decide whether to be impressed or alarmed. The answer is both. This is a family haus, and it runs seven layers of defense-in-depth built for a data center. Impressed and alarmed. It should be both.
+
+<Aside type="caution" title="This page is about the maintainers' haus">
+It describes the haus where Sanctum is built: a virtual machine, firewalls, 2 sites. A new install on your Mac has a part of this, not all of it. [Privacy](/operations/privacy/) says what the download does today, and which prompts leave your Mac.
+</Aside>
+
+<Aside type="note">
+Application auth (passkeys for humans, mTLS for machines): the [hardening design](/operations/2026-06-22-passkey-mtls-hardening/) and the [break-glass recovery runbook](/operations/2026-06-23-command-center-recovery-runbook/).
+</Aside>
+
+![The security fortress — seven layers deep and counting](./images/security-fortress.png)
+
+## Defense in Depth
+
+Sanctum uses seven layers of security, because if action movies have taught us anything, it's that every single layer will eventually be breached by someone with enough determination. The game isn't making the wall perfect — it's making the attacker tired.
+
+1. **Network isolation & encrypted DNS** — VM has no internet access (host-only networking), and both site perimeter routers enforce upstream DNS-over-HTTPS (`dnscrypt` over `:443`, zero cleartext WAN port `53` traffic)
+2. **Firewall & Stealth Mode** — every Mac runs the macOS Application Firewall with Stealth Mode `ON` (unsolicited probes dropped silently)
+3. **SSH hardening** — Key-only auth, no root login, AllowUsers restriction
+4. **Encrypted secrets** — Post-quantum `SOPS` + `age1pq1` (`ML-KEM-768 + X25519`) across Git-tracked and VM secret stores, macOS Keychain on Mac, and encrypted `SanctumVault` APFS cold storage
+5. **Automatic rotation** — Daily age-check, auto-rotate where the API allows
+6. **Service binding** — Services bound to specific interfaces (not 0.0.0.0)
+7. **PII anonymization**: Personal data scrubbed from requests to OpenRouter. Requests to Claude and Gemini go as written.
+
+<Aside type="tip">
+The VM literally cannot reach the internet. It sits in a digital room with no doors to the outside, talking to the Mac through a slot in the wall. This is not a metaphor. This is the actual network topology.
+</Aside>
+
+## Mac Firewall
+
+If a service doesn't need to talk to the LAN, it doesn't get to: it listens on `127.0.0.1` or on the VM bridge, never on every interface. Every open port is a decision, not a default. Across all three Macs (hub, mobile laptop, and chalet satellite), the macOS Application Firewall enforces **Stealth Mode `ON`** (`socketfilterfw --setstealthmode on`), dropping unsolicited ICMP and closed-port probes without revealing host presence, while both site Firewalla routers encrypt upstream resolver traffic via DNS-over-HTTPS (`1.0.0.1` and `9.9.9.9` over `:443`).
+
+## Secret Rotation
+
+Three LaunchAgents, one doctrine: **scan and notify daily, auto-rotate only where the provider has a real management API, paste-and-propagate everywhere else.** Mechanism, audit log shape, and per-secret schedules live in [Secret Rotation](/operations/secret-rotation/).
+
+| Schedule | Agent | Behavior |
+|---|---|---|
+| 06:00 ET daily | `com.sanctum.secret-rotation-scan` | Greps git remotes + files for exposed token patterns. Detect-only. |
+| 06:15 ET daily | `com.sanctum.secret-age-check` | Alerts via Force Flow when any tracked secret is past its `rotation_max_age_days`. |
+| 06:30 ET daily | `com.sanctum.openrouter-auto-rotate` | Mints + propagates + revokes via OpenRouter's management API once past 85 days. No human. |
+
+## SSH Hardening
+
+Every stationary Mac, satellite node, and isolated VM runs a hardened SSH floor:
+- Key-only authentication (no passwords)
+- No root login
+- AllowUsers restriction
+- Fail-closed post-quantum key exchange (`mlkem768x25519-sha256` and `sntrup761x25519-sha512@openssh.com`, zero classical `Host *` fallback) across hub, laptop, satellite, routers, Home Assistant appliance, and isolated VM
+
+Yes, post-quantum key exchange — even for a VM that can't access the internet. Because when the quantum computers arrive, they'll find every internal and cross-site door already bolted from the inside.
+
+## VM Isolation
+
+The Ubuntu VM runs on host-only networking (bridge100, 10.10.10.0/24). It can only reach the Mac at 10.10.10.1 — no direct internet access. All external communication goes through the Mac.
+
+This means a compromised VM can't phone haus, can't exfiltrate data, can't join a botnet. The worst it can do is send a strongly worded message to the Mac, which is already watching.
+
+## Secrets Storage
+
+| Location | Purpose |
+|----------|---------|
+| macOS Keychain | Runtime token access |
+| Password manager | Backup copies |
+| VM & Git SOPS (`age1pq1`) + encrypted `SanctumVault` | Post-quantum `ML-KEM-768 + X25519` encrypted secrets |
+
+Secrets are **never** stored in config files, git repos, or environment variables on disk. Every SOPS store is encrypted exclusively to a post-quantum `age1pq1` (`ML-KEM-768 + X25519`) recipient with zero classical `age1` recipient stanzas remaining. Root CA private keys never reside in plaintext on active runtime filesystems — once leaf certificates are minted, the CA keys go into encrypted cold storage. Runtime HTTP probes and Keychain writers pass credentials strictly over standard input (`-H @-` via `sanctum_pq_curl` and `security -i`), backed by a monotonic CI ratchet, so credentials never appear in a local `ps` listing.
+
+<Aside type="danger">
+If you find a secret in a git repo, something has gone wrong. Rotate it immediately, then figure out how it got there, then have a quiet word with whoever committed it. Possibly yourself. Especially yourself.
+</Aside>
+
+## Disk encryption on a Mac that runs alone
+
+FileVault protects the disk of a stolen Mac. On a Mac without a keyboard it has a price: after a power cut the Mac waits at a password prompt, and everything stays dark until somebody types it.
+
+Turn FileVault on for each laptop. For a Mac mini that runs alone, these things help:
+
+- **A planned restart:** `sudo fdesetup authrestart` restarts 1 time without the prompt.
+- **After a power cut:** since macOS 26, a Mac with Remote Login on takes the password over SSH from the local network, and then it starts the rest.
+- **A second volume for the keys:** it is encrypted on its own, and it opens after the start. [Vault Armor](/architecture/vault-armor/) is how Sanctum does this.
+
+## PII Anonymization
+
+The local router has a filter that takes personal data out of a request. **It covers 1 destination: OpenRouter.** Requests to Anthropic and to Google do not pass through it. They go as you wrote them.
+
+On a new install the filter has nothing to do yet. No setup step adds an OpenRouter model, and the local models never leave your Mac. It starts to work when you add such a model to the router yourself.
+
+### How It Works
+
+When the destination is OpenRouter, the router (port 4040):
+
+1. Reads the text of the messages, the tool descriptions and the tool arguments
+2. Sends that text to a local program, `sanctum-presidio`, which finds personal data and puts a placeholder in its place
+3. Sends the changed request to OpenRouter
+4. Puts the real words back in the answer
+
+### What Gets Scrubbed
+
+| Entity | Example | Replacement |
+|--------|---------|-------------|
+| Person names | `John Smith` | `<PERSON_1>` |
+| Email addresses | `support@sanctum.run` | `<EMAIL_ADDRESS_1>` |
+| Phone numbers | `514-555-1234` | `<PHONE_NUMBER_1>` |
+| Credit cards | `4111-1111-1111-1111` | `<CREDIT_CARD_1>` |
+| Government numbers | `123-45-6789` | `<US_SSN_1>` |
+
+A filter like this does not find everything. A name in small letters, a phone number from outside North America, a nickname, a street or a story can pass, and each of them can tell who you are. If a prompt must stay private, ask a local model.
+
+### What Is Not Affected
+
+- **Anthropic (Claude)**: goes as written, straight to the provider
+- **Google (Gemini)**: goes as written, straight to the provider
+- **Local models** (the council on your Mac): never leave the Mac
+
+### When the filter does not answer
+
+The router refuses the request. It does not send it without the filter. The filter is a small program on your Mac, on ports 5001 and 5002, and `sanctum haus status` shows if it is up.
+
+## Post-Quantum & Crypto-Apocalypse Defense (S1–S4)
+
+Mathematical breakthroughs rarely wait for industry migration schedules. Sanctum is engineered against four escalating cryptographic failure scenarios — not just RSA or ECC falling to a quantum computer, but even a worst-case collapse of modern lattice schemes:
+
+| Scenario | Threat | Sanctum Defense |
+|---|---|---|
+| **S1 — RSA broken** | Shor / factoring breakthrough | **Zero RSA anywhere** — all active certificates are ECDSA (`P-256` / `P-384`) or `ML-DSA-65`; `sanctum haus` mints ECDSA `P-384` (365-day leaves). |
+| **S2 — ECC broken** | Discrete-log breakthrough (P-256 / Curve25519) | Strict **`SANCTUM_TLS_KX=hybrid-only`** **`X25519MLKEM768`** TLS 1.3 (`rustls` + `aws-lc-rs`, classical-only handshakes refused at TCP/TLS accept) across **all five Sanctum TLS listeners** (`:1111`, `:4078`, `:4040`, `:1337`, and satellite `:6502`), post-quantum-only Cloudflare QUIC origin tunnel (`TUNNEL_POST_QUANTUM=true`) + TLS 1.3 edge floor, post-quantum **`age1pq1`** (`ML-KEM-768 + X25519`) SOPS secret stores at rest, hybrid WireGuard across every Tailscale 1.106+ node, and zero-fallback **`mlkem768x25519-sha256` / `sntrup761x25519-sha512@openssh.com`** SSH KEX + hybrid **`ssh-mldsa44-ed25519`** auth. |
+| **S3 — Lattices broken** | Structural break of ML-KEM / ML-DSA | Hybrid combiners retain full classical + symmetric security; **NIST FIPS 205 `SLH-DSA-SHA2-128s`** stateless hash-based composite signatures in `sanctum-vault` (`ed25519+slh-dsa-sha2-128s`) and the `sanctum-cli` mesh signer (`CompositeSlhDsaEd25519Signer`). |
+| **S4 — Crypto Apocalypse** | Simultaneous RSA + ECC + Lattice collapse | Pure symmetric & information-theoretic layers: **`sanctum-pq-terminator --psk-file`** (256-bit out-of-band PSK `AES-256-GCM` + `HMAC-SHA256` outer tunnel), **`sanctum-vault-armor` v2** (information-theoretic `GF(256)` Shamir symmetric witness layer alongside TOPRF + ML-KEM-768), **`sanctum-vault` `X-Wing-S4-v2`** triple-family combiner + `RecoveryContainerV2` (independent per-recipient KEKs + offline 256-bit device mix key), and AES-256-GCM + Argon2id backups. |
+
+The posture sentence is lattice hybrids for key exchange, hash-based signatures for infrequent mesh manifests, and symmetric S4 as the backstop. TLS 1.3 and SSH authentication stay on the lattice hybrids in the table above. A new mesh identity signs with Ed25519 plus `SLH-DSA-SHA2-128s`. A manifest signed with Ed25519 alone still verifies. The haus is not lattice-free. `sanctum crypto audit` prints that sentence next to the four scenarios, and a separate check fails when this node cannot mint the composite.
+
+Verify live posture on any node at any time:
+
+```bash
+sanctum crypto audit          # human-readable 4-scenario scorecard
+sanctum crypto audit --json   # machine-readable telemetry
+sanctum crypto audit --strict # fail-closed CI / watchdog gate
+```
+
+## Seven Layers, One Haus
+
+Count them again. No internet for the VM, a firewall on every Mac, hardened SSH, encrypted secrets, daily rotation, bound interfaces, scrubbed PII. Pull any one layer and the others take the weight. That is the whole design. Security here is not a wall. It is a stack of imperfect layers, each covering for the last, watched by a haus that does not sleep and a [council](/architecture/agents/) that reconvenes on every reboot.
+
+So the auditor can stop deciding. Impressed and alarmed was always the right answer.

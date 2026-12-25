@@ -1,0 +1,249 @@
+---
+title: "2026-12-08: The NSA Said Now, and the Cable Nobody Pulled"
+description: "Applying the NSA's December 2026 post-quantum advisory to a haus: an inventory, a brain that refuses TLS 1.2, a hybrid-only switch shipped turned off on purpose, a replay gate that compares a model's answers before and after, a tailnet counted peer by peer, a gateway that ran from its build folder, a log rotation that lost a day of evidence, and a deploy window that kept closing for a reason that was not the cable."
+heroImage: "./images/hero-2026-12-08-the-nsa-said-now-and-the-cable-nobody-pulled.jpg"
+heroPrompt: "Hand-drawn graphite pencil and fine technical ink drafting illustration on a deep obsidian-charcoal dark background, wide 16:9 landscape composition: a small square aluminum computer on a dark wooden workbench with one thick braided cable firmly seated in its rear socket, the connector ringed by a soft teal glow, an antique brass padlock whose body is an intricate woven lattice of fine rods leaning against the machine, and a lean Abyssinian cat sitting upright beside it, staring down at the cable with suspicion. Clean precise pencil lines, hand-drawn feel, a single localized teal accent halo on the connector only, cinematic sci-fi concept art, no text, no words, no letters, no numbers."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![A pencil sketch on dark paper of a small aluminum computer with one thick cable firmly seated and glowing teal at the connector, a brass lattice-work padlock leaning on the case, and an Abyssinian cat glaring at the cable that everyone blamed and nobody pulled](./images/hero-2026-12-08-the-nsa-said-now-and-the-cable-nobody-pulled.jpg)
+
+On December 2 the NSA told America's national security systems to start moving to post-quantum cryptography now.
+
+We are a Mac mini at home. Nobody at Fort Meade is waiting for our compliance report. We read the advisory anyway, because the threat it describes does not check your clearance first: traffic recorded today under a classical key exchange can be opened the day that key exchange breaks. Harvest now, decrypt later. A haus that carries its family's messages, its cameras and its models' private thoughts has things worth harvesting.
+
+So we did the homework. Four days, one inventory, one changed listener, one switch shipped off on purpose, and one evening lost to a cable that nobody pulled.
+
+## Six actions, two readings
+
+The advisory is PP-26-4956, "Immediate Actions to Push Toward Post-Quantum". It lists six actions: inventory where cryptography is used, move to TLS 1.3 with approved profiles, plan post-quantum roots of trust, sort out certificates and code signing, update software until no classical default is left, and detect, live, what is still classical.
+
+It is written for systems that owe CNSA 2.0 to the letter: ML-KEM-1024, ML-DSA-87. We kept two readings apart on every line. **Intent**: is the thing inventoried, on TLS 1.3, using a hybrid key exchange, patched and watched? A gap there is a real gap. **Letter**: do the parameters match CNSA 2.0? A gap there is a choice.
+
+We made that choice once and wrote it down. The haus stays on `X25519MLKEM768`, the hybrid that browsers and phones offer today. The ML-KEM-1024 hybrids would lock out every stock client in the building, starting with the operator's own phone. In the inventory those lines read "below CNSA", never "vulnerable".
+
+The inventory took one night and seven read-only agents. Six of them hit a usage limit before reporting and went quiet without a word, which is its own lesson about swarms. Their evidence files survived. A reviewer then checked 78 claims of the first draft against the live system and corrected 16.
+
+## One listener still spoke TLS 1.2
+
+Four TLS listeners in the haus already preferred the hybrid, and three of them accepted TLS 1.3 only. The fourth was the local brain on `:1337`. Asked nicely, it would still shake hands in a protocol from 2008:
+
+```bash
+curl --tls-max 1.2 --cacert ~/.sanctum/certs/ca.crt \
+  --cert ~/.sanctum/certs/clients/canary.crt \
+  --key  ~/.sanctum/certs/clients/canary.key \
+  https://127.0.0.1:1337/health
+# before: TLSv1.2 / ECDHE-ECDSA-CHACHA20-POLY1305, HTTP 200
+# after:  curl: (35) … tlsv1 alert protocol version
+```
+
+Before closing that door we read who walks through it. Thirteen scheduled or long-running callers: eight on Apple's curl, two on a current Python, three on rustls. All of them speak TLS 1.3. The only casualties are hand-run tools on the system Python, which tops out at TLS 1.2.
+
+One of those earned a line in the release notes. It is a bridge on the [satellite](/architecture/satellite-runtime/), which runs a brain of its own. That brain waited until the bridge had moved. A breaking change you announce is a migration. One you don't is an outage.
+
+## The switch we shipped turned off
+
+The same release carries `SANCTUM_TLS_KX=hybrid-only`. It makes a listener refuse any client that does not offer the hybrid, which is the letter of "no classical default left". We shipped it off.
+
+Here is why. Apple's `/usr/bin/curl` speaks TLS 1.3 and offers no ML-KEM. Every bare `curl` in a haus job is that curl. Eight probes use it against the brain, and two of them do more than look: the council guardian checks every 60 seconds and restarts the brain after three failures, and Qui-Gon's doctor heals whatever it believes is dead. Flip the switch today and the guardian fails its handshake, counts to three, and restarts a perfectly healthy brain. Then it does it again.
+
+A haus that locks out its own smoke detector has not become more secure. The probes move to a curl that speaks the hybrid first. The switch comes after.
+
+Until then the two front doors keep a list. Each accepted handshake is logged with its key-exchange group, and a classical one is a warning:
+
+```
+WARN tls accepted without post-quantum key exchange … version=TLSv1_3 group=X25519
+INFO tls accepted … version=TLSv1_3 group=X25519MLKEM768
+```
+
+The first warning came within a minute of the restart. It was us, checking with Apple's curl. That list is the sixth action of the advisory in two lines of log: when the warnings stop, the switch can flip.
+
+## Same answers, or it goes back
+
+A TLS change should not alter what a model says. "Should not" is a belief, so the deploy has a gate that measures it. `golden-replay.py` sends a fixed set of prompts at temperature 0, 12 to the brain, 6 to the ablated seat and 5 to the code seat, and keeps every answer: text, reasoning, tool calls, finish reason, token counts.
+
+Two captures of the old build come first. If those two differ, the seat is not repeatable and no comparison across builds means anything. Then the new build answers the same prompts, twice. One different token and the deploy script puts back the binary it kept. The gate is not argued with on the day.
+
+It ran on December 8 at 05:39, three minutes after the brain settled on the new build. Forty-one answers compared, none different: `RESULT: IDENTICAL (18 of 18 cases)` twice for the brain and the ablated seat, and `5 of 5` for the code seat. The old binary stayed in its folder.
+
+## The cable nobody pulled
+
+The brain shares its box with a bigger tenant. When the operator's MacBook is on the Thunderbolt cable, the two machines form [one cluster](/architecture/tb5-cluster-mode/), and the cluster parks the brain to make room. No brain, no restart, no replay. A deploy needs the cluster down.
+
+There is a command for that. It stops the cluster and sets a latch, so the auto-dock leaves it alone. The operator ran it. Eighteen minutes later the latch was gone and the cluster came back. He ran it again. Five minutes.
+
+The log said "cable disconnected" both times, and for one evening we believed the log. Then we read the next line. Each time the link was seen up again within seconds: 34, then 7. A pulled cable stays pulled. Two older events in the same log had stopped a running cluster outright, and the link was back 17 and 6 seconds later.
+
+The daemon asks `ifconfig` for the link every five seconds and gives it three seconds to answer. One timeout, one error or one odd answer, and it concludes the cable left. That single miss releases the latch. All four fell on a heavy load on the same machine, and the second window closed two seconds before our own release build finished. We have not proven that the compile starves the probe. We did not need to: a cable that is really gone is still gone ten seconds later, so the daemon now waits for three misses in a row. The fix shipped in `sanctum-cli` 1.0.15, and the hub's daemon has run it since December 8, 12:53.
+
+The second closure caught the deploy halfway, with the new binary installed and the brain parked again. The runbook has every condition read again before each step. Before the restart, that reading found the cluster running, and the deploy stopped there. The rule was one evening old, written after the first miss.
+
+The fault had one more turn in it. Later the daemon missed a fifth read and stopped the cluster by itself. The brain woke on the new binary. A watcher left for exactly that wake ran the checks and the replay at once. What closed the window twice opened it the third time.
+
+<Aside type="caution" title="Read the line after the alarm">
+For a day the story was "somebody bumped the cable". Nobody had touched it. A log line names an event, and the lines after it say whether the event lasted. It is the same lesson as [Verify Before You Fortify](/operations/2026-07-03-verify-before-you-fortify/), with a shorter cable.
+</Aside>
+
+## The upgrade command, read before it was typed
+
+The public feed tells every install how to take a release: run `sanctum update`. On the hub that line was a trap. Its engines are installed one by one by their own deploy scripts, but it still carried a record of the suite it had started from, and the update read that record as "this node takes the suite". We ran it with `--dry-run` first:
+
+```text
+Step 2a. Sanctum Rust Engine suite (sanctum-rs)
+  would upgrade rust-v1.0.5 -> rust-v1.0.6
+```
+
+Last week's suite, over the morning's work: a brain that still spoke TLS 1.2, restarted, with the sentinels paging afterwards. Nothing was replaced. The update now skips the engine step on an operator hub and says so. The guard is merged and the hub has run it since December 8, 14:56. It is not in 1.0.15: it ships with the next release.
+
+After the release, the same dry run still offered last week's suite. The public feed decides which suite an update installs, not the version of the CLI that asks. We had just written the opposite in our own runbook.
+
+## The mesh, counted
+
+Listeners are half the picture. The tunnels between machines are WireGuard, and Tailscale 1.106 adds an ML-KEM-768 hybrid to that handshake, used only when both ends run 1.106 or later. One stale device keeps its own tunnels classical, and until now nothing showed it.
+
+`sanctum crypto audit` counts the handshake peer by peer. Seen from the hub: six of eight on the hybrid. The two holdouts take Tailscale from a container image, so they follow when that image moves. The chalet was a third until that evening. Its upgrade went through a script that puts the old version back by itself if the node does not return, because restarting the only tunnel to a remote node is otherwise a one-way door. The fleet's SSH made [the same move in October](/operations/2026-10-28-the-fleet-learned-post-quantum-ssh/).
+
+<Aside type="tip" title="Receipt">
+- **Tests (`E`):** five named suites green: MLX Deploy Lane `259/259`, Rust Suite Pack Lane `209/209`, PQ Terminator Deploy Lane `44/44`, Golden Replay `24/24`, Tailscale Upgrade Rollback `54/54`. The replay gate on the live seats: `41/41` answers identical across the two builds.
+- **Live state (`D`):** the brain, the proxy and both front doors run `sanctum-rs@c3cc8f5` since December 8, 07:43. All four listeners refuse TLS 1.2 and serve the hybrid, and `pqc-status.sh` finds every probed hop at its expected posture.
+- **Shipped (`M`):** [`sanctum-cli` v1.0.15](https://github.com/sanctum-haus/sanctum-cli/releases/tag/v1.0.15) and the Rust Engine Suite [`rust-v1.0.7`](https://github.com/sanctum-haus/homebrew-sanctum/releases/tag/rust-v1.0.7), every binary signed with Developer ID and accepted by Apple's notary service before it went public. The haus's three nodes run 1.0.15, and the public feed has named both releases since December 8, 14:55. The satellite's engines followed once its bridge had moved.
+</Aside>
+
+The advisory asks for more than this, and the rest is on a dated list with an owner beside each line. One of those lines closed on [December 11](/operations/2026-12-11-hybrid-only-doors-and-every-node-in-lockstep/), when the listeners stopped taking the classical fallback. We spent four days getting ready for a computer that does not exist yet, and one evening losing to a probe with three seconds of patience. Only one of those two was a real problem this year.
+
+## Annex: three more off the list
+
+Between 23:30 and a little after midnight, three more lines came off that list. Two of them were faults nobody had gone looking for.
+
+### The gateway nobody installed
+
+The brain has a front desk: a small router on `:8055` that passes each request to the right model. Going through the binaries for the inventory, we found it was the only running service whose executable sat inside a Rust build folder. No installed copy, no record of the build. Every release build in that folder changed what the job would run at its next start, and on December 8 two of them did, at 07:58 and again at 23:18. Nothing broke, because nothing restarted. That is luck, not a deploy.
+
+It now has the lane the other three services have. One script writes its binary, and it refuses a build that is unstamped, dirty or unpushed. It starts the new build and the old one on a spare port first, with the job's own arguments, then follows the new process through a launchd respawn for up to 50 seconds before it believes the restart. Each install leaves a manifest in the haus's config repo, and the binary itself stays out of git, for [the reason September taught us](/operations/2026-09-11-the-binary-that-came-back/). A sentinel reads the file, the manifest and the running process every 15 minutes and pages when they disagree. And when there is no installed copy, the launcher now refuses to start instead of running whatever the build folder holds: exit 78, one line saying why, and a page from the sentinel on its next pass.
+
+Checking the router turned up a second fault. It asks for a bearer token on its model endpoints only when it has one, and the token file it reads was not there. Any process on the machine could call it. The operator's MacBook still had its copy. That copy went back in place, the two files matched by hash, and nobody printed the token along the way. Since 23:44 the router answers 401 without the token, 401 with a wrong one, and 200 with the right one.
+
+### The log that lost a day
+
+Detection, the advisory's sixth action, lives in logs: each handshake the front doors accept, with its key-exchange group. A log is evidence only while it lasts, so the doors' logs needed a rotation. Reading the rotation the haus already ran, we found it eating evidence elsewhere.
+
+It moved a large log aside and compressed it. That works for a program that reopens its log. A launchd job does not: launchd opens the file once and holds it. After the move and the compression, the job keeps writing into a file that no longer has a name, and no new log appears until the job restarts. On December 5 that took the brain's own log. The archive stops at 09:48 UTC, the next file starts at 08:30 UTC the following day, and in between the proxy's log names the brain 423 times. Those folders held 215 logs that belong to launchd jobs, each one rotation away from the same hole.
+
+Rotation now reads every job definition first. A log that a job holds gets copied, compressed and emptied in place, so the job keeps writing into the same file. The doors' logs get the same treatment. And `pqc-status.sh` reads the compressed archives too, so a rotation before dawn no longer empties the list of classical callers that the switch is waiting on.
+
+<Aside type="tip" title="Receipt, after midnight">
+- **Tests (`E`):** four named suites green: Sanctum Server Deploy Lane `89/89`, Sanctum Server Sentinel `39/39`, Log Rotation `15/15`, PQC Status Probe `64/64`. Each one fails against the code it replaced or against a deliberately broken copy of it.
+- **Live state (`D`):** the router on `:8055` runs its installed copy, build `9f00ee1`, since December 8, 23:30, and has required its token since 23:44. The sentinel has run every 15 minutes since 23:51 and found the router in agreement with its record each time.
+- **Merged (`M`):** the router's lane, its sentinel, the launcher that refuses and the rotation fix are in the haus's config repo, each with its suite registered in the test runner.
+</Aside>
+
+## Annex 2: the keys on the command line
+
+The advisory is about key exchange, and so is most of this note. One line of the inventory was about something plainer: where a key sits while a script uses it.
+
+A command line is public on a Mac. Any process of any user can list every running program with its arguments, and a program that takes a key as an argument shows it for as long as it runs. The haus's rule has been "stdin only" since August. The first fixes went to the heal actions that rotate the model provider's key. After them, a search through the tracked scripts still found 51 lines in 26 files that broke the rule: tokens in `curl` headers, keychain values in `security` commands, a few in URLs.
+
+### The list that only shrinks
+
+Fixing 51 lines in one night would mean testing none of them properly. So the first change is a suite that reads every tracked script and compares what it finds with a written list. A new key on a command line fails it. A fixed line has to come off the list in the same commit. The list can only get shorter.
+
+Then the fixes went by how often each script runs. The busiest was the screen-time liveness push, which tells the automation box every minute that the hub's curfew loop is alive. It sent the box's token as a `curl` argument, about 1,440 times a day. The token now goes to `curl` on stdin, and the push has a suite of its own for the first time. Next came a sentinel that checks every five minutes whether the firewall's count of online devices matches the network's own table. It asked the firewall bridge, the service the curfews run through, with the bridge's token as an argument, about 288 times a day. The script has no seam for a test, and its last step sends an alert, so its suite cuts that one check out and runs it alone, against fakes; no test run can page anyone. Then the mirror that copies the backup heartbeats to the off-site eye every 15 minutes, now over the `curl` that offers the hybrid key exchange, with a suite of its own too.
+
+### What `security -i` reads
+
+Keychain writes are harder. `security add-generic-password -w` takes the password as an argument. Given `-w` alone with a pipe, it ignores the pipe and stores an empty password, with exit 0. The haus learned that in September. The working road is `security -i`, which reads whole commands from stdin.
+
+The helper that does this had been written against a guess at how `security -i` splits its line. This time we read Apple's source instead, and the guess fell short in three places:
+
+- Inside double quotes, a backslash escapes the next character. The helper had been refusing quotes and backslashes, so a passphrase with a quote in it could not be written at all. It now escapes them.
+- `security -i` reads a command line of at most 4,095 bytes and runs the rest as a separate command. A longer value would have been stored cut short before any check could object. The helper now refuses such a line and writes nothing.
+- `find-generic-password -w` prints the password in hex as soon as one byte is not printable ASCII. The helper reads every write back. A correct write of a value with an accent would have been reported as a failure.
+
+The first live check of those rules went wrong, and it cost more than the night. Its last step tried to change who may read an item that already existed, so `security` asked for permission in a dialog. The hub's screen was locked. The dialog could not show, and the command waited. We stopped it after a minute. A quarter of a second later `securityd`, the daemon behind every keychain on the machine, aborted, and launchd started a new one. A new `securityd` holds every keychain locked, and only a password opens one. Until somebody typed it, the jobs that read a keychain failed: the heartbeat mirror, which paged, the nightly sync, the morning bridge rotation and a token refresh among them. The coding session doing this work lost its login two hours later, most likely for the same reason. The rule now: a `security` command that hangs is waiting for a person. Leave it running and go and get one.
+
+The second check also ran on a throwaway keychain file, never the login keychain, and used fresh items only: quotes, backslashes, `'`, `$`, a tab, accents, a leading dash and 3,800 bytes stored byte for byte. 4,100 bytes and a newline were refused, and nothing was written. The nightly sync that copies secrets from the encrypted store into the keychain now writes through that helper, and counts a write only when it reads back the same.
+
+### The last key of the night
+
+The last fix of the night went to the job that rotates the access token in front of the bridge. Every morning it asks Cloudflare when that token expires, and on most days it stops there. The question was asked with a key to the account, passed to `curl` as an argument. That happened every day, including the days the job did nothing else. On a rotation day the new secret went into three more argument lists: the check that the new token works, and the keychain writes. The key and the secret now reach `curl` on stdin, over the build that offers the hybrid key exchange. The keychain writes go through the same helper and are read back. If one does not read back, the job stops and puts the old token back on Cloudflare's side.
+
+<Aside type="tip" title="Receipt, second annex">
+- **Tests (`E`):** nine named suites green from the live tree: OpenRouter Heal Keys Off Argv `134/134`, Parity Smoke Token Off Argv `28/28`, Argv Secrets Ratchet `32/32`, Screen Liveness HA Push `23/23`, Eye Mirror `29/29`, Keychain Sync From SOPS `44/44`, Bridge Rotate `39/39`, Drift Sentinel Presence `24/24`, PQ Curl `43/43`. Each one fails against the code it replaced and against deliberately broken copies (59 cases, all red), and the ratchet's own nine cases behave as designed.
+- **Live state (`D`):** the first runs after the merge, December 9 from 12:57. The liveness push exits clean every minute. The mirror copied 4 of 4 beats. The sync wrote 0, skipped 7 and failed 0. The bridge rotation found 32 days left and stopped. The model audit reached 12 of 12 models on its second run; the first timed out on one. Drift-sentinel's presence check, run once from the merged file against the live bridge, took its sample with no finding. Its scheduled runs do not reach that code yet: the line that finds the bridge process no longer matches the bridge's name, a separate fault now on the list. Parity-smoke's first run is at 03:00.
+- **Merged (`M`):** the seven fixes, the helper, the ratchet and its list are in the haus's config repo, each suite registered in the test runner. The list only gets shorter.
+</Aside>
+
+## Annex 3: the bridge nobody chose
+
+Every curfew in the haus passes through one small program: the Firewalla bridge, on loopback `:1984`, which turns screen-time's decisions into rules on the network box. It starts in three steps. The job runs a launcher, which is a symbolic link to the shell. The launcher runs a wrapper script. The wrapper starts the installed binary, and a manifest in the haus's config repo says which build that is: one from November 22.
+
+On December 2 at 11:47, a build straight out of cargo was copied over the launcher. Cargo names its output after the crate, and the crate has the launcher's name. From the boot that night, launchd ran that build directly: no wrapper, no manifest, from a commit no record named. Later its file was deleted. The process kept running from a file that no longer existed, so it could be neither recorded nor started again.
+
+The check that should have noticed looked for the process by the installed binary's name. Nothing matched, so it said nothing and exited 0. Drift-sentinel looked the same way: on December 9, before the switch, it reported the bridge down on 179 of its 184 runs while the bridge kept serving. That is the "separate fault" in the second annex's receipt. Just after midnight, at 00:17, another agent's clean-up sweep put the launcher link back. That repaired the chain and set a trap: the next start would run the November 22 build, which nobody had chosen either.
+
+### Which build
+
+The council chose. Six of its seven seats sat, one being out of quota, and they voted 5 to 1 for a fresh build of main. It carries one fix that was never deployed: the bridge clears its error flag after a successful call to the box. [Jocasta](/agents/jocasta/) voted for the November build. Their conditions became the rules of a new lane: try both the new build and the one it would roll back to before touching the live one, compare their answers with the live bridge, write the manifest with the binary, pass the secrets check first, stay outside curfew with the operator present, and put the old build back on any doubt.
+
+One script now writes the bridge's binary and its manifest. It refuses a build that is unstamped, dirty or not on main. It also refuses a launcher that is not the link, a wrapper that does not start the installed file, and a failing permissions check on the secrets. Then it starts each candidate on a spare loopback port, with its own scratch folder and the path of the token file, never the token. Each must answer `/health`, record which file it was started from, and serve an `/export` that hashes the same as the live bridge's: policies, host policies and DNS records, minus the counters that change between two reads. Only then does it install, keep the old binary, and restart the job. The new process has to record the installed file, answer the same, and Force Flow has to report enforcement ready. Otherwise the old binary goes back the same way.
+
+The compare earned its keep before the switch. At 14:45 the bridge exported 587 policies. At the dry run it exported 73. Before trusting either number, we read why. At 14:48 a change of schedule reached the screen-time calendar. Screen-time's own wind-down cleanup took 490 rules off the screens in under six seconds, then lifted device blocks. The bridge had done what it was told. Because the candidates are compared with the live bridge at the same minute, a change like that cannot be pinned on the new build.
+
+### Twenty-five seconds
+
+The operator was at the console, and that evening's curfew was still hours away. The dry run took 29 seconds. Both candidates passed, and the live bridge still answered after them. The switch took 25 seconds, from 15:22:54 to 15:23:19. The bridge now runs build `8740be3`. Its log names that build, its own stamp names it, and its manifest names it. The provenance check now reads that stamp instead of guessing from process names, and a sentinel runs the check every 15 minutes and pages when the three disagree.
+
+The same afternoon turned up a side door. The screen-time worker runs as its own service user, and it reads a small policy file when a change comes in, to know whether a parent has to unlock first. Only the file's owner could read it. So from November 30, every read failed, fifteen times in all, and the worker did the safe thing: it kept the gate on. The file also says on, so nothing slipped through. But switching it off in the file would have changed nothing. The service group can read it now, and the permissions check that runs before every bridge restart lists it.
+
+### The address nobody resolved
+
+Closing the bridge's books turned up one more guard that had been disarmed for weeks. The haus finds its endpoints by name. A small resolver writes the box's address into a shared file every ten minutes, and several tools read it from there. The resolver used to ask the bridge, whose health answer carried the box's address. The Rust bridge answers `{"status":"ok"}` and keeps its discovery in a file of its own. A fallback asked the tailnet for a peer whose name contains "firewalla". Today the tailnet names each site's box after its site, and the fallback matched neither.
+
+So from October 10 at the latest, nothing could find the box. Drift-sentinel's stale-block check, written after two orphaned rules cut an Apple TV off the internet for 28 hours, logged "no box" on 17,337 runs and checked nothing. The heals that clean stale DNS block files on the box had no host to reach. Each of them failed safe, and that is why nobody noticed: "no box" was a warning, not a finding, so 4,977 of those runs were logged clean.
+
+The resolver now asks the tailnet for this site's box by its roster name, never by part of a name. With the hub's box offline, a looser match would have handed the hub the other site's box, and the new suite checks exactly that. Before the address went back, we ran the read-only half of each heal against the box. The device-block chain held 52 rules for 11 policies, every one still backed, and no DNS block file named a group that should be free. So re-arming changed nothing that afternoon, which is what a guard should do on a quiet day. At 15:55 drift-sentinel checked all 11 policies, found no orphan, and logged a clean run. This time the run is clean because it looked.
+
+### The last classical line
+
+One line on the bridge took longer. The bridge talks to the box over SSH, and that session was the last with a classical key exchange. The council's call was to record it until both ends could do better, and on [December 11](/operations/2026-12-11-hybrid-only-doors-and-every-node-in-lockstep/) they could. Detection, the advisory's sixth action, means knowing what is still classical. This one we knew by name.
+
+<Aside type="tip" title="Receipt, third annex">
+- **Tests (`E`):** five named suites green from the live tree after the switch: Firewalla Bridge Deploy Lane `78/78`, Firewalla Bridge Provenance `19/19`, Firewalla Bridge Sentinel `40/40`, Secrets Perms `15/15`, Endpoints Own Box `16/16`. The lane's suite fails against each of 10 deliberately broken copies of the script. Seven of the provenance suite's ten new checks fail against the old check, four of the permissions suite's checks fail against the old list, and 14 of the resolver suite's 16 fail against the old resolver.
+- **Live state (`D`):** the bridge has run build `8740be3` since December 9, 15:23:19, and its running file, its stamp and its manifest agreed at 15:23:31. The sentinel's first run, at 15:24, found them in agreement. Drift-sentinel's runs since 15:25 report no bridge down, and its presence check takes its sample again: 3 of 3 runs by 15:35. The policy file is readable by the service group, and the permissions check passes. The box's address has been back in the endpoints file since 15:54, and drift-sentinel's 15:55 run checked 11 policies, found 0 orphans and logged a clean run.
+- **Merged (`M`):** the lane, the provenance check, the sentinel, the manifest, the permissions fix and the resolver fix are in the haus's config repo, each suite registered in the test runner.
+</Aside>
+
+## Annex 4: the files that were not ours
+
+The same sweep left two faults on the list, and they turned out to be one question asked by two programs: whose files are these? One program could not delete files that belonged to someone else. The other deleted files that were not its own.
+
+### Twelve days behind
+
+The haus runs screen-time at a second site too, with its own engine and its own copy of the rules. Every 15 minutes the hub compares that copy with its own: the front door, the engine, the worker and the Python packages they run on. When they differ, the hub ships its build. A small receiver at the other end installs it, proves it, and keeps the previous build to roll back to.
+
+From November 27 at 14:57, every attempt failed the same way, with a permission error inside the receiver: 440 times in twelve days, and each one paged. The second site kept enforcing its curfews with the build it had. Twelve days of changes never reached it.
+
+The receiver runs as the operator's account. The engine at that site runs as a service user of its own. The packages arrived from the hub with their folders writable by the group, so whenever the engine ran, Python wrote its bytecode caches into them as the service user. At each shipment the receiver sets the running packages aside, and first it has to delete the ones it set aside the time before. It could not delete what another user had created inside them. So it stopped there, before it had changed anything, which is the right place to stop.
+
+Behind that lock sat a second one. The screen-time database had come to belong to the service user, readable by that user alone. The engine resets those permissions every time it starts, and it could, because it owned the file. The receiver backs the database up before it installs anything, and it could not read it. On the hub the same file belongs to the operator, and the service group reads it.
+
+The fix went into the hub, not the receiver. The receiver is pinned by its hash, and changing it means running the install kit at that site as an administrator. The hub now clears the group and world write bits on everything it packs. The check that proves both sides run the same packages hashes paths and contents, not permissions, so the receiver accepts the new shipment as it is. A one-time cleanup at the second site removed the 116 entries the service user had written into each of the two package trees, and gave the database back to the operator, with read and write for the service group. When the engine next starts, its reset will fail, and its code already ignores that failure.
+
+At 16:46 the next pass shipped the build, proved it, and kept the old one to roll back to. The new packages hold nothing the service user wrote, and only their owner can write to them.
+
+### The blocks screen-time never made
+
+R2D2, the haus's repair loop, has a heal for the box. When Force Flow has released a group of devices and a DNS block file on the box still names one of them, the heal deletes it. The previous annex gave that heal its address back, after its read-only half had found nothing to clean. The half that writes was next.
+
+It deleted every block file that named one of the group's devices, whoever had made the block. The box holds blocks screen-time never made, Family Protect blocks among them. On December 9 none of those sat on a device in a screen group, so nothing was at risk that day. Put the same protection on a device in a screen group, and the group's next release would have been enough. R2D2 promotes a heal to a real run after one clean dry run, and the heal would have deleted the protection, logged a clean heal and confirmed that nothing was left.
+
+Now one small module decides, and the heal and its detector both ask it. It allows two deletions. A block file whose policy record is gone is an orphan, the case the heal was written for. A DNS block on exactly one of the group's devices, DNS-only, with no purpose and no tag, is the shape of the rule the bridge makes for screen-time. Everything else stays, and the heal names each block it keeps and why. A record it cannot read stays too. Both programs used to accept any host key that answered at the box's address. They now refuse a box whose key they do not already know.
+
+The tests build a box out of files: fake `ssh`, `redis-cli` and `sudo` that run the heal's own remote scripts against fixture block files and records. Run against that box, the old heal deleted its Family Protect block, a block covering two devices and a device pause. Nine of the new checks fail against the old heal and detector. Then the live heal ran in dry-run mode against the real box, for each of the 13 released groups that list devices: nothing to delete, nothing to keep. The live detector made the same 13 surveys without an error, and the Family Protect blocks, checked on their own, came back "keep".
+
+<Aside type="tip" title="Receipt, fourth annex">
+- **Tests (`E`):** Fleet Sync `94/94`, new in the test runner, and R2D2's tests `109/109`, both from the live tree. The packing check fails against the old packer, and nine of the new ownership checks fail against the old heal and detector. The runner's self-healing part also holds two Qui-Gon label checks that have failed since December 1, before this work. They are on the list.
+- **Live state (`D`):** the second site took the build on December 9 at 16:46, and the scheduled pass at 17:01 found it matching the hub. Neither package tree there holds anything the service user wrote. The heal and its detector have been live since 16:51. R2D2's first cycle after that, at 16:55, ran clean, and the dry run and the detector's surveys above found nothing to delete.
+- **Merged (`M`):** both fixes and their tests are in the haus's config repo, each suite registered in the test runner.
+</Aside>

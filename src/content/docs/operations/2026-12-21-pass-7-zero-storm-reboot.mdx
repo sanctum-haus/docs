@@ -1,0 +1,68 @@
+---
+title: "2026-12-21: Pass 7 and the Zero-Storm Reboot"
+description: "How a seven-seat Jedi Council ruling eliminated the 38-agent RunAtLoad boot storm on macOS 27.3, raised post-quantum tailnet bind budgets to 300 seconds, and replaced fragile cold-boot probes with pinned Apple-native gates."
+heroImage: "./images/hero-2026-12-21-pass-7-zero-storm-reboot.png"
+heroPrompt: "Precision mechanical chronometer escapement and modular obsidian brass bulkhead switches firing in clean staggered sequence instead of chaos, glowing electric teal signal conduit feeding a central cryptographic prism shield with warm amber status filaments locked in harmony on matte deep obsidian dark slate, architectural graphite crosshatching, generous negative space, 16:9, zero text, zero numbers, zero letters, zero logos"
+---
+
+![Fine silver-graphite architectural sketch on deep matte obsidian slate of a precision chronometer escapement and staggered brass bulkhead switches feeding an electric-teal conduit into a cryptographic prism shield with warm amber filaments](./images/hero-2026-12-21-pass-7-zero-storm-reboot.png)
+
+Pass 6 left one door unbolted. At `14:17 EST`, a cold reboot on `manoir` brought all 74 snapshot ports back online, yet load spiked to `95.78` and eight `launchd` agents recorded non-zero exits during the opening three minutes.
+
+The logs pointed straight at the loophole. Our Pass 6 invariant test blocked `RunAtLoad=true` only when `StartInterval <= 900s`, which quietly let 38 hourly, 30-minute, four-hour, daily, and calendar agents launch together at `T+0s` alongside every KeepAlive daemon on the box.
+
+## What the 38-agent storm starved
+
+One hundred thirty-five agents hit the scheduler at the exact same second. That stampede stalled macOS `backgroundtaskmanagementd` and delayed DHCP, local DNS, Tailscale address assignment, and the Linux VM by 160 to 185 seconds, tripping four KeepAlive daemons and four periodic probes.
+
+| # | Cold-boot symptom | Root cause on disk | Pass 7 durable fix |
+|---:|---|---|---|
+| 1 | `pq-terminator` `:1111` exited 1 at `T+146s` | `DEFAULT_BIND_WAIT=120s` expired 39 seconds before Tailscale bound its interface | Raised `DEFAULT_BIND_WAIT` to `300s` (`SANCTUM_PQ_BIND_WAIT_SECS`) with `waited_secs` logging |
+| 2 | `cloudflared` tunnel exited 1 at `T+120s` | `sanctum-tunnel` launched before DNS and outbound `:443` settled | Added a capped 180-second DNS plus WebPKI TLS cold-boot gate and `ThrottleInterval=15` |
+| 3 | `health-tunnel` exited 255 on VM SSH | Direct `ssh` invocation fired before the VM accepted `:22` | Wrapped in `/bin/bash sanctum-health-tunnel-launch.sh` (240s SSH banner wait, `exec ssh`, `ThrottleInterval=30`) |
+| 4 | `signal-cli` crashed 3 times with exit 3 | 45-second wait cap expired 3 times, and LibreSSL rejected Signal's private CA | Raised cap to `180s`, switched to OpenSSL 3 WebPKI probe plus `chat.signal.org` SPKI pin telemetry |
+| 5 | Scorecard flagged a false stale `index.lock` | `post-reboot-scorecard.sh` checked file presence during an active `sanctum-config` push | Polls 8 seconds and checks live `lsof` PID ownership plus 60-second age before failing |
+
+Row four exposed a double trap. Apple's system Python 3.9 links LibreSSL, which could not negotiate modern TLS parameters against `chat.signal.org`, while Signal's private root CA always tripped default WebPKI checks and aborted the grace loop with a false certificate alarm.
+
+## The seven-seat Council ruling
+
+We summoned all seven attested [Jedi Council](/architecture/agents/) seats (`x-sanctum-no-fallback: 1`) to resolve both the allowlist and the tunnel pattern. Six seats rejected a silent reconnect loop in favor of a bounded cold-boot wait followed by `exec ssh` under `KeepAlive=true` and `ThrottleInterval=30`, preserving `launchd` as the single supervisor so real VM or host-key failures always surface loudly.
+
+Every seat backed a default-deny periodic allowlist grounded in disk dependencies:
+
+1. **Zero-storm `launchd` discipline:** Flipped `RunAtLoad=false` across all 38 non-P0 periodic and calendar agents (37 Haus agents plus one Work calendar agent), keeping only verified safety and boot-producer jobs on `P0_BOOT_PERIODIC_ALLOWLIST`.
+2. **Apple-native QoS hygiene:** Added `ProcessType=Background`, `LowPriorityBackgroundIO=true`, and `Nice=10` across all 38 periodic plists so background syncs stay on efficiency cores and never starve WindowServer or APFS I/O.
+3. **macOS 27.3 BTM LWCR parity:** Reloaded `health-tunnel` via `bootout`, symlink refresh, and `bootstrap`, then confirmed zero executable mismatches across all 292 installed plists via `sfltool dumpbtm`.
+4. **Atomic Rust rollout:** Built and tested `sanctum-pq-terminator` (`22/22` release tests, zero clippy warnings) and deployed atomically across `:1111` and `:4078` with live `X25519MLKEM768` handshake proof.
+5. **Permanent regression locks:** Expanded `test_pristine_reboot_invariants.py` from 12 to 16 tests covering all periodic intervals, calendar jobs, SPKI pinning, 300-second Rust bind budgets, and fault-injection waits for every wrapper.
+
+## Live verification and Pass 7.1 follow-ups
+
+The live `15:06 EST` cold reboot passed every headline gate: `sanctum-post-boot` scored `41/41` (`0` fixes), `post-reboot-scorecard.sh` returned `PRISTINE` (`0` hard failures), `sanctum doctor` reached `269/269` operational, and user `launchd` recorded `0` non-zero exits.
+
+Auditing the raw daemon logs beneath the green scorecard caught three post-Pass-7 regressions that we closed in Pass 7.1:
+
+- **Post-exec service probes:** Pinned `cloudflare` to `cloudflared` and `health-tunnel` to `sanctum-health-tunnel` plus `localhost:10101` in `runtime_catalog.yaml`, clearing `drift-sentinel` (`rc=1` to `rc=0`) and stopping watchdog (`:2187`) false three-strike `cloudflare` restarts (`51/51` services healthy).
+- **Native SSH banner probe:** Replaced the system Python stub in `sanctum-health-tunnel-launch.sh` (which starved 218 seconds under `ProcessType=Background` boot load) with native `nc -G 3 -w 2` (`0.017s`) and accurate wait logging. The probe was not the cause: see Pass 8.
+- **Cold-boot gate and SSH retry:** Added `:10101` to `apple-post-boot.sh` core ports when the VM is enabled, added a two-attempt VM SSH retry (`ConnectTimeout=8s`) to `service-graph.py`, ignored `cache/` in `sanctum-config`, and expanded `test_pristine_reboot_invariants.py` to `18/18` (`pre-reboot-check.sh` `14/14`, `0` BTM LWCR mismatches across 292 plists).
+
+## Pass 8: what the `18:36 EST` boot still got wrong
+
+Bert restarted `manoir` again at `18:36 EST`, this time with the one restart command. The shutdown was clean, `53/53` services came back, and no alert reached a phone. The scorecard still showed 1 failure and 1 wait, so we read the logs beneath it.
+
+| # | What the boot showed | Cause | Fix |
+|---:|---|---|---|
+| 1 | The Sonos bridge crashed once | One speaker answered too slowly, and the bridge gave up | It opens its port first, tries 3 times, and keeps the speakers it knows |
+| 2 | The boot marker came at 198 seconds, not 92 | `health-tunnel` and `boot-ready` ran as `ProcessType=Background`, so macOS held each one back about 160 seconds | Both run at normal priority |
+| 3 | The scorecard waited for a log line that was already there | It looked for today's local date, but the log is named by UTC date | It reads every log since the boot |
+| 4 | `proxyd` had lost its post-quantum key exchange, and no check said so | It was built together with a service that brought in a second TLS library | The code names its library, and 3 checks guard it |
+| 5 | The pre-reboot check timed out on `sfltool` | It was not load: macOS had opened a password window, and the check waited for an answer | The restart command asks once, in the terminal, and an unread list is never an ok |
+
+Row 2 corrects Pass 7.1. We had blamed a slow Python probe for the tunnel's 218-second wait. The probe was slow because macOS held back the whole job, so replacing the probe could not cure it.
+
+Row 4 was the serious one. Cargo merges the features of the crates it builds in one command. On `2026-12-20`, `proxyd` was built beside `sanctum-thalamus`, picked up `native-tls`, and used it for every cloud call from `17:52 EST` that day until `20:46 EST` on `2026-12-21`. Those calls were still encrypted, but with a classical key exchange only. The `/health` page reported it the whole time, and nothing read that line.
+
+Now the workspace bans `native-tls`, `deploy-proxyd.sh` refuses to record a build that is not `hybrid-first`, and the reboot scorecard fails on it. Only the next cold boot can prove row 2, because the delay did not happen on every boot.
+
+This chapter continues [Five Reboots and the Wrong Key](/operations/2026-12-19-five-reboots-and-the-wrong-key/). Silence after a reboot is not luck. It is what happens when every background job waits its turn and every daemon gates on the exact socket it needs.

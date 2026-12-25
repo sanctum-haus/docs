@@ -1,0 +1,97 @@
+---
+title: Sanctum Vault Armor (BFU/AFU)
+description: How a headless Apple Silicon Haus boots unattended through a winter blackout while keeping every crown-jewel secret cryptographically locked behind a 2-of-3 blinded threshold witness ring and local ML-KEM-768 post-quantum armor.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![A dark-slate architectural blueprint of a two-strata Apple Silicon vault cube: an always-online BFU rescue ceiling above an xART-sealed AFU vault core, ringed by three witness sockets and a pocket-watch break-glass key.](./images/vault-armor.png)
+
+A winter ice storm snaps the hydro line at 2 a.m. Four hours pass. Power flickers back, the Mac mini chimes in the dark, and nobody is there to type a password. Turn on stock whole-disk FileVault and the machine waits at a pre-boot login screen: blind to Tailscale, unable to warm the cathedral or watch the pipes, until somebody on the local network types the password. Leave FileVault off with an unattended login password on disk and any thief who grabs the aluminum chassis walks out with every secret the Haus owns.
+
+Phones solved this thirteen years ago. Every iPhone splits storage into two cryptographic strata: **Before First Unlock (`BFU`)**, which boots the kernel, radio, and reachability stack immediately after power returns, and **After First Unlock (`AFU`)**, which keeps keys and credentials sealed inside Apple Silicon's `xART` Secure Enclave keystore until authentication succeeds. **Sanctum Vault Armor** (`sanctum-vault-armor`) brings that exact `BFU` / `AFU` split to macOS. Zero USB dongles. Zero custom filesystems. Lockout is mechanically impossible.
+
+## Two strata, zero custom filesystems
+
+Custom encrypted containers fail operators on their worst day. When a bespoke FUSE mount or third-party cipher breaks during an OS upgrade, recovery turns into forensics under stress. Vault Armor refuses that trap. The `AFU` vault is a 100% native Apple Silicon Encrypted APFS volume (`SanctumVault`) inside the existing `disk3` container, backed directly by the Secure Enclave's hardware anti-replay keystore.
+
+| Stratum | Mount | Boot behavior | What lives here | What a stolen chassis yields |
+|---|---|---|---|---|
+| **BFU** (Rescue & Reachability Plane) | `/` and `/System/Volumes/Data` | Boots immediately on AC restore | `macOS`, `sshd`, `tailscaled`, Screen Sharing, `sanctum-vault-armor`, `from=...` forced-command witness key, local `ML-KEM-768` decapsulation key | OS binaries, public configs, a point-eval-only witness key, and a ciphertext envelope |
+| **AFU** (Crown-Jewel Vault) | `/Volumes/SanctumVault` | Locked (`FileVault: Yes`, `Locked: Yes`) until `2-of-3` witness quorum | `~/.sanctum/secrets`, mTLS Root CA + client keys (`certs/`), `pq-terminator` TLS keys, private SSH keys, service credentials and recovery files | **Zero** — hardware AES-XTS media keys remain sealed inside Secure Enclave `xART` |
+
+The `BFU` plane never touches `sshd`, `~/.ssh/authorized_keys`, `tailscaled`, or Screen Sharing. No bug in Vault Armor can brick remote access. Even if every witness on Earth disappears at once, the operator still lands on the box over SSH and unlocks `/Volumes/SanctumVault` with stock `/usr/sbin/diskutil`.
+
+## The cryptographic spine
+
+Naive network-bound disk encryption leaks identity or trusts a single server blindly. Vault Armor does neither. Four primitives stack together so no witness ever learns the vault key, no single witness can unlock or poison recovery, and no quantum adversary recording traffic today can unwrap a stolen SSD tomorrow.
+
+```mermaid
+flowchart LR
+    Boot["Cold Boot (BFU Plane)"] --> Blind["Scalar-Blind Vault Point (r * H)"]
+    Blind --> W1["Witness #1: LAN Router"]
+    Blind --> W2["Witness #2: Off-Site Peer / Cloud Witness"]
+    W1 --> DLEQ["Verify Chaum-Pedersen DLEQ Proofs"]
+    W2 --> DLEQ
+    DLEQ --> Lagrange["Unblind + 2-of-3 Lagrange Interpolation"]
+    PQ["Local ML-KEM-768 Decapsulation (FIPS 203)"] --> HKDF["HKDF-SHA256 + AES-256-GCM (UUID-Bound AAD)"]
+    Lagrange --> HKDF
+    HKDF --> APFS["diskutil apfs unlockVolume (Secure Enclave xART)"]
+```
+
+1. **Blinded `2-of-3` Ed25519 Threshold OPRF.** At initialization, Vault Armor samples a random Ed25519 base point `P` and splits a master scalar `k` via degree-1 Shamir secret sharing over the prime-order subgroup `L` into three shares `(1, k_1)`, `(2, k_2)`, and `(3, k_3)`. On boot, the Mac samples a fresh blinding scalar `r` and sends only `B = r * P` to reachable witnesses. It unblinds their replies `Z_i = k_i * B` by `r^-1` and combines any two shares via Lagrange interpolation to recover `Y = k * P`. Witnesses learn nothing.
+2. **Per-share Chaum-Pedersen `DLEQ` verification.** Every witness carries a public verification point `V_i = k_i * G` pinned in `manifest.json` and returns a non-interactive zero-knowledge proof (`RFC 9497` / `SHA-512` Fiat-Shamir) that `log_G(V_i) == log_B(Z_i)`. Garbage replies fail verification immediately. Vault Armor drops the bad share and falls back cleanly to the remaining quorum pair.
+3. **Post-quantum hybrid key encapsulation (`ML-KEM-768`).** During `init`, Vault Armor encapsulates a 256-bit post-quantum secret with NIST `FIPS 203` `ML-KEM-768`, storing the decapsulation key (`0600`) on the local `BFU` disk and the ciphertext inside `manifest.json`. Compromising two remote witnesses yields nothing without the physical Mac; stealing the physical Mac yields `0/3` threshold shares.
+4. **Hardware UUID-bound `AES-256-GCM`.** The 200-bit Crockford Base32 APFS recovery key (`SVLT-...`) is sealed under `HKDF-SHA256(ikm = Y || ss_pq)` with the APFS hardware `Volume UUID` bound into the `AES-256-GCM` associated data (`AAD`). Volume-swap attacks fail closed.
+
+## Works for any Haus — zero extra hardware
+
+Most households do not own a second cabin. They do not need one. Vault Armor's three share slots map onto gear a normal Haus already runs:
+
+| Share | With a second site | With one site | What holds it |
+|---|---|---|---|
+| **Share 1** (Physical / LAN Witness) | The router | Router appliance (`sanctum-witness.py`, zero pip deps) or Raspberry Pi / NAS | Stays in the building; refuses evaluation once it is revoked |
+| **Share 2** (Off-Site Witness) | A Mac at the second site, over SSH | $0 Oracle/Fly/Cloudflare tunnel witness (`sanctum-vault-armor witness-serve`) or a trusted friend's Haus over Tailscale | Survives physical burglary of the entire haus; revocable in one tap from a phone |
+| **Share 3** (Owner Break-Glass) | A place that the owner chooses | 1Password / Bitwarden / paper fire-safe card | Offline emergency quorum share |
+
+Grab the Mac mini and bolt out the front door: Share 1 stays on the router, Share 2 sits off-site, and the thief holds `0/3` shares. Rip *both* the Mac mini and the router out of the rack during a break-in and two independent defenses slam shut. The owner revokes Share 2 with one tap on a phone, and even a forensic chip-off dump of the router yields `1/3` shares — mathematically indistinguishable from random noise without Share 2.
+
+## Four anti-lockout invariants
+
+Security tools that lock out their own owner are bugs disguised as armor. Four mechanical invariants make lockout impossible:
+
+<Aside type="tip" title="Escrow before seal — verified on disk, proven by rollback">
+`sanctum-vault-armor init` hands the escrow to your password manager (never through `argv`), reads it back, and compares it byte-for-byte **before** writing `manifest.json`. When the password manager rejects a write, `init` immediately runs `diskutil apfs deleteVolume` so an unescrowed lock can never land on disk.
+</Aside>
+
+1. **The `BFU` rescue plane stays untouched.** `sshd`, `tailscaled`, Screen Sharing, and user login remain on standard APFS `Data`.
+2. **Read-back escrow precedes sealing.** No `manifest.json` is written until the escrow is stored and was read back.
+3. **Apple's stock `diskutil` is the escape hatch.** `diskutil apfs unlockVolume SanctumVault` unlocks the volume directly with the escrowed passphrase — even if `sanctum-vault-armor` is deleted from disk.
+4. **A witness can only say no.** Unlike [power-sense shutdown](/architecture/resilience-doctrine/), a revoked or silent witness never calls `shutdown -h now`. While the Haus runs, it changes nothing. It only withholds its share at the next cold boot.
+
+## Operating the armor
+
+`sanctum vault-armor` wraps the Rust binary for everyday inspection, cryptographic self-tests, and live unlock drills:
+
+```bash
+sanctum vault-armor self-test                  # offline TOPRF + DLEQ + ML-KEM-768 suite
+sanctum vault-armor status --probe-witnesses   # live APFS xART state + witness DLEQ check
+sanctum vault-armor lock                       # unmount and cryptographically lock SanctumVault
+sanctum vault-armor unlock --wait 180          # 2-of-3 blinded witness unlock (boot LaunchAgent)
+```
+
+## Symmetric dual-site DAG without opening satellite ACLs
+
+Both `manoir` and `chalet` run `phase2-afu-enforced` Vault Armor, yet Tailscale ACLs intentionally forbid `chalet` from initiating inbound TCP or SSH to `manoir`. Weakening hub isolation to unlock a cabin Mac would trade one attack surface for another. Instead, the two vaults form a strict **acyclic boot DAG** with zero inbound satellite holes:
+
+1. **Cold boot on `manoir`.** `gui/501/haus.sanctum.vault-armor` invokes `/usr/bin/ssh -F /dev/null` with `StrictHostKeyChecking=yes` against `manoir-fw` (`from="10.0.0.0/24",restrict,command=...` on physical LAN — off-LAN Tailscale source IPs and shell commands are rejected at `sshd`) and `chalet` (`restrict,command=...`), unlocks `manoir:/Volumes/SanctumVault` in `2.00s`, and fires `vault-armor-post-unlock.sh` to kickstart secret- and cert-consuming daemons.
+2. **Hub witness + reverse tunnel.** Post-unlock immediately starts `haus.sanctum.vault-armor-witness` (`127.0.0.1:42071/v1/eval`, reading `chalet-share-2.json` from `manoir`'s `AFU` vault) and `haus.sanctum.chalet-witness-tunnel` (`ssh -N -R 127.0.0.1:42071:127.0.0.1:42071 chalet`).
+3. **Headless cold boot on `chalet`.** Because `chalet` runs 100% headless with no Aqua login (`gui/501` absent), `system/haus.sanctum.vault-armor` runs as a system `LaunchDaemon` at boot, querying `chalet-fw` (`from="10.0.0.0/24",restrict,command=...` over `-F /dev/null`) and `http://127.0.0.1:42071/v1/eval` over the hub-initiated tunnel, while `com.tailscale.tailscaled` (`KeepAlive=true`; the watchdog only reports it) holds the mesh online across upgrades. `chalet:/Volumes/SanctumVault` unlocks unattended in `4s`.
+4. **`chalet` waits for the hub instead of giving up.** The DAG means `chalet` cannot finish before `manoir` unlocks and opens the tunnel. On 2026-11-12 at 16:57 `chalet` booted before the hub's tunnel, got 1 of 2 shares, and the one-shot daemon (`KeepAlive=false`) exited, leaving the volume locked behind macOS's "Enter a password to unlock the disk" prompt, which no human password can answer. It stayed locked until somebody looked. Now launchd runs `~/.sanctum/scripts/vault-armor-boot-unlock.sh` under `KeepAlive={SuccessfulExit=false}` and `ThrottleInterval=60`, with a system-only `PATH`. The wrapper exits `0` when the volume already reads `Locked: No`; otherwise it runs `sanctum-vault-armor unlock --wait 180`, which retries witnesses for up to 180 s, and stops any attempt still running at 240 s. launchd relaunches a failed attempt, at most once per 60 s, until the hub's witness returns. The binary's state file and launchd's log live in `~/.sanctum/vault-armor-boot/` (`0700`), so root never writes, chowns or chmods inside the group-writable `~/.sanctum/state` or `~/.sanctum/logs`, where a planted symlink could hand any file to the `sanctum` service account; the old post-unlock chown is gone. The tracked plist is `~/.sanctum/launchdaemons/haus.sanctum.vault-armor.plist`. Verify with `~/.sanctum/scripts/vault-armor-boot-smoke.sh` (read-only; it also checks the daemon itself unlocked the volume since this boot) or `sudo … --drill` (lock, kickstart, require unlock within 240 s and a clean exit).
+
+Rollout completed in two verified waves alongside [Closing the Apocalypse Seams](/operations/2026-10-27-closing-the-apocalypse-seams/), [The Sentinel That Patches the Fleet](/operations/2026-10-22-the-sentinel-that-patches-the-fleet/), and [Sanctum Continuity](/architecture/sanctum-continuity/):
+
+- **Phase 1 — Non-Destructive Shadow Canary (`verified`).** Proved `0/3` local share storage, round-trip break-glass escrow, and `2.00s` `2-of-3` unlock across `manoir-fw` and `chalet` with zero disruption to the 41-service stack.
+- **Phase 2 — Full `AFU` Enforcement (`active` on `manoir` and `chalet`).** `~/.sanctum/secrets` and the recovery files live inside `/Volumes/SanctumVault` with `rm -P` shredded `BFU` originals, `sanctum-boot-ready` gates on `.sanctum-vault-canary.json`, `sanctum-r2-breakglass` resolves symlinked secret directories via `os.path.realpath`, and `sanctum-power` locks `SanctumVault` automatically before low-battery shutdown.
+
+The box still wakes itself in the dark after the ice storm clears. Now, if someone carries it out into the snow instead, the aluminum shell has nothing left to say.

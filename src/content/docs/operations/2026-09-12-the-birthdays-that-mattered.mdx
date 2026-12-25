@@ -1,0 +1,83 @@
+---
+title: "2026-09-12: The Birthdays That Mattered"
+description: "At 20:00, Jocasta paged upcoming events crowded with casual acquaintances and duplicate birthday entries. Fixing the signal ratio required cutting the raw address book dump, deduplicating 1,444 contact entries in Sanctum CRM, and gating briefings on an explicit close friends and family roster."
+---
+
+![Pencil sketch of an open calendar on a dark desk: 5 days each hold a small drawn birthday cake, a thin teal line connects them, and a bundle of letters, a pocket watch and a candle lie beside it](./images/hero-2026-09-12-the-birthdays-that-mattered.png)
+
+At 20:00 EDT on September 12, 2026, [Jocasta](/operations/2026-08-25-the-haus-that-healed-its-senses/) delivered her scheduled evening intelligence briefing over Signal. Right alongside real calendar events sat three unexpected entries:
+
+```
+📅 Upcoming:
+• tomorrow — Work Colleague's Birthday
+• tomorrow — Old Friend's Birthday
+• tomorrow — Colleague's Birthday
+• tomorrow at 10:00 AM - 11:00 AM — First appointment
+• tomorrow at 2:00 PM - 3:00 PM — Second appointment
+```
+
+The briefing had succumbed to noise. Two problems were immediately apparent:
+1. **Casual acquaintance flood**: Bert did not need alerts for a colleague or an old friend, whose contacts had been swept from historic address book imports.
+2. **Duplicate pollution**: The colleague appeared twice—once under `Work Colleague` (a corporate-prefixed contact shell) and once as plain `Colleague`. Because Jocasta limits upcoming items to eight entries, noisy birthdays were crowding out legitimate commitments.
+
+## The Raw Calendar Leak
+
+Tracing the pipeline in [jocasta-preflight.py](/operations/2026-08-20-three-nodes-one-inbox/) revealed the source: `icalBuddy` was invoked with no calendar exclusions:
+
+```python
+cmd = ["icalBuddy", "-n", "-nc", "-b", "", "-iep", "title,datetime,location", "-eep", "notes,attendees,url", rng]
+```
+
+On macOS, the built-in Calendar subsystem synthesizes events for all contacts in AddressBook under a synthetic `Birthdays` calendar. Furthermore, synced Exchange accounts maintain an additional `Birthdays1` calendar. Querying without exclusion pulled every contact across more than 4,000 address book records, generating duplicate entries whenever a contact existed across both stores.
+
+## Making Sanctum CRM Pristine
+
+The solution required cleaning the source of truth in [Sanctum CRM](/operations/2026-08-11-the-archive-that-said-nothing/) rather than patching superficial regexes.
+
+### 1. Contact Deduplication (`crm-make-pristine.py`)
+While deal deduplication had previously landed in `crm-make-pristine.py`, contact records remained un-deduplicated across five disparate ingest streams (Affinity, Apple Contacts, iMessage, WhatsApp, Signal). 
+
+We extended `crm-make-pristine.py`:
+- **Name Normalization**: Strips honorifics and organizational artifacts (e.g. `Work Colleague` normalizes to `colleague`).
+- **Deterministic Keeper Ranking**: Priority ranks entries by Affinity deal identity, presence of birthday, presence of email, and overall populated field count.
+- **Field Merging**: Any non-empty attribute on duplicate records missing on the keeper (such as phone numbers, emails, or birthdays) is copied to the keeper before archiving.
+- **Reversible Archival**: Duplicates are marked `archived_reason = 'dup-contact'` rather than deleted, respecting the master undo ledger in `~/.openclaw/workspace/crm-undo/`.
+
+Running the upgraded pristine pass yielded:
+- **1,444 duplicate contact entries archived**.
+- **3,149 attribute fields merged onto keeper records**.
+- **0 remaining duplicate contact groups** in `v_contact`.
+
+### 2. Close Friends & Family Tiering & Ground Truth Curation
+We established a canonical roster at `~/.sanctum/crm/close_friends_family.yaml` (with example in `sanctum-crm/config/close_friends_family.example.yaml`), a short list of close friends and immediate family.
+
+In optimization passes, we eliminated remaining gaps across the database:
+- **Unicode Accent & Hyphen Folding**: French names differing only by diacritics (e.g. `Étienne Bouchard-Tremblay` vs `Etienne Bouchard-Tremblay`, `Frédéric Côté` vs `Frederic Cote`) were unified. Keeper records were scored to favor accented typography, upgrading 25 keeper names and archiving 121 duplicates while merging 446 fields.
+- **Ground Truth Family Verification**: Corrected initial heuristic oversights against two sources per person.
+- **Pruning Extended Relatives**: Eight unverified extended-relative entries swept in by initial `%surname%` queries were pruned from the roster and untagged in DuckDB.
+- **Close Friends Discovery**: Verified the birthdays of the close friends whose date was in none of the feeds.
+
+### 3. Gated Briefing Delivery
+In `jocasta-preflight.py`:
+1. `icalBuddy` now runs with `-ec "Birthdays,Birthdays1"`, cutting off the 4,000-contact AddressBook firehose entirely.
+2. `get_close_birthdays()` queries `v_contact` in DuckDB, retrieving upcoming birthdays strictly for contacts tagged as `Family` or `Close Friend`.
+3. Dates are resolved with accurate age calculation for full birth years and clean name formatting for year-zero entries.
+
+### 4. Interactive Terminal CLI
+Added `sanctum-crm birthdays [--days N] [--all] [--json]` to inspect upcoming birthdays across the close circle at a glance.
+
+## Live Verification
+
+Re-running `jocasta-preflight.py` and checking the composed briefing confirmed the fix:
+
+```
+📅 Upcoming:
+• tomorrow at 10:00 AM - 11:00 AM — First appointment
+• tomorrow at 2:00 PM - 3:00 PM — Second appointment
+```
+
+Casual acquaintances are gone. Duplicates are gone. And when a close family birthday arrives, it will surface with perfect clarity.
+
+All unit tests pass:
+- `sanctum-crm`: 272/272 tests passed (including contact deduplication and birthdays CLI).
+- `jocasta-heartbeat`: 8/8 tests passed.
