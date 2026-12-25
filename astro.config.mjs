@@ -427,6 +427,7 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2026-12-25: The 130 Tests That Nobody Had Started', slug: 'operations/2026-12-25-the-130-tests-that-nobody-had-started' },
 								{ label: '2026-12-25: The Key Nobody Can Cut Twice', slug: 'operations/2026-12-25-the-key-nobody-can-cut-twice' },
 								{ label: '2026-12-25: The Lock We Try to Pick Every Morning', slug: 'operations/2026-12-25-the-lock-we-try-to-pick-every-morning' },
 								{ label: '2026-12-25: At Noon the Clock Thinks About Tomorrow', slug: 'operations/2026-12-25-at-noon-the-clock-thinks-about-tomorrow' },
