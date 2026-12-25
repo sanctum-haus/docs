@@ -1,0 +1,92 @@
+---
+title: "2026-12-25: The Lock We Try to Pick Every Morning"
+description: "A backup that a bad program can delete is only a suggestion. Why 30 days was the wrong number for the lock on ours, what the tool said when it deleted nothing, and why the backup now tries to break into itself each day."
+heroImage: "./images/hero-2026-12-25-the-lock-we-try-to-pick-every-morning.png"
+heroPrompt: "A sturdy little courier robot stands in front of an open round vault door and holds one heavy strongbox with a fresh wax seal in its arms, while its own reflection in the polished steel door carries exactly the same strongbox. Wide horizontal technical pencil sketch, dark background, clean lines, teal localized accent light on the wax seal only, no text, no letters, no numbers."
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+![Pencil sketch of a small tracked robot that carries a sealed chest to a huge round vault door, and sees itself in the polished steel](./images/hero-2026-12-25-the-lock-we-try-to-pick-every-morning.png)
+
+From today on, a program in our haus tries to break into our own backup every morning, before anybody is awake.
+
+Its first attempts have failed. We are very proud of it.
+
+## A suggestion with a date on it
+
+A program that writes your backup can usually delete it too. It has one key, and the key turns in both directions. That is convenient, and it is also the whole problem.
+
+Bad programs have known this for years. They do not start with your files. They start with the copy, politely, in the night, and only then do they come back for the originals and ask for money.
+
+So a second copy is not enough. One of the copies must be able to say no, even to us.
+
+## Thirty days sounds like a lot
+
+The storage at Cloudflare has a lock for exactly this. You make a rule, and from then on nobody can change or delete a file that is younger than the rule says. Thirty days is a popular choice. It sounds responsible. We had the finger on the button.
+
+Then we asked a boring question: how old are the files?
+
+Our backup program is thrifty. It cuts the haus into pieces, and a piece that is already there is never sent again. That is why the copy of a whole haus takes minutes, and also why the copy of today stands on pieces from June.
+
+The lock counts from the day when a piece arrived. So it guards the young pieces, and the old ones, on which everything stands, walk around without a coat.
+
+| # | In the bucket | What it is | Under a 30-day lock |
+|---|---|---|---|
+| 1 | `data/` | The pieces of all files | Everything from June can go |
+| 2 | `index/` | The list of the pieces | The old lists can go |
+| 3 | `keys/` | The sealed key to all of it | Open since July |
+| 4 | `config` | One tiny file that says what this is | Open since July |
+| 5 | `snapshots/` | One small card for each day | The old days can go |
+
+Look at rows 3 and 4. They came on the first day and never again. Without them, the other 2 gigabytes are a very tidy pile of noise.
+
+So our lock has no date at all. It holds until a person takes it off.
+
+One folder stays open on purpose. In `locks/` the backup program hangs up a sign while it works, and it takes the sign down when it is done. Lock that folder too, and after a week there are 7 signs on the door, each one swearing that somebody is still busy in there.
+
+## The tool that said "complete"
+
+A lock wants to be tested. So we took the command line tool of the same company, pointed it at a file under the lock, and deleted it.
+
+```text
+Delete complete.
+```
+
+We looked into the bucket. The file was still there, in perfect health.
+
+The lock had held. The tool had sent its question, stopped listening, and congratulated itself. Nothing bad happened, and it is still the best argument we know against reading only the last line.
+
+## A burglar on the payroll
+
+A rule on a settings page is a belief. In a year somebody can take it off, for a good reason, on a Friday, and tell nobody.
+
+So the backup now checks the belief each day, right after the copy:
+
+<Steps>
+
+1. It takes 1 small file from each of the 5 places.
+2. It tries to put the same file back where it lies, with the key that it uses every day. The bytes are the same, so nothing breaks if it works.
+3. It must not work. The storage has to answer with a 409, which is the number for "certainly not".
+
+</Steps>
+
+Five places, five times no. If one of them says yes one morning, the program does not enjoy it. It sends one message to a phone, and the message says which door was open.
+
+<Aside type="tip">
+If your backup has a lock, ask it 3 questions. From which day does it count? Which old file does the copy of today still need? And who hears about it when the lock is gone?
+</Aside>
+
+## The annoying part is the feature
+
+A copy that nobody can delete only grows. Ours is small, because it holds the things that a new Mac needs first, and not the films. It says so in good time when the free space comes to an end.
+
+To clean up, a person has to take the lock off, sweep, and put it on again. That takes a few minutes and feels slightly ridiculous. Good. The next one who wants to delete everything should feel ridiculous too.
+
+## Lineage
+
+- [The backup audit of the whole estate](/operations/2026-09-19-estate-wide-backup-audit/): what belongs in a copy, and what nobody had looked at
+- [The Watchdog](/guides/watchdog/): who tells you when something at home is not well
+- [The Constitution](/architecture/constitution/): the other place in this haus where a no is a no
+
+Tomorrow morning it will try again. It has the right key, the right file and the best intentions. We hope it fails.

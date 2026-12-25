@@ -427,6 +427,8 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2026-12-25: The Lock We Try to Pick Every Morning', slug: 'operations/2026-12-25-the-lock-we-try-to-pick-every-morning' },
+								{ label: '2026-12-25: At Noon the Clock Thinks About Tomorrow', slug: 'operations/2026-12-25-at-noon-the-clock-thinks-about-tomorrow' },
 								{ label: '2026-12-25: Everybody Gets the Same Raid', slug: 'operations/2026-12-25-everybody-gets-the-same-raid' },
 								{ label: '2026-12-25: The Brain Stays in Its Chair', slug: 'operations/2026-12-25-the-brain-stays-in-its-chair' },
 								{ label: '2026-12-25: A Jedi Weighs 37 Kilobytes', slug: 'operations/2026-12-25-a-jedi-weighs-37-kilobytes' },
