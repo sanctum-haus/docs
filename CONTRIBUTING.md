@@ -8,7 +8,7 @@ Thank you. A page that misled you is a bug, and we want to know.
 2. Correct the text. GitHub makes your own copy for you.
 3. Send the pull request, and say what was wrong.
 
-No time to write? [Open an issue](https://github.com/sanctum-haus/sanctum-docs/issues/new/choose) with the address of the page.
+No time to write? [Open an issue](https://github.com/sanctum-haus/docs/issues/new/choose) with the address of the page.
 
 ## See your change before you send it
 

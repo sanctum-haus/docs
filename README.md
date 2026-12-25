@@ -7,14 +7,14 @@
   </a>
 </p>
 
-<h1 align="center">sanctum-docs</h1>
+<h1 align="center">The documentation of Sanctum</h1>
 
 <p align="center">
   <strong>The pages of <a href="https://sanctum.run">sanctum.run</a>: how to install Sanctum, how it works, and what broke on the way.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/sanctum-haus/sanctum-docs/actions/workflows/deploy.yml"><img alt="The state of the last publication" src="https://github.com/sanctum-haus/sanctum-docs/actions/workflows/deploy.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/sanctum-haus/docs/actions/workflows/deploy.yml"><img alt="The state of the last publication" src="https://github.com/sanctum-haus/docs/actions/workflows/deploy.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="Words and pictures: CC BY 4.0" src="https://img.shields.io/badge/words_and_pictures-CC_BY_4.0-blue"></a>
   <a href="LICENSE-CODE"><img alt="Code: MIT" src="https://img.shields.io/badge/code-MIT-blue"></a>
 </p>
@@ -22,7 +22,7 @@
 <p align="center">
   <a href="https://sanctum.run/getting-started/quick-start/">Quick start</a> ·
   <a href="https://sanctum.run/getting-started/troubleshooting/">Troubleshooting</a> ·
-  <a href="https://github.com/sanctum-haus/sanctum-docs/issues/new/choose">Report a mistake</a>
+  <a href="https://github.com/sanctum-haus/docs/issues/new/choose">Report a mistake</a>
 </p>
 
 [Sanctum](https://sanctum.haus) is a private AI council on a Mac that you own. This repository holds its documentation. The program is in [sanctum-cli](https://github.com/sanctum-haus/sanctum-cli).
