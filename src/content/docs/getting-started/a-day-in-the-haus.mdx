@@ -45,7 +45,7 @@ Behind it, [the watchdog](/guides/watchdog/) has already checked every service i
 
 ## 09:30: the secrets get counted
 
-A drift check compares the three places a credential is allowed to live (1Password, the encrypted store on the VM, the Mac keychain) and shouts if they disagree. See [the trifecta](/architecture/secrets-trifecta/) for why there are three and why that is fewer than it sounds.
+A drift check compares the Mac keychain with the encrypted store, and repairs the keychain when they disagree. A third copy sits in 1Password as the backup, and a note lands on the dashboard when it is behind. See [the trifecta](/architecture/secrets-trifecta/) for why there are three and why that is fewer than it sounds.
 
 ## Morning: a kid gets the internet back
 
@@ -63,9 +63,9 @@ Nothing about the configuration changes between those two jobs. Same agents, sam
 
 A coder seat loads on the GPU. [The router](/architecture/dynamic-model-routing/) decides per request whether a question stays on a local MLX model at $0 per token or goes to a frontier model with a key that we control. A question to Claude or Gemini [leaves as it was written](/operations/privacy/), so the private ones stay local. When a path fails, [the fallback chain](/architecture/fallback-continuity/) walks down it without losing the conversation.
 
-## 18:00: the day's honest number
+## 18:00 on a Sunday: the week's honest number
 
-The screen-time digest arrives by Signal and push: the day in numbers, how many overrides were burned, and where the time went. It is not a shaming device: it is the clinical difference between *I think they were on YouTube too long* and a timestamped receipt.
+The screen-time digest arrives on Sundays, by Signal and push: the week in numbers, how many overrides were burned, and where the time went. On a Tuesday like this one, we look in the app. It is not a shaming device: it is the clinical difference between *I think they were on YouTube too long* and a timestamped receipt.
 
 ## Evening: the doors close
 

@@ -13,7 +13,7 @@ Alex had a series on the TV and a game on his phone at the same time. The old [s
 
 The parent request was compact and specific: count the hours per kind of app, early enough to suggest another activity. That's not a dashboard; that's an intervention trigger. The system has to count minutes per category per kid, notice patterns, and hand Force Flow enough signal to do something gentle about it — a Sonos nudge, an override, a parent notification — before anyone has to raise a voice.
 
-Doing that right meant _not_ committing to a Firewalla model. The haus runs a Purple today, a Gold Pro tomorrow, and something else three years from now when Firewalla ships a device that runs Doom. The library sits above the hardware.
+Doing that right meant _not_ committing to a Firewalla model. The haus began on a Purple, runs a Gold Pro today, and will run something else three years from now when Firewalla ships a device that runs Doom. The library sits above the hardware.
 
 ## Architecture — three layers, one protocol
 
@@ -37,7 +37,7 @@ Doing that right meant _not_ committing to a Firewalla model. The haus runs a Pu
   </Card>
 </CardGrid>
 
-The whole thing is 964 lines of Python, 42 pytest cases, and zero async dependency if you import only the aggregator. The connector is the only async piece, and it's the only piece that knows which Firewalla is in the rack.
+The library is small, pure Python, with zero async dependency if you import only the aggregator. The connector is the only async piece, and it's the only piece that knows which Firewalla is in the rack.
 
 ### The three layers, stacked
 
@@ -50,7 +50,7 @@ The whole thing is 964 lines of Python, 42 pytest cases, and zero async dependen
 │  ActivityConnector protocol                             │
 │   ├── NullConnector          (tests, no-hardware envs)  │
 │   ├── FirewallaBridgeConnector (byte-delta, all models) │
-│   └── [Gold Pro FlowConnector to come]                  │
+│   └── FirewallaFlowConnector   (categories, /flows)     │
 ├─────────────────────────────────────────────────────────┤
 │  Firewalla bridge :1984  /hosts, /host/:mac, /flows     │
 └─────────────────────────────────────────────────────────┘
@@ -107,7 +107,7 @@ family:
         daily_warn_after_events: 2
 ```
 
-`evaluate_thresholds()` takes the limits dict and the current minute counts, and returns a list of `ThresholdDecision` objects. The caller — Force Flow — decides what to do with each decision. A `NUDGE` becomes a Sonos announcement; a `HARD_STOP` becomes a Force Flow override; a `DIVIDED_ATTENTION` past the warn threshold pings the parents. Nudge marks don't re-fire: once the system tells Alex "you've done an hour of video," it doesn't repeat that line every 30 seconds, which would make both of us hate the Sonos.
+`evaluate_thresholds()` takes the limits dict and the current minute counts, and returns a list of `ThresholdDecision` objects. The caller — Force Flow — decides what to do with each decision. Until a parent arms the caps (`activity_caps_enforce: true` in `devices.yaml`), a `NUDGE` and a `HARD_STOP` only write a line in the log. Armed, a `NUDGE` is a private iMessage to the child first and a Sonos announcement second, and a `HARD_STOP` blocks the category on the child's devices. A `DIVIDED_ATTENTION` past the warn threshold pings the parents either way. Nudge marks don't re-fire: once the system tells Alex "you've done an hour of video," it doesn't repeat that line every 30 seconds, which would make both of us hate the Sonos.
 
 ### The dispatcher
 
@@ -123,11 +123,11 @@ The dispatcher itself is a ten-line function (`activity/dispatcher.py`) that rou
 
 | Action | Handler | Effect |
 |---|---|---|
-| `NUDGE` | `_activity_on_nudge` | Sonos TTS in the configured warning rooms |
-| `HARD_STOP` | `_activity_on_hard_stop` | `_block_services` across every MAC the kid owns, plus a `/notify` to parents |
+| `NUDGE` | `_activity_on_nudge` | An iMessage to the child, then Sonos TTS in the configured warning rooms (armed only) |
+| `HARD_STOP` | `_activity_on_hard_stop` | `_block_services` across every MAC the kid owns, plus a `/notify` to parents (armed only) |
 | `DIVIDED_ATTENTION` | `_activity_on_divided_attention` | `/notify` to parents once the daily event threshold is crossed |
 
-Per-day state (which nudge marks have fired, how many divided-attention events today, which groups have already hit hard-stop) lives in three in-memory dicts that are pruned whenever the date rolls over. If Force Flow restarts mid-day the state resets, which means Alex could theoretically get nudged at the same minute mark twice — acceptable for a Sonos reminder, and the hard-stop side is idempotent thanks to the block-services contract.
+Per-day state (which nudge marks have fired, how many divided-attention events today, which groups have already hit hard-stop) lives in a few in-memory dicts that are pruned whenever the date rolls over. If Force Flow restarts mid-day the state resets, which means Alex could theoretically get nudged at the same minute mark twice — acceptable for a Sonos reminder, and the hard-stop side is idempotent thanks to the block-services contract.
 
 ### The evaluate endpoint
 
@@ -138,11 +138,8 @@ GET /screen/activity/evaluate?dry_run=1
 Returns a per-member dict of decisions that _would_ be dispatched given the current DB state. `dry_run=1` skips Sonos / block / notify entirely. Without `dry_run`, the endpoint fires the real handlers and returns the same dispatch summary. The test harness uses `dry_run=1`; the parent dashboard can use either.
 
 <Aside type="note">
-Both the library dispatcher (10 unit tests) and the Force-Flow-wired path
-(10 E2E harness cases in `tests/test-activity-tracking.sh`) are green.
-When the Gold Pro starts feeding real per-category data, the dispatcher
-begins firing without any code change — the connector is still the only
-piece that sees the hardware.
+The dispatcher never sees the hardware. The connectors are the only
+pieces that do, so a new Firewalla changes a connector and nothing else.
 </Aside>
 
 ## The two panels
@@ -155,10 +152,10 @@ Two different readers, two different views, one API.
 
 | State | Threshold | Colour |
 |---|---|---|
-| OK | under the first nudge mark | green `#34c759` |
-| Nudge | past the first mark, still climbing | amber `#f59e0b` |
-| Capped | hit `hard_stop_at` | red `#ff3b30` with `PLAFOND` chip |
-| Divided attention | 2+ entertainment groups live in last 5 min | purple `#af52de` banner above the rows |
+| OK | under the first nudge mark | green |
+| Nudge | past the first mark, still climbing | amber |
+| Capped | hit `hard_stop_at` | red with `PLAFOND` chip |
+| Divided attention | 2+ entertainment groups live in last 5 min | amber banner above the rows |
 
 The card is one component. It doesn't know about Firewalla models, connectors, or SQL. It knows about the API, because the API is the product contract.
 
@@ -200,24 +197,23 @@ Force Flow wiring and can be swapped without changing the decision rules.
 
 ## Which Firewalla?
 
-This is the product question, and it has a direct answer: the library doesn't care. A connector is ~100 lines of Python that implements `observe()`. We ship the generic one today.
+This is the product question, and it has a direct answer: the library doesn't care. A connector is ~100 lines of Python that implements `observe()`. We ship two today, and they run side by side.
 
 | Connector | Status | Fidelity | Notes |
 |---|---|---|---|
 | `NullConnector` | Ships | Zero | Tests and no-hardware installs. `observe()` returns `[]`. |
 | `FirewallaBridgeConnector` | Ships | **Per-MAC activity only** — can't tell YouTube from Crunchyroll | Polls `/hosts` flowsummary; works on every Firewalla model the bridge speaks to |
-| `FirewallaFlowConnector` | Planned | Per-destination, DPI-classified | Requires the Gold Pro's richer P2P endpoint or the MSP cloud API |
+| `FirewallaFlowConnector` | Ships | Per-destination, classified by hostname | Reads the box's flow log from the bridge's `/flows`. An unreachable feed records nothing |
 | `DnsTailConnector` | Backlog | Per-domain | Tails the Firewalla's dnsmasq log via SSH; useful when flow data isn't exposed |
 | `SniSnifferConnector` | Backlog | Per-hostname for TLS | Passive pcap on the Mini's LAN interface; last resort |
 
 The Holocron panel, the Sonos nudge logic, the parent-notification path — none of them change when the connector changes. The category-map, aggregator, and thresholds are the stable contract.
 
-<Aside type="caution">
-The Purple returns `flowsummary: {inbytes: 0, outbytes: 0}` for every
-host via the current P2P path. The byte-delta connector is code-correct
-but data-dry on that model. The pipeline was verified end-to-end with a
-synthetic observation inject; real data will start flowing when the
-[Gold Pro arrives](/operations/firewalla-gold-pro-migration/), which is on a truck.
+<Aside type="note">
+The byte counter sees volume only: a device was busy, and that is all it
+knows. The flow connector reads where the traffic went, so on the
+[Gold Pro](/operations/firewalla-gold-pro-migration/) the minutes carry real
+categories.
 </Aside>
 
 ## Storage
@@ -241,12 +237,13 @@ Seconds clamp to `[0, 60]` per bucket; bytes accumulate. Re-emit the same minute
 
 ## Tests
 
-42 pytest cases, 0.05s wall clock, one SQLite file in-memory:
+The library has its own pytest suites, against an in-memory SQLite file:
 
 | Suite | Cases | What it covers |
 |---|---|---|
 | `test_activity.py` | 31 | `classify()` edge cases, upsert math, window filtering, divided-attention union logic, nudge sequencing, hard-stop precedence, `NullConnector` one-shot semantics |
 | `test_firewalla_bridge_connector.py` | 11 | First-poll baseline (no emit), delta detection, below-threshold suppression, counter-reset skip, MAC filter, both flowsummary shapes, bridge unreachable, empty response, `connector_id` stamping, Protocol satisfaction |
+| `test_firewalla_flow_connector.py` | 28 | The shapes of the flow log, hostname classification, no double count of a flow seen twice, an unreachable feed |
 
 Running the suite is the gate. A new connector lands with its own file; the existing tests do not change. That's the abstraction's whole job.
 
@@ -262,7 +259,7 @@ pytest tests/ -v
 | Library | `~/Projects/sanctum-screen-time/activity/` |
 | Force Flow wiring | `~/Projects/sanctum-screen-time/screen_time.py` (`_poll_activity_once`, `handle_screen_activity`) |
 | Deployed on manoir | `/Users/neo/.sanctum/screen-time/activity/` |
-| Endpoint | `POST /screen/activity` on Force Flow `:4077` |
+| Endpoint | `GET /screen/activity` on Force Flow `:4077` |
 | Storage | `/Users/neo/.sanctum/screen-time/usage.db` table `category_activity` |
 | Bridge endpoint | Firewalla bridge `:1984` `/hosts` (now returns `flowsummary`) |
 | Tests | `sanctum-screen-time/tests/test_activity.py`, `test_firewalla_bridge_connector.py` |
@@ -271,13 +268,9 @@ pytest tests/ -v
 
 <Steps>
 
-1. **Gold Pro arrival.** Probe the new SDK. If the P2P channel exposes real `flowsummary` or a per-host flow endpoint, the `FirewallaBridgeConnector` starts producing data without code changes. If it exposes richer per-destination data, we ship the `FirewallaFlowConnector`.
+1. **Arming the caps.** The log shows a parent what the caps would have done. When the numbers look honest, a parent sets `activity_caps_enforce: true`.
 
-2. **Holocron panel.** Per-kid activity cards with stacked-bar charts for the day. Today's minutes by group, with a "divided attention: active" banner when the flag is flipped.
-
-3. **Sonos + override wiring.** `ThresholdDecision` objects get routed: NUDGE → gentle TTS announcement, HARD_STOP → Force Flow override on the offending MAC set, DIVIDED_ATTENTION past the cap → parent notification.
-
-4. **Retire `network_active`.** Once a real classifying connector is emitting, the synthetic `network_active` category stops being useful. It gets left in the map as a last-resort bucket for traffic we can't classify.
+2. **Retire `network_active`.** Once a real classifying connector is emitting, the synthetic `network_active` category stops being useful. It gets left in the map as a last-resort bucket for traffic we can't classify.
 
 </Steps>
 

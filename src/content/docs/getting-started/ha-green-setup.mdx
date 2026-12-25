@@ -62,7 +62,7 @@ You want the lights from the cabin, not a port forward aimed at the whole intern
 hag-remote.sh setup
 ```
 
-It prints a `login.tailscale.com` URL. **You** authorize it with your own MFA-protected Tailscale account; that interactive login is the security root, and it is the one step nobody can do for you. After that, Home Assistant lives at `http://homeassistant.<your-tailnet>.ts.net:8123`, reachable from any device on your tailnet and absolutely nothing else. Plain HTTP is fine here: every byte already rides inside the WireGuard tunnel.
+It prints a `login.tailscale.com` URL. **You** authorize it with your own MFA-protected Tailscale account; that interactive login is the security root, and it is the one step nobody can do for you. After that, Home Assistant lives at `https://homeassistant.<your-tailnet>.ts.net`, with a real certificate, reachable from any device on your tailnet and absolutely nothing else.
 
 A Mini subnet-route to `10.0.0.3/32` is the recovery path if the add-on ever wedges. It takes a one-time console route-approval, and then it is your back door in.
 

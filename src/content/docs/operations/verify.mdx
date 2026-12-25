@@ -15,7 +15,7 @@ import { Aside, Steps } from '@astrojs/starlight/components';
 For the shortest useful answer, run:
 
 ```bash
-python3 tools/sanctumctl.py doctor --quick
+python3 ~/.sanctum/scripts/sanctumctl.py doctor --quick
 ```
 
 That checks:
@@ -40,7 +40,7 @@ If `doctor --quick` is red, stop there and fix the drift first. A dirty generate
 For the audited end-to-end proof path, run:
 
 ```bash
-python3 tools/sanctumctl.py verify
+python3 ~/.sanctum/scripts/sanctumctl.py verify
 ```
 
 Today that executes three suites:
@@ -52,7 +52,7 @@ Today that executes three suites:
 If you want the exact plan before running it:
 
 ```bash
-python3 tools/sanctumctl.py verify --dry-run
+python3 ~/.sanctum/scripts/sanctumctl.py verify --dry-run
 ```
 
 ## What Each Layer Proves
@@ -99,8 +99,8 @@ Use this when you need to know whether the running system is actually serving, n
 ## Recommended Operator Flow
 
 <Steps>
-1. Run `python3 tools/sanctumctl.py doctor --quick`.
-2. If that passes, run `python3 tools/sanctumctl.py verify`.
+1. Run `python3 ~/.sanctum/scripts/sanctumctl.py doctor --quick`.
+2. If that passes, run `python3 ~/.sanctum/scripts/sanctumctl.py verify`.
 3. If `verify` fails, read the failing phase name first, not the entire scrollback.
 4. Repair the smallest real fault.
 5. Re-run the narrowest relevant check, then the full wall.

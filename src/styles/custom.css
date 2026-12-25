@@ -819,10 +819,24 @@ a.site-title {
 }
 
 /* ===== Tables — clean Apple-style ===== */
+/* A table that is wider than the page scrolls. "hidden" would cut its last
+   columns off on a phone. Cells are short, so they are not justified. */
 .sl-markdown-content table {
 	border-radius: 8px;
-	overflow: hidden;
+	overflow-x: auto;
 	border: 1px solid var(--sl-color-hairline-shade);
+}
+
+.sl-markdown-content :is(th, td) {
+	text-align: start;
+}
+
+.sl-markdown-content :is(th, td):first-child {
+	padding-inline-start: 1rem;
+}
+
+.sl-markdown-content :is(th, td):last-child {
+	padding-inline-end: 1rem;
 }
 
 .sl-markdown-content th {

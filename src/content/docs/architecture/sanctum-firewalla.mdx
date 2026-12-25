@@ -48,7 +48,7 @@ Firewalla's `policy.expire` is a **duration in seconds since activation**, not a
 | 8 | `errors` | `BridgeError` taxonomy, HTTP status mapping, transient retry classification |
 
 <Aside type="tip" title="Ninety-one checks and a canary before promotion">
-The test suite runs **91 automated checks** (75 unit tests across all modules plus 16 full-stack router-through-mock-sidecar contract suites in `tests/contract.rs`) with `cargo clippy --all-targets -- -D warnings` clean. Every binary promotion runs through `deploy-sanctum-firewalla.sh`, which proves both the candidate build and the rollback backup on canary port `:19841` against live `/export` parity before restarting `:1984`.
+The test suite runs **more than 90 automated checks** (unit tests across all modules plus the full-stack router-through-mock-sidecar contract suites in `tests/contract.rs`) with `cargo clippy --all-targets -- -D warnings` clean. Every binary promotion runs through `deploy-sanctum-firewalla.sh`, which proves both the candidate build and the rollback backup on canary port `:19841` against live `/export` parity before restarting `:1984`.
 </Aside>
 
 ## Resilience contract
@@ -70,9 +70,9 @@ The old bridge trusted the socket. This one assumes the socket will betray it, f
 
 | # | Step | State |
 |---|---|---|
-| 1 | Full 54-route parity + 91 automated tests + `clippy -D warnings` | DONE (`5ab69a7`) |
+| 1 | Full 54-route parity + more than 90 automated tests + `clippy -D warnings` | DONE (`5ab69a7`) |
 | 2 | Side-by-side live shadow parity diff (22/22 read-only routes + SIGTERM drain) | DONE |
 | 3 | Live `:1984` cutover (`~/.sanctum/bin/sanctum-firewalla-bin`, canary `:19841` gated, sentinels green) | DONE (`2026-11-22`, updated `2026-12-12`) |
 | 4 | Outer 3-minute `503` watchdog backstop in `sanctum-firewalla-watch.sh` | DONE (`53911f2`) |
 
-Now when Force Flow enforces bedtime curfew, [Windu](/agents/windu/) quarantines an unknown host over MCP, [Yoda](/agents/yoda/) reviews household alarms, or the Holocron health panel polls the gatehouse, the TV pauses on schedule because 91 automated checks and a canary-gated parity run proved it would, not because someone counted `try/catch` blocks by hand and hoped. The gate finally tells the truth about whether it is closed.
+Now when Force Flow enforces bedtime curfew, [Windu](/agents/windu/) quarantines an unknown host over MCP, [Yoda](/agents/yoda/) reviews household alarms, or the Holocron health panel polls the gatehouse, the TV pauses on schedule because more than 90 automated checks and a canary-gated parity run proved it would, not because someone counted `try/catch` blocks by hand and hoped. The gate finally tells the truth about whether it is closed.
