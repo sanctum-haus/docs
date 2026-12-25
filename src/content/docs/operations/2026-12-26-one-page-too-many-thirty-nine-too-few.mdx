@@ -1,0 +1,90 @@
+---
+title: "2026-12-26: One Page Too Many, Thirty-Nine Too Few"
+description: "We switched a Jedi off on purpose, and 3 minutes later the phone told us that something was wrong with him. How a watchdog learned to read a note, and what became of the 39 urgent pages that no phone ever showed."
+heroImage: "./images/hero-2026-12-26-one-page-too-many-thirty-nine-too-few.png"
+heroPrompt: "An old mechanical night watchman made of brass and wood stands in a dark hallway and holds a hand bell high, stopped in the middle of the swing. In front of him stands a floor lamp that is switched off, and a small blank paper tag hangs on a string from its switch. The watchman bends his head down to look at the tag. Only the blank paper tag glows with warm amber light. Wide horizontal technical pencil sketch, dark background, clean lines, amber localized accent light, no text, no letters, no numbers."
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+![Pencil sketch of a mechanical night watchman who stops his bell in the middle of the swing, because he reads a small glowing tag on the switch of a dark lamp](./images/hero-2026-12-26-one-page-too-many-thirty-nine-too-few.png)
+
+On Christmas Day at 14:54 we switched Qui-Gon off.
+
+It was a drill. Each local Jedi has a [stop switch](/operations/2026-12-25-a-jedi-weighs-37-kilobytes/) that belongs to a human, and a stop switch that nobody has ever pressed is a decoration. The rules are short: he goes off, he stays off for 11 minutes, and no program in the haus helps him up.
+
+The haus has 4 repairs whose whole purpose in life is to help him up. The drill sent all 4 to him. They read the note on his door and left him alone. We were proud of them.
+
+At 14:56 the phone buzzed: "Services Down. Manual intervention needed."
+
+The manual intervention was us.
+
+## The bell had not read the note
+
+When a human switches something off here, the switch leaves a note. It says who did it, when, and why, and it stays until a human switches the thing on again.
+
+The repairs could read that note. [The Watchdog](/guides/watchdog/) could not. He walks through the haus every 10 minutes, and he knew only 2 words: "fine" and "help".
+
+Now he knows a third one.
+
+| # | The seat | The note | What the watchdog does |
+|---|---|---|---|
+| 1 | Answers | None | He walks on |
+| 2 | Silent | None | He pages us |
+| 3 | Silent | There | He walks on, and his report says since when it is off |
+
+Row 3 is the repair. Row 2 is the one we worried about. A watchdog that can be quiet is easy to build: you buy a cat.
+
+So the test puts a note on 2 seats and switches both off, and the phone has to stay silent. Then it takes 1 note away and changes nothing else. Now the phone has to ring, 1 time, with the right name.
+
+## Silence needs a witness
+
+A quiet alarm has a price. Switch a Jedi off for 5 minutes on a Friday, get a call from your mother, and he is still off in March. Nobody will say a word, because you asked them not to.
+
+So every morning at 09:15 the haus counts its notes. If one still hangs there, the haus says so: this is off, a human did it, and here is the date. It does not ask for a repair. It asks whether you remember.
+
+## Thirty-nine pages to nobody
+
+The phone had rung once for nothing. That raised the opposite question, and we liked it less: how often had it not rung for something?
+
+[Force Flow](/architecture/force-flow/), our pager, writes down each message and what became of it. We read a month of it, from November 22 to December 22. On 9 days of that month, 39 urgent pages had reached no phone.
+
+The pager had tried. Each road that it took to the phone was closed at that moment, so it wrote down "not delivered" in good handwriting, and turned to the next message.
+
+That is not an alarm. That is a diary.
+
+Today it keeps such a page, and this is what happens next:
+
+<Steps>
+
+1. The page goes into a file of its own, so a restart of the pager does not lose it.
+2. After 5 minutes the pager knocks on each road to the phone. For the few pages that may wake us, it waits 10 seconds. It sends the page only when a road answers.
+3. After each miss it waits a bit longer, up to half an hour. After a day it gives up.
+4. The page arrives with its age on it: "This page is from 12 minutes ago."
+
+</Steps>
+
+Two rules were harder to agree on than the 4 steps.
+
+The first is about the night. A page that is more than an hour old does not ring at 3 in the morning. It lies on the phone, silent, and waits for you to wake up like a civilized person.
+
+The second is about good news. If the sender reports that all is well again before the page got through, the page is not sent at all. The dashboard gets 1 card that tells both halves. Nobody needs a fire alarm at breakfast for a fire that was out by midnight.
+
+Once in a while the same page may come twice, because a road can deliver and then forget to say so. We chose that side on purpose. The second one begins with "You may have seen it already."
+
+<Aside type="tip">
+Test your alarm in both directions. Break something without telling anybody, and see if it rings. Then switch something off properly, and see if it stays quiet. Most people test neither. We had tested 1 of the 2.
+</Aside>
+
+## When does your Mac get this?
+
+Both changes run in our haus. They come to the download with the next release of the programs.
+
+## Lineage
+
+- [A Jedi Weighs 37 Kilobytes](/operations/2026-12-25-a-jedi-weighs-37-kilobytes/): the stop switch, and why it belongs to a human
+- [The Restore That Never Rang](/operations/2026-08-05-the-restore-that-never-rang/): the last time that good news got lost on the way
+- [Force Flow](/architecture/force-flow/): the pager, and the roads to the phone
+- [The Constitution](/architecture/constitution/): what a human has switched off stays off
+
+After 11 minutes we took the note down. Qui-Gon answered 21 seconds later. He did not ask where he had been, and we did not mention the phone.
