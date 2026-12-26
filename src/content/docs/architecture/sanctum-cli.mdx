@@ -11,7 +11,7 @@ import Fact from '../../../components/Fact.astro';
 The author can install Sanctum. That was never the question. The real test is whether someone who has never read a line of the source can walk up to a fresh Mac, type one command, and have an encrypted off-site backup at the end of the evening. `sanctum` is the binary that has to make that true: the single front door to a haus full of moving parts, most of which used to be a shell script somebody kept in their head.
 
 <Aside type="tip">
-**Status: public beta, version <Fact name="cli.checked" />.** The source is on [github.com/sanctum-haus/sanctum-cli](https://github.com/sanctum-haus/sanctum-cli), under the `FSL-1.1-Apache-2.0` license. Each release is signed with Sigstore and carries its build provenance. `curl -fsSL https://sanctum.run/install.sh | bash` installs it, and so does `brew install sanctum-haus/sanctum/sanctum-cli`. The [formula](https://github.com/sanctum-haus/homebrew-sanctum) lists 66 parts, each with its SHA-256, and builds them without the network. The path that has to work is `sanctum onboard --recipe family` on a fresh Mac, by someone who is not the author. That last clause is the product.
+**Status: public beta, version <Fact name="cli.checked" />.** The source is on [github.com/sanctum-haus/sanctum-cli](https://github.com/sanctum-haus/sanctum-cli), under the `FSL-1.1-Apache-2.0` license. Each release is signed with Sigstore and carries its build provenance. `curl -fsSL https://sanctum.run/install.sh | bash` installs it, and so does `brew install sanctum-haus/sanctum/sanctum-cli`. The [formula](https://github.com/sanctum-haus/homebrew-sanctum) lists every part with its SHA-256, and builds them without the network. The path that has to work is `sanctum onboard --recipe family` on a fresh Mac, by someone who is not the author. That last clause is the product.
 </Aside>
 
 ## Mission
@@ -22,7 +22,7 @@ It does three things, all of which used to be scattered across half a dozen scri
 
 1. **Routes prompts** to the right model. `sanctum council` and `sanctum ui` ask the local model. `sanctum chat` asks it too, until you give a Claude or a Gemini key. `sanctum code` goes to Claude and `sanctum vision` to Gemini, with your own key, and your words go there [as you wrote them](/operations/privacy/). With your own key, `chat`, `code` and `vision` need no local engine. The router is a pure function of `intent × attachments × flags × instance.yaml`. Every dispatch is logged with the rule that fired.
 2. **Walks operators through painful provisioning** — cloud backups (Cloudflare R2 default, Backblaze B2, Google Drive, GitHub Tier 0), credential rotation, first-run onboarding. Resumable wizards with regex-validated paste, atomic instance.yaml writes, and round-trip verification before declaring success.
-3. **Reports honest health** — `doctor` probes every `com.sanctum.*` LaunchAgent, the configured providers, and the restic repos. Brevity-gated by default (one line on quiet, expanded only on real findings).
+3. **Reports honest health** — `doctor` probes every `haus.sanctum.*` LaunchAgent, the configured providers, and the restic repos. Brevity-gated by default (one line on quiet, expanded only on real findings).
 
 ## Why this needed to exist
 
@@ -34,12 +34,12 @@ If "Sanctum power user" is a real audience — anyone who's not the author runni
 
 | Pillar | Means |
 |---|---|
-| **Closed-loop** | Every operation either completes and verifies or rolls back and reports. Every wizard ends with a round-trip canary that proves the wiring works. |
+| **Closed-loop** | Every operation either completes and verifies or rolls back and reports. Every wizard for an encrypted store ends with a round-trip canary that proves the wiring works. |
 | **Honest** | Telemetry reflects reality. Provider rate-limited? Says so. Route was overridden? Surfaced. The estimator says "11 GB raw" without claiming dedup will fix it; only the live `--dry-run` reveals the actual stored size. |
 | **Bounded** | Each command has a documented worst-case latency. No surprise cloud charges. |
-| **Defense-in-depth** | API keys live in the macOS Keychain. The local certificates and the Firewalla token are files that only your user can read. Pre-push secret scanner refuses anything matching 13 content patterns or 9 filename patterns. Schema validation at every config boundary. |
+| **Defense-in-depth** | API keys live in the macOS Keychain. The local certificates and the Firewalla token are files that only your user can read. Pre-push secret scanner refuses anything that looks like a known credential, by its content or by its filename. Schema validation at every config boundary. |
 | **Discovery-first** | No hardcoded IPs, ports, hostnames. Everything via `~/.sanctum/instance.yaml` or runtime discovery. |
-| **Brevity by default** | `sanctum` with no args returns a one-liner. Verbose only when something is wrong. |
+| **Brevity by default** | `sanctum` with no args returns a one-liner, and with the local engine it then opens the council chamber. Verbose only when something is wrong. |
 | **Python now, Rust later** | Built in Python with full type hints + tests. Dispatcher hot path will be promoted to Rust at v1.0+ (per [language-maturity doctrine](/architecture/language-maturity/)). |
 
 ## CLI surface
@@ -47,7 +47,8 @@ If "Sanctum power user" is a real audience — anyone who's not the author runni
 These are the commands that you will use most:
 
 ```
-sanctum [status]                     # one-liner status
+sanctum                              # one-liner status, then the council chamber
+sanctum status [--oneline|--json]    # the same health, as tables
 sanctum onboard --recipe family      # one-shot first-run wizard
 sanctum self-test [--json]           # canonical "is this install still good?"
 
@@ -75,13 +76,14 @@ sanctum bridge [health|search|...]   # Sanctum Bridge gateway (CF Access + HMAC)
 sanctum config validate
 
 sanctum init                         # scaffold ~/.sanctum/instance.yaml on a fresh machine
-sanctum setup                        # interactive service & host setup
-sanctum upgrade                      # self-upgrade CLI + runtime checks
+sanctum setup                        # first-run Setup Assistant, in your browser
+sanctum update                       # update the CLI, the engine and the model, then self-test
+sanctum upgrade [--apply]            # the tools that Sanctum rides on: list them, or upgrade them
 sanctum node [adopt|list|...]        # hub/satellite node registration
-sanctum mesh [status|...]            # multi-node mesh management
+sanctum mesh [join|status|send|...]  # share signed models and files with other hauses
 sanctum tailnet [doctor|...]         # Tailscale tailnet posture & peers
 sanctum service-user [install|...]   # dedicated sanctum service-user isolation
-sanctum vault-armor [status|...]     # age/SOPS vault armor controls
+sanctum vault-armor [status|...]     # encrypted vault volume that opens with 2 of 3 shares
 sanctum net check                    # detect NAT topology / ISP / gateway
 sanctum net optimize                 # guided single-NAT / DMZ wizard (Bell /1 + MTU aware)
 sanctum net speedtest                # honest multi-stream throughput + bottleneck naming
@@ -96,7 +98,7 @@ Plus the operational long tail: `wizard`, `update`, `uninstall`, `logs`, `device
 | Backend | Tier | Setup time | Free quota | Egress |
 |---|---|---|---|---|
 | **r2** (default) | Tier 1 — restic-encrypted | ~3 min | 10 GB / 1 M class A / 10 M class B | **$0 always** |
-| **b2** | Tier 1 — restic-encrypted | ~3 min | none ($0.005/GB) | 3× stored free |
+| **b2** | Tier 1 — restic-encrypted | ~3 min | the first 10 GB | 3× stored free |
 | **gdrive** | Tier 1 — restic-encrypted | ~10 min | up to 30 TiB if AI Ultra | n/a |
 | **github** | Tier 0, not encrypted: configs only | ~1 min | unlimited private repos | n/a |
 
@@ -109,7 +111,7 @@ A recipe is a named bundle of sources + excludes for an audience:
 | Recipe | Audience | Sources | Typical post-dedup size |
 |---|---|---|---|
 | **family** | Lambda haushold | Documents, Desktop, ssh, dotfiles | ~5 GB (fits R2 free) |
-| **operator** | Sanctum host | `.sanctum`, `.openclaw`, `.claude`, dev projects | ~15 GB+ (local SSD + GDrive) |
+| **operator** | Sanctum host | `.sanctum`, `.openclaw`, `.claude`, LaunchAgents, ssh, dotfiles | ~15 GB+ (local SSD + GDrive) |
 | **code** | Source-only | `~/Projects` | varies (pairs with GitHub Tier 0) |
 
 User-defined recipes go in `instance.yaml` under `cli.recipes`; built-ins are overridable. iCloud Photos auto-detection adds the exclude pattern automatically when the bundle is present.
@@ -137,9 +139,9 @@ User-defined recipes go in `instance.yaml` under `cli.recipes`; built-ins are ov
 - **v0.15.0–v0.15.5** — fleet & multi-node expansion (`setup`, `upgrade`, `node`, `mesh`, `tailnet`, `service-user`, `vault-armor`, `haus.sanctum` launchd namespace) plus Wave 2 security hardening (`CRIT-01` `setup` CSRF, `CRIT-02` shared R2/B2 `restic_env_for_repo`, `CRIT-04` root `.pkg` symlink guard, `66` hashed offline Homebrew resources), canonical license aligned to **`FSL-1.1-Apache-2.0`**
 - **v1.0.0 (public beta)** — public reveal release: keyless Sigstore/SLSA provenance on release wheels, `--role` + in-place `init`, hardened Homebrew tap (`v1.0.0`), and live multi-node self-test across hub and satellite
 
-## What's next — past v1.0.0 beta
+## What's next
 
-The `v1.0.0` beta clears the public-install bar (including Sigstore-attested releases and offline Homebrew builds). What remains for `v1.0.1+` is the tail — the items waiting on real beta-tester mileage:
+The public beta clears the public-install bar (including Sigstore-attested releases and offline Homebrew builds). What remains is the tail, the items waiting on real beta-tester mileage:
 
 | Item | Why | Effort |
 |---|---|---|
@@ -167,7 +169,7 @@ Three hex-string pastes, one `--dry-run`, and a restore canary that proves the r
 
 ## See also
 
-- [`SPEC.md` on `sanctum-cli`](https://github.com/sanctum-haus/sanctum-cli) — canonical design doc
+- [`sanctum-cli` on GitHub](https://github.com/sanctum-haus/sanctum-cli): the source, the changelog and the list of commands
 - [language-maturity](/architecture/language-maturity/) — Python → Rust transition pattern
 - [engineering-discipline](/architecture/engineering-discipline/) — discovery-first config rule
 - [backup-restore](/operations/backup-restore/) — the backup architecture this CLI productizes

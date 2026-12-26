@@ -4,6 +4,7 @@ description: How Sanctum manages hub, satellite, mobile, and sensor nodes across
 ---
 
 import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 Sanctum is designed to run across multiple physical locations. A primary **hub** at your main haus coordinates with **satellite** nodes at secondary properties, **mobile** nodes on laptops, and **sensor** nodes for lightweight IoT devices. The hub's `instance.yaml` holds the roster; a satellite keeps a minimal one of its own. Everything talks over Tailscale.
 
@@ -113,10 +114,10 @@ The hub is the authoritative node. It runs every service, hosts the VM with the 
 
 ### Hub Responsibilities
 
-- Runs the reasoning agent cluster (5 Jedi on the VM: Yoda, Cilghal, Mundi, Qui-Gon, Windu; Jocasta runs Mac-side and Mon Mothma on manoir, making seven council seats in all)
+- Runs the reasoning agent cluster (6 agents in the VM: Yoda, Cilghal, Mundi, Qui-Gon, Windu and Mon Mothma; Jocasta runs Mac-side, making seven council seats in all)
 - Hosts the command center dashboard
 - Manages the Cloudflare tunnel for external access
-- Runs inference servers (`sanctum-mlx` on `:1337`, `haus.sanctum.mlx-coder` on `:3301`, Sanctum TTS) and the `sanctum-server` router that fronts them
+- Runs inference servers (`sanctum-mlx` on `:1337`, the code seat on `:3301`, Sanctum TTS) and the `sanctum-server` router that fronts them
 - Feeds the VM its skill updates
 - Keeps the roster in its `instance.yaml`
 
@@ -126,8 +127,8 @@ These services only run on the hub and are not deployed to satellites:
 
 | Service | Reason |
 |---------|--------|
-| Council MLX (`sanctum-mlx`) | Qwen3.8-27B-4bit, about 21 GB resident in typical use, needs a Metal-class GPU |
-| Coder MLX (`haus.sanctum.mlx-coder`) | `Ornith-1.5-9B-MLX-4bit` + Qui-Gon LoRA on `:3301` (mTLS) as of 2026-11-10, after Muse-Glimmer-30B-4bit and Devstral-Small-2-24B. (Superseded the Qwen2.5-Coder-14B coder seat on `:1338`, retired 2026-06-07 along with the LM Studio `:1234` bridge.) |
+| Council MLX (`sanctum-mlx`) | <Fact name="haus.brain" />, about 20 GB resident in typical use, needs a Metal-class GPU |
+| Code seat (`haus.sanctum.quigon-seat`) | <Fact name="haus.code_seat" /> on `:3301`, loopback only. It needs the same GPU, and it gives its memory back after 90 quiet seconds. |
 | Cloudflare Tunnel | Single ingress point for the instance |
 | Orbi Bridge | Direct LAN access to the access point |
 | Sonos Bridge | Native SoCo control of LAN Sonos speakers |
@@ -150,11 +151,11 @@ Historical context: in the QEMU+Colima era the Mini ran two VMs competing for `s
 The Mac Mini starts its P0 services and the agent VM without a GUI login. The boot graph runs through a small set of system LaunchDaemons in `/Library/LaunchDaemons/` and the usual user LaunchAgents:
 
 1. **Phase 1: Guest containers** — Lima VM docker brings Outline/Matrix up inside `sanctum-vm`; host socat forwards `:3100` / `:6167`.
-2. **Phase 2: Inference + routing** — `sanctum-mlx` (`:1337`, mTLS, Qwen3.8-27B-4bit) and `haus.sanctum.mlx-coder` (`:3301`, mTLS, `Ornith-1.5-9B-MLX-4bit` as of 2026-11-10, in the coder seat that succeeded Muse-Glimmer-30B and Devstral after the `:1338` Qwen coder + `:1234` LM Studio bridge were retired 2026-06-07) load. `proxyd` on `:4040` and `sanctum-server` on `:8055` (BOSS) come up to front them. Both MLX seats load as **user** LaunchAgents (`haus.sanctum.mlx`, `haus.sanctum.mlx-coder`; `com.sanctum.*` before the 2026-08-19 rename), not system daemons.
+2. **Phase 2: Inference + routing** — `sanctum-mlx` (`:1337`, mTLS, <Fact name="haus.brain" />) and the code seat (`:3301`, loopback only, <Fact name="haus.code_seat" />) load. `proxyd` on `:4040` and `sanctum-server` on `:8055` (BOSS) come up to front them. Both MLX seats load as **user** LaunchAgents (`haus.sanctum.mlx`, `haus.sanctum.quigon-seat`), not system daemons.
 3. **Phase 3: Agent VM** — Lima starts the Ubuntu VM; the `vmnet` bridge is set up via `socket_vmnet`; the host IP is pinned to `10.10.10.1`; the boot path waits for VM SSH before declaring success.
-4. **Phase 4: SSH + bridges** — `apple-post-boot.sh` loads SSH keys from Keychain via `ssh-add --apple-load-keychain`; socat proxies stitch VM-side requests to Mac-side services (Firewalla, MLX coder, SanctumBridge).
+4. **Phase 4: SSH + bridges** — `apple-post-boot.sh` loads SSH keys from Keychain via `ssh-add --apple-load-keychain`; socat proxies stitch VM-side requests to Mac-side services (the Sanctum Proxy, `signal-cli`, the Orbi bridge).
 
-Five P0 services (`force-flow`, `proxyd`, `watchdog-rust`, `ha-gateway`, `firewalla`) were promoted from user LaunchAgents to system LaunchDaemons in 2026-05-07/08 ([field note](/operations/2026-05-07-the-reboot-reveals/)). They survive any reboot pattern, also one where nobody logs in. The MLX seats stayed user-domain on purpose: a model that can't reach the user's Keychain boots into a brick, so they wait for login state rather than racing it.
+The P0 services `force-flow`, `proxyd`, `watchdog` and `firewalla` run as system LaunchDaemons since 2026-05-07/08 ([field note](/operations/2026-05-07-the-reboot-reveals/)). They survive any reboot pattern, also one where nobody logs in. The MLX seats stayed user-domain on purpose: a model that can't reach the user's Keychain boots into a brick, so they wait for login state rather than racing it.
 
 <Aside type="note">
 The VM runs via Lima `vmType=vz` (Apple Virtualization framework), not bare QEMU. The QEMU/HVF era ended on 2026-05-10 — the 370% idle-spin that bind was burning is gone. `socket_vmnet` still provides the vmnet.framework bridge; Lima just drives the hypervisor differently. No Apple Developer ID signing required.
@@ -176,7 +177,7 @@ Automation-lane hosts use `IdentityAgent none` with a dedicated key; local VM ho
 
 A satellite is a smaller deployment at a secondary location. It runs a gateway with a lightweight local model and its own Home Assistant instance for location-specific devices.
 
-Think of it as a field office. It can operate independently, make local decisions, and keep the lights on -- but the real horsepower stays at headquarters. The satellite doesn't need five AI agents. It needs to control the heat and not die when the internet goes out.
+Think of it as a field office. It can operate independently, make local decisions, and keep the lights on -- but the real horsepower stays at headquarters. The satellite doesn't need six AI agents. It needs to control the heat and not die when the internet goes out.
 
 ### Satellite Setup
 
@@ -210,9 +211,9 @@ Mobile nodes are laptops that connect to the Sanctum instance remotely. They run
 |--------|--------------|
 | SSH to hub | `ssh neo@100.0.0.20` |
 | SSH to VM | `ssh -J neo@100.0.0.20 ubuntu@10.10.10.10` |
-| Dashboard | `http://100.0.0.20:1111` |
+| Dashboard | `https://100.0.0.20:1111` |
 | Home Assistant | HA Green box (tailnet node, LAN `10.0.0.3`) via Tailscale |
-| Agent query | Via gateway API at `100.0.0.20:1977` |
+| Agent query | Over SSH: the gateway API answers on the loopback of the hub, `127.0.0.1:1977` |
 
 <Aside>
   The MacBook Pro restricts SSH access to the Thunderbolt interface only. It is reachable via Tailscale IP but does not expose SSH on the general LAN. The laptop has boundaries. Respect them.
@@ -220,18 +221,18 @@ Mobile nodes are laptops that connect to the Sanctum instance remotely. They run
 
 ## Persistent Services Across Hosts
 
-Two Sanctum daemons span **both** the hub and the mobile node (castellan's laptop activation is still pending). They are deliberately symmetric: each host enforces its own RAM ceiling and exposes its own Claude Max subscription. There is no central authority — that was the point of the 2026-04-24 capacity doctrine. Each host is responsible for its own air supply.
+Two Sanctum daemons matter to **both** the hub and the mobile node. The castellan is meant for each host, and each host enforces its own RAM ceiling (its laptop activation is still pending). The Claude Max bridge runs on the hub, and the laptop reaches it through a tunnel. For memory there is no central authority: that was the point of the 2026-04-24 capacity doctrine. Each host is responsible for its own air supply.
 
 | Daemon | Hub (Mac Mini) | Mobile (MacBook Pro) | Role |
 |--------|----------------|----------------------|------|
-| `com.sanctum.castellan` (Gollum) | `:2189` | pending activation | RAM-pool admission + capacity governor (Rust root LaunchDaemon). Superseded `sanctum-admit` 2026-05-29 and absorbed the old pressure-valve's shed-and-freeze duty. Per-host doctrine. |
-| `com.sanctum.claude-max-proxy` | `:3456` | `:3456` | OpenAI-compatible HTTP wrapper around the local `claude` CLI. Each host has its own Claude Max OAuth session; a persistent SSH tunnel (MBP `:3457` to Mini `:3456`) covers cross-machine fallback. |
+| `haus.sanctum.castellan` (Gollum) | `:2189` | pending activation | RAM-pool admission + capacity governor (Rust root LaunchDaemon). Superseded `sanctum-admit` 2026-05-29 and absorbed the old pressure-valve's shed-and-freeze duty. Per-host doctrine. |
+| `haus.sanctum.claude-max-proxy` | `:3456` | tunnel on `:3457` | OpenAI-compatible HTTP wrapper around the local `claude` CLI. It runs on the hub. The laptop reaches it through a persistent SSH tunnel (`haus.sanctum.claude-max-tunnel`, MBP `:3457` to Mini `:3456`). |
 
 `com.sanctum.pressure-valve` used to be the third entry here — a standalone daemon that shed and froze memory offenders before the kernel could. It was retired 2026-05-29 and its job folded into castellan; one governor that admits *and* sheds is harder to leave half-running than two that have to agree.
 
-The Claude proxy was unified on 2026-04-27 — before that the hub ran a per-request CLI-spawn proxy on `:2001` (`com.sanctum.claude-cli-proxy`), while the mobile ran the persistent `claude-max-api-proxy` npm package. Both hosts now run the same npm package via a tiny wrapper at `~/.sanctum/bin/claude-max-api-tailscale.js`. Smart-router cloud-backend fallback is symmetric: either host can serve the other's escalations if the primary is down.
+The Claude proxy was unified on 2026-04-27 — before that the hub ran a per-request CLI-spawn proxy on `:2001` (`com.sanctum.claude-cli-proxy`), while the mobile ran the persistent `claude-max-api-proxy` npm package. Now 1 bridge serves both: the hub runs the npm package via a tiny wrapper at `~/.sanctum/bin/claude-max-api-tailscale.js`, and the laptop asks it through the tunnel.
 
-Per-host symmetry by design: each machine answers for its own air supply (capacity doctrine, 2026-04-24). User-facing and stateful daemons (watchdog, chitti, livekit-server, sanctum-mlx, ha-gateway, outline) remain hub-only — the mobile is a dev and validation surface and doesn't carry production state.
+For memory, symmetry by design: each machine answers for its own air supply (capacity doctrine, 2026-04-24). User-facing and stateful daemons (watchdog, chitti, livekit-server, sanctum-mlx, ha-gateway, outline) remain hub-only — the mobile is a dev and validation surface and doesn't carry production state.
 
 ## Querying the Topology
 
@@ -244,8 +245,8 @@ source ~/.sanctum/lib/config.sh
 sanctum_whoami                                    # "manoir"
 
 # Get a field from any node
-sanctum_node_get chalet tailscale_name            # "chalet"
-sanctum_node_get mbp ssh_user                     # "neo"
+sanctum_node_ts_name chalet                       # "chalet"
+sanctum_node_user mbp                             # "neo"
 
 # A live address comes from the tailnet, not the roster
 sanctum node resolve chalet                       # chalet → 100.0.0.30 (tailscale:tailscale_name, online)
@@ -270,8 +271,8 @@ const chaletName = nodeGet('chalet', 'tailscale_name'); // "chalet"
          |                             |                          |
     [Mac Mini M4 Pro]            [Mac Mini M1]           [MacBook Pro M4 Max]
     +-- Lima vz VM (Ubuntu)      +-- Gateway              (guardrail daemons)
-    +-- 5 AI Agents              +-- Home Assistant       +-- castellan (pending)
-    +-- Full service catalog     +-- Local brain (:6502)  +-- claude-max-proxy
+    +-- 6 AI Agents              +-- Home Assistant       +-- castellan (pending)
+    +-- Full service catalog     +-- Local brain (:6502)  +-- Claude Max tunnel (:3457)
     +-- HA gateway               +-- Force Flow (:4077)
     +-- sanctum-mlx (:1337 + :3301)
     +-- sanctum-server router

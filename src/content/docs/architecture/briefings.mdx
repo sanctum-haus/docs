@@ -21,15 +21,15 @@ The **Morning** briefing is the cross-cutting digest: one line on a clean day ("
 
 ## The senders are deterministic, not agents
 
-The single most important thing to know when debugging a briefing: **the real senders are deterministic launchd jobs, not the OpenClaw cron agent-turns of the same name.** The cron versions are stale duplicates — the Jocasta one was timing out fourteen runs in a row against its model and never actually sending, while the launchd job quietly did the real work. Find the launchd job. It is the source of truth.
+The single most important thing to know when debugging a briefing: **the real senders are deterministic launchd jobs, not agent-turns in the OpenClaw cron.** A script sends the same way each time. A model can time out 14 runs in a row and never send a word. Find the launchd job. It is the source of truth.
 
 | Job (launchd) | Sender | Schedule | Type | Behaviour |
 |---|---|---|---|---|
-| `com.jocasta.heartbeat` | `~/.openclaw/scripts/jocasta-heartbeat.py` | 08:00 / 13:00 / 20:00 | intel | Forward-looking calendar; silent when nothing upcoming |
-| `com.sanctum.mundi-briefing` | `mundi-watch.py` (sanctum-crm) | every 30 min, 07:00-22:00 | intel, event-driven | Fires only on a real event; inline action brief + :2600 dossier |
-| `com.windu.briefing` | `~/.openclaw/scripts/windu-briefing.py` | every 3h | alert | Red pages Signal; yellow to dashboard |
-| `com.cilghal.briefing` | `~/.openclaw/scripts/cilghal-briefing.py` | every 3h | alert | Red pages Signal; yellow to dashboard |
-| `com.sanctum.morning-briefing` | `~/.sanctum/lib/morning-briefing.sh` | 08:00 | digest | One line clean, expands on problems |
+| `haus.sanctum.jocasta-heartbeat` | `~/.openclaw/scripts/jocasta-heartbeat.py` | 08:00 / 13:00 / 20:00 | intel | Forward-looking calendar; silent when nothing upcoming |
+| `haus.sanctum.mundi-briefing` | `mundi-watch.py` (sanctum-crm) | every 30 min, 07:00-22:00 | intel, event-driven | Fires only on a real event; inline action brief + :2600 dossier |
+| `haus.sanctum.windu-briefing` | `~/.openclaw/scripts/windu-briefing.py` | every 3h | alert | Red pages Signal; yellow to dashboard |
+| `haus.sanctum.cilghal-briefing` | `~/.openclaw/scripts/cilghal-briefing.py` | every 3h | alert | Red pages Signal; yellow to dashboard |
+| `haus.sanctum.morning-briefing` | `~/.sanctum/lib/morning-briefing.sh` | 08:00 | digest | One line clean, expands on problems |
 
 ## Forward-looking by construction
 
@@ -41,7 +41,7 @@ The window is time-of-day aware: the 08:00 and 13:00 runs show the rest of today
 
 Mundi used to push the whole list of companies every four hours, whether or not anything changed. That is noise. It now polls every thirty minutes during waking hours and fires only on a real event, toward two goals: help the portfolio, and source or advance deals.
 
-A trigger is a deal-related email — from a company on the list, or cold inbound from a real person — or an Affinity reminder come due. On a trigger Mundi enriches from the same Affinity interaction history Jocasta's CRM work feeds, then sends an inline action brief plus a tappable dossier on :2600. It primes its backlog on first run, so deploying it never replays history. Detection lives in `mundi_triggers.py`, unit-tested against the real inbox so a newsletter never fires.
+A trigger is a deal-related email — from a company on the list, or cold inbound from a real person — or an Affinity reminder come due. On a trigger Mundi enriches from the same Affinity interaction history Jocasta's CRM work feeds, then writes a dossier on :2600. Signal gets the short brief only when it is special: a new thread from the company, a reply after a long silence, a direct pitch, or a reminder. One page per company per day. It primes its backlog on first run, so deploying it never replays history. Detection lives in `mundi_triggers.py`, unit-tested against the real inbox so a newsletter never fires.
 
 ## Targeted by routing
 
@@ -53,4 +53,4 @@ Cilghal once reported `Sanctum (4040)` down on every run. It was probing proxyd'
 
 ## Reading the full brief
 
-Pre-meeting briefs are the sixth piece. The Meeting Prep agent (`meeting-prep-agent.py`) and Mundi (`mundi-watch.py`) write dossiers to `~/.openclaw/workspace/meeting-prep/`, and `haus.sanctum.meeting-briefs-server` renders them as mobile-readable HTML (with automatic dark mode, blockquotes, and task checkboxes) on `:2600` (dual-stack IPv4/IPv6 loopback and tailnet). So the link inside Signal works in one tap on **any device** — iPhone or iPad off the tailnet, Chalet, MacBook Pro, or desktop browser — `sanctum_crm.brief_links` mints a signed link that expires, routed through the Cloudflare Tunnel to loopback `:2600`. Forwarded requests without a valid per-file signature — including `/` index probes — are refused with `403` before touching disk, while direct unforwarded operator tailnet peers keep full `/` index browsing. The port lives deliberately outside the `407x` Force Flow block — it is a read-only document server, not part of the notification stack.
+Pre-meeting briefs are the sixth piece. The Meeting Prep agent (`meeting-prep-agent.py`) and Mundi (`mundi-watch.py`) write dossiers to `~/.openclaw/workspace/meeting-prep/`, and `haus.sanctum.meeting-briefs-server` renders them as mobile-readable HTML (with automatic dark mode, blockquotes, and task checkboxes) on `:2600` (dual-stack IPv4/IPv6 loopback and tailnet). The link inside Signal opens in one tap on the operator's own phones and computers, as long as they are on the tailnet. The public name in the link only forwards: the brief itself never passes through a tunnel, and a stranger with the link gets nothing to read. The port lives deliberately outside the `407x` Force Flow block — it is a read-only document server, not part of the notification stack.

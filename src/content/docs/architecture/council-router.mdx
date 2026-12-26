@@ -5,6 +5,7 @@ description: Universal multi-agent routing for the Jedi Council. Structured mess
 
 import { Aside } from '@astrojs/starlight/components';
 import ZoomImage from '../../../components/ZoomImage.astro';
+import Fact from '../../../components/Fact.astro';
 import councilRouterFlow from './images/council-router-flow.png';
 
 ![Council Router — Yoda chairing a holographic routing chamber with teal and amber pathways branching to every agent in the haus.](./images/hero-council-router.png)
@@ -35,7 +36,7 @@ The satellite is closed by design. Its node carries `"council": "closed"`, and `
 | **Yoda** | vm (main) | Grand Master | Routing, delegation, council sessions, daily digest |
 | **Jocasta** | hub (main) | Intelligence | Email, calendar, CRM, deal flow, Messages archive |
 | **Windu** | vm | Security | Auth logs, Firewalla, Tailscale, intrusion detection, drift sentinel |
-| **Qui-Gon** | vm | Infrastructure | Disk, Lima VM, `sanctum-mlx` (`:1337` + `:3301` coder), gateways, backups |
+| **Qui-Gon** | vm | Infrastructure | Disk, Lima VM, `sanctum-mlx` (`:1337`, and the code seat on `:3301`), gateways, backups |
 | **Cilghal** | vm | Health | Apple Watch, sleep, HRV, activity |
 | **Mundi** | vm | Finance | Budgets and costs |
 | **Ahsoka** | satellite | Remote | Chalet network, haus automation (phase 3) |
@@ -134,10 +135,10 @@ Not every council call is worth an Opus invocation.
 
 | Tier | Model | Who routes here |
 |------|-------|-----------------|
-| Free / local ops | `Ornith-1.5-9B-MLX-4bit` on `haus.sanctum.mlx-coder` `:3301` (native MLX seat, mTLS) | Qui-Gon, Ahsoka, coding sub-tasks |
-| Free / local secure | `Qwen3.8-27B-4bit` on `sanctum-mlx` `:1337` (mTLS) | Cilghal, Jocasta (private data stays local) |
-| Subscription proxies (`$0` metered) | Claude Max (`:3456`), Gemini AGY (`:6543`), Grok OAuth (`sanctum-grok-proxy` `:4200` → `council-finance`) via `proxyd` `:4040` | Windu, Yoda digest, Mundi (`council-finance` on Grok sub) |
-| Smart-routed | `council-brain` (Jocasta, Mon Mothma), `council-finance` (Mundi), and `council-max-thinking` (Yoda) on `:4040` | Subscription proxies first (`:3456` / `:4200` / `:6543`), cathedral fallback (`Qwen3.8-27B-4bit`) |
+| Free / local ops | <Fact name="haus.code_seat" /> on `haus.sanctum.quigon-seat` `:3301` (native MLX seat, loopback only) | Qui-Gon, coding sub-tasks |
+| Free / local secure | <Fact name="haus.brain" /> on `sanctum-mlx`: `:1337` (mTLS), and `:6669` (loopback only) for health questions | Cilghal, Jocasta (private data stays local) |
+| Subscription proxies (`$0` metered) | Claude Max (`:3456`), Gemini AGY (`:6543`), Grok OAuth (`sanctum-grok-proxy` `:4200`) via `proxyd` `:4040` | The cloud seats on [the roster](/architecture/agents/) |
+| Fallback | The next subscription proxy in the chain, then the local brain | Any cloud seat whose first choice does not answer |
 
 The router doesn't pick the tier; the receiving agent does. But because the router carries the `from/to/type/priority` header, the agent's model-selection logic has everything it needs to refuse Opus for a level-0 `briefing`. The target is ~10-15 Opus calls per day across the whole council. Most days it holds.
 
@@ -187,15 +188,9 @@ Test fails
              task to Windu or Qui-Gon via send.sh for LLM investigation
 ```
 
-Remediation is opt-in (`--remediate`); the scheduled morning run reports without auto-fixing. When you do pass the flag, nine tests have deterministic auto-fixes today: expected services, OrbStack container health, LM Studio models, log-file size, Signal-proxy health, skill-sync freshness, Tailscale status, Signal delivery, and the Council MLX server. The security-class tests — SSH hardening, auth-log anomalies, listening-port audits, and their kin — skip straight to agent escalation, because there is no correct script-only answer for "there is a new SSH key in `authorized_keys`."
+Remediation is opt-in (`--remediate`); the scheduled morning run reports without auto-fixing. When you do pass the flag, a handful of tests have deterministic auto-fixes: expected services, container health, log-file size, Signal-proxy health, skill-sync freshness, Tailscale status, Signal delivery, and the Council MLX server. The security-class tests — SSH hardening, auth-log anomalies, listening-port audits, and their kin — skip straight to agent escalation, because there is no correct script-only answer for "there is a new SSH key in `authorized_keys`."
 
-Escalated investigations run on the native MLX seat `sanctum-mlx` (`Qwen3.8-27B-4bit` on `:1337`) locally, so the remediation layer itself has no marginal API cost.
-
-## Legacy: Council Bridge
-
-The older `council-bridge` skill still works for direct Jocasta ↔ Yoda SSH messages. It's the one thing Council Router inherits, not replaces — a minimum-viable cross-gateway send that predates the routing table. New code uses the router; old scripts that still call `send-to-yoda` and `send-to-jocasta` haven't been rewritten because they haven't broken.
-
-If they break, they'll be rewritten.
+Escalated investigations run on the native MLX seat `sanctum-mlx` (<Fact name="haus.brain" /> on `:1337`) locally, so the remediation layer itself has no marginal API cost.
 
 ## Service Details
 

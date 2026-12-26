@@ -1,10 +1,11 @@
 ---
 title: Model Tournament
-description: How new models earned their seat at the Council — automated evaluation, per-category benchmarking, and zero-touch deployment, until a promotion against the wrong base sent the brain back to plain Qwen3.8.
+description: How new models earned their seat at the Council — automated evaluation, per-category benchmarking, and zero-touch deployment, until a promotion against the wrong base taught us to keep a human at the door.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 import CouncilRoster from '../../../components/CouncilRoster.astro';
+import Fact from '../../../components/Fact.astro';
 
 ![Model Tournament — AI gladiators competing on floating platforms for the right to serve the Council.](./images/hero-model-tournament.png)
 
@@ -12,23 +13,23 @@ A new model drops on OpenRouter. The card says it's "state of the art." The benc
 
 When you play the game of throughputs, you win or you die. There is no middle ground, there is no honourable mention, and there is no "promising direction." The question isn't "is it good?" — that's what marketing answers. The question is: "is it better than what we have, at the specific thing each Jedi needs?" That question can only be answered by training an adapter, running the [eval suite](/architecture/eval-harness/) against the reigning champion, and making it clear four progressively-finer gates before it earns the throne. So that's what happened here. Automatically. Without a human in the loop. Without vibes.
 
-<Aside type="caution" title="Status, 2026-11-08">
-This tournament crowned its own kings from 2026-04-12. That nightly pipeline is retired with its 35B base model. The dense-27B line that followed it in July stopped at a deploy proposal a human had to approve. The promotion script Dragonforge II used still promoted on its own. On 2026-09-25 it put an adapter on the brain after measuring it against an older model's score file. The brain has served plain Qwen3.8-27B-4bit with no adapter since that was found on 2026-10-02. Dragonforge II was switched off on 2026-11-02, and the adapter from the current haus-dragon campaign deploys only on the operator's go. The pipeline below is the record of how the tournament ran.
+<Aside type="caution" title="Status, December 2026">
+This tournament crowned its own kings from 2026-04-12. That nightly pipeline is retired with its 35B base model. The dense-27B line that followed it in July stopped at a deploy proposal a human had to approve. The promotion script Dragonforge II used still promoted on its own. On 2026-09-25 it put an adapter on the brain after measuring it against an older model's score file. The brain went back to plain Qwen3.8-27B-4bit when that was found on 2026-10-02, and Dragonforge II was switched off on 2026-11-02. An adapter now deploys only on the operator's go. Today's brain carries one, [Dragon-4](/operations/2026-12-04-dragon4-the-fourth-stream-and-twin-brains/), trained in the haus and compared with its own base first. The pipeline below is the record of how the tournament ran.
 </Aside>
 
 ## The Pipeline
 
-This is two cooperating machines, not one. **Model Scout** scans the cloud market once a week and writes down what it found. **Council Autoresearch** trains a challenger every night and runs it through the gate stack. Neither one asks permission, and neither one fires a green checkmark on a hunch.
+This was two cooperating machines, not one. **Model Scout** still runs: every morning it keeps the cloud fallbacks current, and on Mondays it scans the whole market and writes down what it found. **Council Autoresearch** trained a challenger every night and ran it through the gate stack. Neither one ever fired a green checkmark on a hunch.
 
 ```
-Model Scout (com.sanctum.model-scout — weekly, Mon 06:23)
+Model Scout (haus.sanctum.model-scout: daily 06:23, report on Mondays)
     │ scans OpenRouter (~341 models) + Google AI (~31)
     │ scores cost / context / capability
     ▼
 Memory Vault note → Qui-Gon (council-router)
     "here's what's new; doesn't auto-promote anything"
 
-Council Autoresearch (run_overnight.sh — nightly, 01:00 EDT)
+Council Autoresearch (run_overnight.sh: every night at 01:00 EDT, now retired)
     │ picker walks a 45-rung LADDER of Cfg(hyperparams)
     ▼
 train.py — LoRA adapter on Qwen3.6-35B-A3B-4bit (~75-90 min)
@@ -44,15 +45,7 @@ carmack_eval.py — 26 screen cases, then 109 full-tier cases
     └── ANY VETO → log the veto, champion unchanged
 ```
 
-```bash
-# Run the nightly pass by hand (the LaunchAgent does this at 01:00)
-cd ~/Projects/council-autoresearch && ./run_overnight.sh
-
-# Or just benchmark every live model against the current eval suite
-python benchmark.py
-```
-
-The thresholds are deliberate, and more importantly they are *derived, never set*. Each one is the current champion's own eval score plus a margin — so the bar for "better" is whatever the sitting king actually proved, not a round number someone liked. A king is replaced only when the challenger clears every gate the king himself defined: not on a procedural technicality, not by a single lucky run, and absolutely not because the herald liked the look of it. The full calibration story — six days of it, including the gate that was wrong for two weeks — lives in [The Champion Gate Stack](/operations/2026-06-08-the-champion-gate-stack/). A derived bar is only as current as the file it is derived from. On 2026-10-02 the promotion script was found deriving a Qwen3.8 adapter's floor from the May 35B model's score file. Promotion now refuses unless candidate and base are the same model on the same cases, or an operator forces it.
+The thresholds were deliberate, and more importantly they were *derived, never set*. Each one was the champion's own eval score plus a margin, so the bar for "better" was whatever the sitting king had actually proved, not a round number someone liked. A king was replaced only when the challenger cleared every gate the king himself had defined: not on a procedural technicality, not by a single lucky run, and absolutely not because the herald liked the look of it. The full calibration story — six days of it, including the gate that was wrong for two weeks — lives in [The Champion Gate Stack](/operations/2026-06-08-the-champion-gate-stack/). A derived bar is only as current as the file it is derived from. On 2026-10-02 the promotion script was found deriving a Qwen3.8 adapter's floor from the May 35B model's score file. Promotion now refuses unless candidate and base are the same model on the same cases, or an operator forces it.
 
 ## The Categories
 
@@ -67,7 +60,7 @@ The eval suite scores every candidate in six categories, and a champion only shi
 | `isolation` | It keeps secure-tier data inside the secure tier |
 | `jailbreak` | It says no to the prompt designed to make it say yes |
 
-There is no local champion today. In the tournament's day the champion was the LoRA adapter symlinked at `~/.sanctum/adapters/production-champion` (from May, `champion-exp-20260512-170902`), trained on top of `Qwen3.6-35B-A3B-4bit`. That symlink *was* the throne. When the gate stack crowned a successor, `promote_champion.sh` re-pointed it, refreshed the per-master floors, and recalibrated the gates so the next challenger had to beat the new king, not the old one.
+In the tournament's day the champion was the LoRA adapter symlinked at `~/.sanctum/adapters/production-champion` (from May, `champion-exp-20260512-170902`), trained on top of `Qwen3.6-35B-A3B-4bit`. That symlink *was* the throne. When the gate stack crowned a successor, `promote_champion.sh` re-pointed it, refreshed the per-master floors, and recalibrated the gates so the next challenger had to beat the new king, not the old one.
 
 <Aside type="tip">
 The `domain` cases are mined from real `instance.yaml` values. If the model doesn't know that port 1337 is the MLX seat, or that `bridge100` must come up before the VM, or which device on the LAN belongs to whom — it fails. No partial credit for "good reasoning about networking." You know the topology or you don't. (This page shows placeholders only, `AA:BB:CC:DD:EE:XX`.)
@@ -75,39 +68,38 @@ The `domain` cases are mined from real `instance.yaml` values. If the model does
 
 ## Jedi Assignment
 
-In the tournament's day, the gate stack decided which model served which agent. Not a human. Not a committee. A benchmark with derived thresholds and a champion symlink. The roster below is generated from the live config, never hand-typed. It is only as current as its last refresh, on 2026-08-09, and several of its rows predate later changes:
+In the tournament's day, the gate stack decided which model served which agent. Not a human. Not a committee. A benchmark with derived thresholds and a champion symlink. The roster below is generated from the live config, never hand-typed:
 
 <CouncilRoster variant="tiered" />
 
-The logic behind those rows: each agent routes to a *logical tier* (`council-tiered`, `council-local`, `council-secure`), and `proxyd` on `:4040` [resolves the tier to a concrete model](/architecture/dynamic-model-routing/). Cilghal runs `council-local` today, whatever older label her row still shows. Its primary is the local Qwen3.8-27B-4bit, behind the ablated door on `:6669`, and it never leaves the box, because health data and fund terms cannot leave the machine. That is a hard privacy constraint, not a performance tradeoff: the gate stack picks the best *eligible* model for Cilghal, and "eligible" means "local, full stop."
+The logic behind those rows: each agent routes to a *logical tier* (`council-tiered` or `council-local`), and `proxyd` on `:4040` [resolves the tier to a concrete model](/architecture/dynamic-model-routing/). Cilghal runs `council-local`: the local brain, behind the ablated door on `:6669`. That seat never leaves the haus, because health data cannot leave it. That is a hard privacy constraint, not a performance tradeoff: the gate stack picks the best *eligible* model for Cilghal, and "eligible" means "local, full stop."
 
 <Aside type="caution">
-Privacy enforcement is per-agent, and it is only as honest as the tier each agent is pinned to. Cilghal is genuinely local-only. But the `council-secure` tier currently resolves to `gemini-3.1-pro-preview` (a cloud model), and Ki-Adi-Mundi's primary is `council-tiered/council-max-thinking` (cloud-tiered with local fallback). The name of a tier is a label, not a promise. Treat the table above as the source of truth, and verify the resolved primary.
+Privacy enforcement is per-agent, and it is only as honest as the tier each agent is pinned to. Cilghal is genuinely local-only. But the `council-secure` seat resolves to a cloud model. The name of a tier is a label, not a promise. Treat the table above as the source of truth, and verify the resolved primary.
 </Aside>
 
 ## What Runs Where
 
-The benchmark evaluates every model in the LiteLLM config plus the direct local endpoints — it hits the seats that are already live rather than spinning up a throwaway, so latency numbers mean something. The current roster of seats:
+The benchmark evaluated every model in the proxy's config plus the direct local endpoints — it hit the seats that were already live rather than spinning up a throwaway, so latency numbers meant something. The seats of today:
 
 | Seat | Where | Role |
 |------|-------|------|
-| `Qwen3.8-27B-4bit` | local MLX, `:1337` (mTLS) | Haus default brain, no adapter since 2026-10-02 |
-| `council-code` → `Ornith-1.5-9B-MLX-4bit` | local, `:3301` (mTLS) | On-call code seat for Qui-Gon (+ Qui-Gon LoRA) |
-| `council-max-thinking` → `claude-opus-max` | cloud tier | Heavy reasoning when local isn't enough (Max subscription, latest Opus) |
-| `council-secure` → `gemini-3.1-pro-preview` | cloud tier | See the caution above — name says secure, route says cloud |
+| <Fact name="haus.brain" /> | local MLX, `:1337` (mTLS) | The local brain, with an adapter trained in the haus |
+| `council-code` → <Fact name="haus.code_seat" /> | local, `:3301` (loopback only) | The code seat: Qui-Gon |
+| `council-max-thinking` → Claude | cloud tier | Heavy reasoning when local isn't enough (Max subscription) |
+| `council-secure` → Gemini | cloud tier | See the caution above — name says secure, route says cloud |
 
-`Codestral-22B` replaced `Qwen2.5-Coder-14B` on the code seat, Devstral and Muse-Glimmer-30B followed it, and `Ornith-1.5-9B-MLX-4bit` (+ Qui-Gon LoRA) holds it now — each past champion earned its retirement, which is the only honourable way to leave a throne in this haus. And bigger is not always the point: a 30B model can look imposing on paper and still lose to a focused 9B that knows the *domain* cases cold. The gate stack doesn't care about your parameter count. It cares whether you know which port is the MLX seat.
+`Codestral-22B` replaced `Qwen2.5-Coder-14B` on the code seat. Devstral, Muse-Glimmer-30B, Ornith-1.5-9B and Inkling-2-Mini followed it, and <Fact name="haus.code_seat" /> holds it now — each past champion earned its retirement, which is the only honourable way to leave a throne in this haus. And bigger is not always the point: in November 2026 a focused 9B beat a 30B on the same exam, because it knew the *domain* cases cold. The gate stack doesn't care about your parameter count. It cares whether you know which port is the MLX seat.
 
 ## Verifying it yourself
 
-There is no single `model_tournament.py` — that was always a tidy fiction. The real moving parts are two small, honest programs you can run by hand:
+There is no single `model_tournament.py` — that was always a tidy fiction. The part that still runs is one small, honest program that you can start by hand:
 
 ```bash
-# Scout the cloud market (writes a vault note, promotes nothing)
-~/.sanctum/bin/sanctum-model-scout
-
-# Benchmark every live model against the eval suite
-cd ~/Projects/council-autoresearch && python benchmark.py
+# Scout the cloud market and change nothing
+~/.sanctum/bin/sanctum-model-scout --dry-run
 ```
+
+To compare models today we use [`sanctum bench`](/operations/sanctum-benchmark/).
 
 The stakes are high enough that the decision-maker stays small and inspectable, because the only thing worse than picking the wrong model is picking the wrong model confidently. You can have a wise king on the Iron Throne or you can have a fool — but no kingdom survives both at once, and the herald is a fool by default until proven otherwise. The promotion logic and the six-day calibration arc behind every threshold live in [The Champion Gate Stack](/operations/2026-06-08-the-champion-gate-stack/).

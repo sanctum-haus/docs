@@ -58,7 +58,7 @@ Both constitutions verify in under one second with zero network calls or paid AP
 (cd ~/Projects/Claude_Code/tools/sanctum-ircd-bot/constitution \
   && lake build && ./.lake/build/bin/sanctum-ircd-kernel check)
 
-# Run full deterministic test suites (20 Arena + 10 Le Sanctum)
+# Run full deterministic test suites (Arena, then Le Sanctum)
 node --test ~/Projects/Claude_Code/wintermute-switchboard/tests/*.mjs
 node --test ~/Projects/Claude_Code/tools/sanctum-ircd-bot/test_sanctum_ircd_bot.mjs
 ```
@@ -70,7 +70,7 @@ Live Discord operator commands stay single-line:
 
 ## Lineage
 
-- **Host OS Constitution:** [The Constitution](/architecture/constitution/) and [Proving the Constitution in Lean 4](/operations/2026-12-09-proving-the-constitution-in-lean-4/) define the 67-theorem host kernel that `/sabotage` attacks live in `#break-the-law`.
+- **Host OS Constitution:** [The Constitution](/architecture/constitution/) and [Proving the Constitution in Lean 4](/operations/2026-12-09-proving-the-constitution-in-lean-4/) define the host kernel that `/sabotage` attacks live in `#break-the-law`.
 - **Multi-Agent Relay:** [Wintermute Council Switchboard](/architecture/wintermute-switchboard/) documents the hosted MCP and webhook bridge running `ArenaLaw v0.2`.
 - **Parallel Messaging Boundary:** [Sanctum Signal](/architecture/sanctum-signal/) enforces the same Lean 4 Rule 1B and Tier-0 secret firewall over native loopback Signal RPC.
 - **Source Repositories:** `tools/sanctum-ircd-bot/` and `wintermute-switchboard/` in `Claude_Code`.

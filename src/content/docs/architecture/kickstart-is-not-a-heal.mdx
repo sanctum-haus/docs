@@ -24,7 +24,7 @@ Two scars. One sentence: **kickstart is a verb; a green probe is the noun.**
 | Render-check page | `render_runtime_services.py --check` dirty → drift-sentinel + R2D2 escalate. They do **not** auto-render. |
 | Alerts, not access logs | R2D2 ingests `/history`. `GET /health 200` is noise. Context-cap is not a daemon. |
 
-Dashboard liveness is `:1701`, the `PORT` in the plist. `:3002` is a ghost from the passkey era. Watchdog was restarting a healthy UI because it was auscultating the wrong rib.
+Dashboard liveness is `:1111`, the door that people use. `:3002` is a ghost from the passkey era. Watchdog was restarting a healthy UI because it was auscultating the wrong rib.
 
 ## What the live yaml actually says
 
@@ -33,16 +33,16 @@ Dashboard liveness is `:1701`, the `PORT` in the plist. `:3002` is a ghost from 
 remediation:
   actions:
     - name: kickstart-system-daemon
-      cmd: ~/.sanctum/scripts/heal_system_daemon.sh com.sanctum.force-flow http://127.0.0.1:4077/health
-  restart_cmd: ~/.sanctum/scripts/heal_system_daemon.sh com.sanctum.force-flow http://127.0.0.1:4077/health
+      cmd: ~/.sanctum/scripts/heal_system_daemon.sh haus.sanctum.force-flow http://127.0.0.1:4077/health
+  restart_cmd: ~/.sanctum/scripts/heal_system_daemon.sh haus.sanctum.force-flow http://127.0.0.1:4077/health
 ```
 
 The wrapper's allowlist is the sudoers envelope, not a suggestion:
 
 ```
-sudo -n /bin/launchctl kickstart -k system/com.sanctum.force-flow
-sudo -n /bin/launchctl kickstart -k system/com.sanctum.memory-vault
-sudo -n /bin/launchctl kickstart -k system/com.sanctum.proxyd
+sudo -n /bin/launchctl kickstart -k system/haus.sanctum.force-flow
+sudo -n /bin/launchctl kickstart -k system/haus.sanctum.memory-vault
+sudo -n /bin/launchctl kickstart -k system/haus.sanctum.proxyd
 ```
 
 `com.sanctum.evil` exits 2. The 2026-08-08 class — a green `/health` hiding a dead enforcement loop — is still [heal-force-flow-liveness](/architecture/force-flow/), not this wrapper. First tick can lag ~150s. This path only claims the HTTP surface.
@@ -68,5 +68,5 @@ The unit suites sit under that smoke: `tests/test_render_runtime_force_flow.py` 
 Cathedral context-cap (`Proxy All Models Failed`) is not a restart-class fault. R2D2 is taught to skip it. Shrinking the prompt is the fix. Kickstarting proxyd is percussion.
 
 <Aside type="tip">
-If a future catalog override for a `system/com.sanctum.*` daemon emits `heal_launchagent.sh`, the renderer test fails and the smoke fails. The gui plist is `.disabled-wave1`. A gui kickstart is a silent no-op — the 8 August enforcement freeze in costume.
+If a future catalog override for a `system/haus.sanctum.*` daemon emits `heal_launchagent.sh`, the renderer test fails and the smoke fails. There is no gui job with that name any more, so a gui kickstart finds nothing to restart: the 8 August enforcement freeze in costume.
 </Aside>

@@ -64,7 +64,7 @@ function get<T = string>(path: string, fallback?: T): T
 
 ```typescript
 const port = get('services.dashboard.port', 3001);
-// 3333
+// 1111
 
 const vmIp = get('network.vm_ip');
 // "10.10.10.10"
@@ -77,15 +77,16 @@ const tz = get('instance.timezone');
 
 ### getConfig()
 
-Return the entire parsed configuration object. The whole thing. Every detail your haus knows about itself, in one typed object.
+Return the entire parsed configuration object. The whole thing. Every detail your haus knows about itself, in one object.
 
 ```typescript
-function getConfig(): SanctumConfig
+function getConfig(): Record<string, unknown>
 ```
 
 ```typescript
 const config = getConfig();
-console.log(config.instance.name);
+const instance = config.instance as Record<string, unknown>;
+console.log(instance.name);
 // "Manoir Neo"
 ```
 
@@ -415,7 +416,7 @@ function isNodeServiceEnabled(nodeId: string, service: string): boolean
 ```
 
 ```typescript
-isNodeServiceEnabled('chalet', 'home_assistant');
+isNodeServiceEnabled('mbp', 'autoresearch');
 // true
 
 isNodeServiceEnabled('chalet', 'vm');
@@ -434,8 +435,8 @@ function nodeService<T = string>(nodeId: string, service: string, field: string,
 ```
 
 ```typescript
-nodeService('chalet', 'home_assistant', 'port');
-// 8123
+nodeService('chalet', 'home_assistant', 'port', 8123);
+// 8123, the fallback: this node declares no port
 ```
 
 ---
@@ -457,8 +458,10 @@ app.get('/api/config', (_req, res) => {
 ```
 
 `vite.config.ts` reads its dev-server port (and the proxy targets) from the
-config module rather than hardcoding them — so the dashboard listens where
-`instance.yaml` says, with a sane default if the key is missing:
+config module rather than hardcoding them — so the dev server listens where
+`instance.yaml` says. In production no dev server runs: the dashboard answers on a Unix
+socket, behind an encrypted door on the tailnet. The dev port has a sane default if the
+key is missing:
 
 ```typescript
 // vite.config.ts
@@ -471,7 +474,7 @@ server: { port: dashboardPort };
 
 <Aside type="tip">
 That second argument to `get` — the `3001` fallback — is the real belt-and-suspenders
-here: the dashboard still boots even if someone fat-fingers the port out of the YAML.
+here: the dev server still boots even if someone fat-fingers the port out of the YAML.
 Every `get()` on this page carries the same quiet insurance. A config file that runs
 your haus should fail soft, not dark.
 </Aside>

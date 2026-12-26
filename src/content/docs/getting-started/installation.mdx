@@ -24,7 +24,7 @@ Sanctum ships through the **Homebrew tap** at `sanctum-haus/homebrew-sanctum`. T
    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
    ```
 
-   Homebrew installs under `/opt/homebrew/` and asks once for your administrator password (Apple creating `/opt/` directories, not Homebrew getting nosy). Confirm with `brew --version`.
+   Homebrew installs under `/opt/homebrew/` and asks once for your administrator password. Confirm with `brew --version`.
 
    <Aside type="tip">
    A brand-new Mac may prompt for Apple's Command Line Tools on first install. Let Apple have its moment: a one-time macOS tax.
@@ -36,7 +36,7 @@ Sanctum ships through the **Homebrew tap** at `sanctum-haus/homebrew-sanctum`. T
    brew install sanctum-haus/sanctum/sanctum-cli
    ```
 
-   This installs Python 3.12 and `restic` if missing, and a private venv under Homebrew's `libexec` with `sanctum-cli` and its 66 SHA-256-verified dependencies. It symlinks `/opt/homebrew/bin/sanctum`. On macOS 15 or later, nothing is built on your Mac.
+   This installs Python 3.12 and `restic` if missing, and a private venv under Homebrew's `libexec` with `sanctum-cli` and its dependencies, each one checked against a fixed SHA-256. It symlinks `/opt/homebrew/bin/sanctum`. On macOS 15 or later, nothing is built on your Mac.
 
    `curl -fsSL https://sanctum.run/install.sh | bash` does steps 1 and 2 for you, adds the signed Node.js, and asks about the rest.
 
@@ -59,7 +59,7 @@ Sanctum ships through the **Homebrew tap** at `sanctum-haus/homebrew-sanctum`. T
    - **Your Data** measures the `family` recipe (~5 GB), makes a private bucket in your Cloudflare R2 account and tests it. It offers a copy of the backup key and makes the first backup. If you have a `~/.zshrc`, it restores that file and compares it with the original. Then it offers a backup by itself, every day at <Fact name="cli.backup_at" />.
    - **You** asks for your name, your phone number for alerts, and who lives with you. You can skip each of these.
    - **Your AI** offers Claude and Gemini. Both are optional. Claude takes your own Anthropic API key, and Anthropic bills what you use. The setup tries a key first. Prompts to them leave your Mac [as you wrote them](/operations/privacy/). With a key, `sanctum chat` and `sanctum code` work without the local engine.
-   - **Your Network** looks for a Bell hub, an Orbi and a [Home Assistant](/getting-started/ha-green-setup/), which can bring the alerts of the local engine to your phone. It skips a Firewalla: its bridge is not in the download yet. Skip the chapter on a friend's Mac.
+   - **Your Network** looks for a Bell hub, an Orbi and a [Home Assistant](/getting-started/ha-green-setup/), which can bring the alerts of the local engine to your phone. It skips a Firewalla: its bridge is not in the download yet. On a friend's Mac, say no to each question.
 
    No cloud account yet? Type `later` and go on without a backup. After a no to "proceed?" or to the real backup, onboarding stops. You can run it again.
 

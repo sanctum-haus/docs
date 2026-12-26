@@ -53,15 +53,15 @@ Since 2026-11-22 Windu no longer installs macOS updates on the chalet or rolls i
 | Agent ID | `windu` |
 | Host | VM (Ubuntu 24.04, Lima `vmType=vz`) + `manoir` sentinels |
 | IP | 10.10.10.10 (shared VM) |
-| Primary deliberation model | `gemini-4-carbon-high` (`Gemini 4 Carbon (High)` via `sanctum-agy-proxy` `:6543`) |
-| Model tier | `council-secure` (deliberation & spatial) · `council-local/council-agents` (OpenClaw MCP tool turns on `:1337` mTLS) |
+| Primary model | Gemini, via `sanctum-agy-proxy` on `:6543` (the exact model is on [the roster](/architecture/agents/)) |
+| Model tier | `council-secure` |
 | Routing | **Tier 0: never rerouted** |
-| Fallback chain | Subscription-or-local (`claude-best-pro` → `claude-cli-offline` → `grok-best` → `council-mlx`, never OpenRouter) |
+| Fallback chain | Subscription or local, never metered OpenRouter. The proxy tries the other subscription bridges first, then the local seats. Behind that, OpenClaw has a list of its own: `council-sovereign`, `council-agents` (`:1337` mTLS), then `council-brain` |
 | Workspace | `~/.openclaw/workspace-windu/` |
 | Skills | `firewalla-toolkit`, `security-policy`, `spatial-analyzer` |
 
 <Aside type="danger">
-Windu's security deliberation and threat-watch lane runs on the `council-secure` tier, which means the [Sanctum Proxy's dynamic model routing](/architecture/dynamic-model-routing/) will **never** reroute his requests to a cheaper model or scrub them to a third-party paid API. He uses **Gemini 4 Carbon (High)** via `sanctum-agy-proxy` (`:6543`) for council deliberations, blueprint spatial reasoning, and daily CVE triage (`windu-threat-watch.py`), while interactive OpenClaw MCP tool turns run on `council-local/council-agents` (`:1337` mTLS) so Firewalla tool schemas execute inside the perimeter. Security analysis does not get budget-optimized. If you change this, you deserve whatever Windu finds that a cheaper model would have missed.
+Windu's security deliberation and threat-watch lane runs on the `council-secure` tier, which means the [Sanctum Proxy's dynamic model routing](/architecture/dynamic-model-routing/) will **never** reroute his requests to a cheaper model or scrub them to a third-party paid API. He uses Gemini via `sanctum-agy-proxy` (`:6543`) for council deliberations and blueprint spatial reasoning, and when that bridge is quiet, the proxy asks the other subscription bridges and then the local seats. Security analysis does not get budget-optimized. If you change this, you deserve whatever Windu finds that a cheaper model would have missed.
 </Aside>
 
 ## Configuration
@@ -73,16 +73,19 @@ Windu's council seat in `~/.sanctum/sanctum-proxy/config.yaml` and OpenClaw runt
 - name: council-secure
   provider: local
   api_base: http://127.0.0.1:6543
-  api_model: gemini-4-carbon-high
+  api_model: "..."   # the Gemini model of the day
   quality_tier: 0
 
-# ~/.openclaw/openclaw.json (VM MCP tool lane)
+# ~/.openclaw/openclaw.json (on the VM)
 agents:
   entries:
     windu:
       model:
-        primary: council-local/council-agents
-        fallbacks: [council-tiered/council-code]
+        primary: council-tiered/council-secure
+        fallbacks:
+          - council-local/council-sovereign
+          - council-local/council-agents
+          - council-tiered/council-brain
 ```
 
 ## Firewalla Integration

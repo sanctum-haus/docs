@@ -23,15 +23,15 @@ Your friend gets exactly one badge: `tag:sanctum-tribe`. That badge lets them kn
    brew install sanctum-haus/sanctum/sanctum-cli
    ```
 
-   If Sanctum is already installed, `brew update` and then `brew upgrade sanctum-cli`. The first build takes a while.
+   If Sanctum is already installed, `brew update` and then `brew upgrade sanctum-cli`. On macOS 15 or later, nothing is built on your Mac. The next step needs Tailscale, so install that too.
 
 2. **Join the tribe with the one-time key the operator sent.**
 
    ```bash
-   sanctum mesh join --tribe 'tskey-auth-…'
+   sanctum mesh join --tribe
    ```
 
-   Tailscale comes up on the shared tailnet and advertises only the tribe tag. When the command prints that the tailnet is up, reply to the operator.
+   It asks for the key and does not show it. Then Tailscale comes up on the shared tailnet and advertises only the tribe tag. When the command prints that the tailnet is up, reply to the operator.
 
 3. **Receive the file.**
 

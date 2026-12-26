@@ -15,7 +15,7 @@ For months that exchange was fiction. The documentation described Ahsoka in the 
 
 Ahsoka is Sanctum's satellite agent: chalet operations, family comfort, offline resilience. The hub reaches the chalet over Tailscale when the link is up. When it is not, she keeps working, because the internet out there is adequate the way a canoe is adequate — charming, functional, and guaranteed to fail at the worst moment.
 
-Named after Ahsoka Tano, who left the Jedi Order but never stopped being a Jedi. She operates outside the council's supervision, on a quarter of the hub's resources. She has a 9-billion-parameter brain, four tools, and a signed mandate. That is enough.
+Named after Ahsoka Tano, who left the Jedi Order but never stopped being a Jedi. She operates outside the council's supervision, on a quarter of the hub's resources. She has a 9-billion-parameter brain, a handful of tools, and a signed mandate. That is enough.
 
 <Aside type="note" title="No council mail at the outpost">
 Since 2026-11-21 the hub's agents, [Yoda](/agents/yoda/) included, no longer message her through [Council Router](/architecture/council-router/). Her node is closed to council messages by design, both ways: the hub reaches the chalet only through lanes it opens itself, and nothing she writes reaches a hub agent through the router. The [field note](/operations/2026-11-21-thirteen-knocks-from-the-pine-outpost/) has the reasons.
@@ -42,11 +42,13 @@ On a 16 GB M1 that must also run Home Assistant, 7B was the ceiling in July, mea
 
 ## The Hands
 
-Ahsoka's tools are native MCP functions, not shell commands. A small server (`~/.sanctum/bin/ha_mcp.py`) exposes exactly four verbs against the local Home Assistant:
+Ahsoka's tools are native MCP functions, not shell commands. A small server (`~/.sanctum/bin/ha_mcp.py`) exposes a short, fixed list of verbs against the local Home Assistant:
 
 ```text
 light_control(area, action)     # one of the named areas
-climate_set(area, temperature)  # one of the heating zones — clamped 5-26 C
+climate_set(area, temperature)  # one of the heating zones, clamped 5-26 C
+chalet_mode_set(mode)           # home, away, preheat or guest
+chalet_presence()               # is anyone there, and how warm is it
 alarm_set(mode)                 # one of the allowed modes
 ha_status()                     # read-only overview
 ```
@@ -55,7 +57,7 @@ The safety model runs on hard capabilities, not thoughts and prayers:
 
 - **Tool whitelist.** There is no unlock, no delete, no config-read verb. A confused model cannot call a tool that does not exist.
 - **Capability denial.** The agent runtime denies `exec`, `read`, and `write` outright. Her Home Assistant token lives in the MCP server's environment, on the far side of a wall she cannot cross.
-- **Call cap.** Four tool executions per 25 seconds, then the server returns a stop directive instead of executing. Loops die at the tool layer.
+- **Call cap.** A handful of tool executions per 25 seconds, then the server returns a stop directive instead of executing. Loops die at the tool layer.
 - **Mandate.** A signed identity plus golden rules: act on comfort, refuse locks, purchases, deletions, and network changes, and point those at the operator.
 
 <Aside type="caution">
@@ -81,7 +83,7 @@ Family-facing channels: talking to Ahsoka through Home Assistant Assist works in
 | Engine binary | `~/.sanctum/bin/sanctum-mlx` + colocated `mlx.metallib` |
 | Principal | LaunchDaemon `com.sanctum.ahsoka-brain` as user **`sanctum`** |
 | Runtime | OpenClaw, tool profile `minimal` + MCP only |
-| Hands | `chalet-ha` MCP server — 4 whitelisted verbs, call-capped |
+| Hands | `chalet-ha` MCP server: whitelisted verbs only, call-capped |
 | Home Assistant | Container on Colima, port `8123`; Nuheat Conductor needs a sign-in every 30 days |
 | Boot | LaunchDaemons, no login required, survives power loss |
 | Offline capable | Yes. That is the point. |

@@ -1,6 +1,6 @@
 ---
 title: Laya-MLX System 1 Decision Plane
-description: Deploying local, non-autoregressive Apple Silicon MLX decision models for sub-15ms task routing, salience, and triage.
+description: Deploying local, non-autoregressive Apple Silicon MLX decision models for fast task routing, salience, and triage.
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
@@ -17,7 +17,7 @@ Speed is the foundation. `haus.sanctum.laya` runs as a persistent background dae
 [User Prompt / Telemetry]
         │
         ▼
-[~/.sanctum/lib/laya.py] ──(HTTP POST <15ms)──► [haus.sanctum.laya :1904]
+[~/.sanctum/lib/laya.py] ──(HTTP POST local)──► [haus.sanctum.laya :1904]
         │                                                │
         ▼ (fail-soft fallback)                           ▼
 [score_prompt() / Heuristics]                   [MLX FP16 Decision Head]
@@ -34,9 +34,9 @@ Speed is the foundation. `haus.sanctum.laya` runs as a persistent background dae
 - **Endpoint**: `http://127.0.0.1:1904`
   - `GET /_health`: Health, model name, dtype (`bfloat16`), uptime, request counter, and live Metal memory telemetry (`metal_active_mb`, `metal_cache_mb`, `metal_peak_mb`).
   - `POST /predict`: Input state string + typed question schema (`choice`, `score`, `noul`).
-- **Resident Footprint**: ~43 MB process RSS, ~803 MB Metal buffer (capped with 128 MB cache limit via `mx.set_cache_limit`, OS footprint 887 MB; see [The Three-Gigabyte Reflex](/operations/2026-09-22-the-three-gigabyte-reflex/)).
+- **Resident Footprint**: ~43 MB process RSS, ~803 MB Metal buffer (with a limit on the Metal cache; see [The Three-Gigabyte Reflex](/operations/2026-09-22-the-three-gigabyte-reflex/)).
 - **Qui-Gon Triage Level**: P1.5 (Permanent daemon, exempt from P2/P3 eviction).
-- **Latency**: 11ms–70ms typical inference on Apple Silicon.
+- **Latency**: usually a fraction of a second on this Mac.
 
 ## Consumer Integrations
 
@@ -51,11 +51,11 @@ Thalamus arbitrates the global broadcast workspace for Sanctum agents. When agen
 Sanctum sentinels monitor critical paths like the SharePoint / M365 authenticated bridge. Before escalating consecutive failures to Force Flow CRITICAL pages, `sharepoint-bridge-sentinel.py` queries Laya's `triage_incident()`. If diagnosed as a transient network timeout rather than an origin crash or auth failure, operator pager alerts are suppressed during temporary ISP jitter while maintaining immediate alerting on hard failures.
 
 ### 4. Sanctum CRM & Jocasta Privacy Firewall (`sanctum_crm/lib.py`)
-In partner and work sessions (`CRM_SESSION=work`), Sanctum enforces strict privacy firewalls. Any communication draft, persona synthesis, or incoming text is passed through Laya's semantic privacy filter (`filter_privacy()`). If classified as `private_family` with $\ge 60\%$ probability, the operation immediately fails closed (`PermissionError`), protecting personal family communications from crossing into professional workspaces.
+In partner and work sessions (`CRM_SESSION=work`), Sanctum enforces strict privacy firewalls. Any communication draft, persona synthesis, or incoming text is passed through Laya's semantic privacy filter (`filter_privacy()`). If the text looks like `private_family`, or if the filter does not answer, the operation fails closed (`PermissionError`), protecting personal family communications from crossing into professional workspaces.
 
 ## Chokepoint Reflex Injection and Dual-Engine Routing
 
-Callers do not need to remember to import Laya. Pavlov `:1904` sits directly inside every estate traffic chokepoint: `proxyd` (`:4040` `reflex_route` across `claude-opus-max`, `council-max-thinking`, `council-brain`, and `council-ops`), `yoda-orchestrator` (`:8765` live LiveKit and PSTN voice-turn mode budgets plus pre-LLM voice prompt-injection shield), `sanctum-thalamus` (`:1988` automatic semantic salience on `/salience` and unscored `/post` broadcasts), `memory-vault` (`vault.sh send` automatic frontmatter `salience` and `category` tagging), `Atelier 1452` (`:1452` Da Vinci gateway + `:1490` Vitruvian client single-pass gear and safety guard), `sanctum-crm` (`filter_privacy` work/family firewall), and `sanctum-code` / `sanctum-instinct`.
+Callers do not need to remember to import Laya. Pavlov `:1904` sits directly inside every estate traffic chokepoint: `proxyd` (`:4040` `reflex_route` on `claude-opus-max` and `council-max-thinking`), `yoda-orchestrator` (`:8765` live LiveKit and PSTN voice-turn mode budgets plus pre-LLM voice prompt-injection shield), `sanctum-thalamus` (`:1988` automatic semantic salience on `/salience` and unscored `/post` broadcasts), `memory-vault` (`vault.sh send` automatic frontmatter `salience` and `category` tagging), `Atelier 1452` (`:1452` Da Vinci gateway + `:1490` Vitruvian client single-pass gear and safety guard), `sanctum-crm` (`filter_privacy` work/family firewall), and `sanctum-code` / `sanctum-instinct`.
 
 Upgrading all schemas to canonical dict `criteria` lifted the compiled `421M` `ModernBERT-large` engine (`LAYA_COMPILE=1`, `15.7 ms` min / `20.6 ms` p50) from `70.0%` to `100.0%` (`20/20`) across paired English and Quebec French production prompts, beating standalone `322M` `laya-multilingual` (`80.0%`, `16/20`). `sanctum-reflex` therefore runs a native Rust dual-engine router: compiled `421M` handles all English and Latin-script turns `<= 512` tokens, while `322M` `laya-multilingual` (`mmBERT-base`, `12.9 ms`) lazy-loads automatically on non-Latin scripts (100+ languages) or `> 512`-token contexts and unloads after `300s` idle (`0 MB` steady-state Metal RAM).
 
@@ -67,11 +67,12 @@ curl -s http://127.0.0.1:1904/_health | jq .
 
 # Test Thalamus semantic salience
 curl -s -X POST http://127.0.0.1:1988/salience \
+  -H "Authorization: Bearer $THALAMUS_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"content": "CRITICAL: Primary database connection pool exhausted"}' | jq .
 
 # Test sentinel dry run
-python3 ~/.sanctum/sentinels/sharepoint-bridge-sentinel.py --dry
+python3 ~/.sanctum/sentinels/sharepoint-bridge-sentinel.py --once
 
 # Run full sanctum-code selftest suite
 sanctum-code selftest
@@ -80,5 +81,5 @@ sanctum-code selftest
 Local neural triage gives the estate instant reflexes without cloud latency or token cost. Under our [living force architecture](/architecture/living-force/), [Qui-Gon](/agents/quigon/) guards RAM while [Jocasta](/agents/jocasta/) enforces privacy boundaries. The System 1 decision plane stands watchful, silent, and fast.
 
 <Aside type="tip" title="The System 1 Invariant">
-High-frequency routing must never depend on remote APIs or slow autoregressive decoding. ModernBERT in unified memory ensures every routing decision executes deterministically in sub-15ms.
+High-frequency routing must never depend on remote APIs or slow autoregressive decoding. ModernBERT in unified memory keeps every routing decision on this Mac, and quick.
 </Aside>

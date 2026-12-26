@@ -1,6 +1,6 @@
 ---
 title: Stability Window
-description: "The one-week soak gate Sanctum must survive — quietly, unchanged — before Phase 2 productization is allowed to begin."
+description: "The one-week soak gate that Sanctum had to pass, quietly and unchanged, before Phase 2 was allowed to begin. It passed in April 2026."
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
@@ -13,20 +13,20 @@ The audit phase is done enough that the next mistake would be an obvious one —
 
 ## The Rule
 
-Phase 2 does not begin until the stabilization window has matured and the exit gate passes. That is the whole rule, and it is deliberately hard to argue with.
+Phase 2 did not begin until the stabilization window had matured and the exit gate passed. That was in April 2026. The gate stays here for the next large change. That is the whole rule, and it is deliberately hard to argue with.
 
 The policy is checked into the workspace:
 
 ```sh
-/Users/neo/Documents/Claude_Code/sanctum/stability_window.yaml
+~/Projects/Claude_Code/sanctum/stability_window.yaml
 ```
 
-The operator surface lives one directory over:
+The operator surface is 1 script:
 
 ```sh
-python3 /Users/neo/Documents/Claude_Code/tools/sanctumctl.py stability start
-python3 /Users/neo/Documents/Claude_Code/tools/sanctumctl.py stability status
-python3 /Users/neo/Documents/Claude_Code/tools/sanctumctl.py stability check
+python3 ~/.sanctum/scripts/sanctumctl.py stability start
+python3 ~/.sanctum/scripts/sanctumctl.py stability status
+python3 ~/.sanctum/scripts/sanctumctl.py stability check
 ```
 
 ## What The Gate Requires

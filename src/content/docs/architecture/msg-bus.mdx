@@ -1,6 +1,6 @@
 ---
 title: sanctum-msg-bus
-description: "Persistent queue + ack-tracked + multi-transport message bus. iMessage primary, HA-push secondary, Signal tertiary. No silent drops — alerts either reach the operator or fire a separate alert that says delivery failed."
+description: "Persistent queue + ack-tracked + multi-transport message bus. iMessage primary, HA-push secondary, Signal tertiary. Every alert keeps its story on disk: each attempt, each answer, and how it ended."
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -37,14 +37,14 @@ sources ───────────────► sanctum-msg-bus
               ack-poll    200=ok      RPC-accept
 ```
 
-- **Daemon**: Python, aiohttp on `127.0.0.1:4076`. Lives at `~/.sanctum/msg-bus/`. Launchd-managed as `com.sanctum.msg-bus`.
-- **Queue**: sqlite WAL at `~/.sanctum/msg-bus/queue.db`. Tables: `messages` (one row per enqueue), `attempts` (one row per send attempt + ack). State machine: `pending` → `in_flight` → `delivered | failed`. Survives daemon restart.
-- **Dispatch policy**: per-severity failover lists in `config.yaml`. P0 cascades through every wired transport; P1 stops at HA-push; P2 is iMessage-only. A fourth tier (SMS via voip.ms) and quiet-hours digest batching are written into the policy but not yet wired — see [What's not wired yet](#whats-not-wired-yet).
-- **Transports**: pluggable. Each implements `send → SendReceipt`, `poll_ack → AckState`, `healthz → HealthState`. The bus dispatcher iterates the failover plan, waits for ack within the per-step timeout, escalates on no-ack. Three are wired: iMessage and HA-push have true delivery confirmation; Signal is RPC-accept only in v0.1 (a successful JSON-RPC return counts as delivered — a real `MessageDeliveredEvent` subscription waits on pinning the signal-cli daemon to a known version).
-- **API** (three endpoints, all on `127.0.0.1:4076`):
+- **Daemon**: Rust, `sanctum-msg-bus` on `127.0.0.1:4076`. Its config and its queue live in `~/.sanctum/msg-bus/`. Launchd-managed as `haus.sanctum.msg-bus`.
+- **Queue**: sqlite WAL at `~/.sanctum/msg-bus/queue.db`. Tables: `messages` (one row per enqueue), `attempts` (one row per send attempt + ack). State machine: `pending` → `in_flight` → `delivered | failed`, plus `deferred` for what waits until morning. Survives daemon restart.
+- **Dispatch policy**: per-severity failover lists in `config.yaml`. P0 cascades through every wired transport; P1 stops at HA-push; P2 is iMessage-only. From 23:00 to 07:00 a P2 waits in the queue and goes out in the morning. A fourth tier (SMS via voip.ms) is written into the policy but not yet wired: see [What's not wired yet](#whats-not-wired-yet).
+- **Transports**: pluggable. Each implements `send → SendReceipt`, `poll_ack → AckState`, `healthz → HealthState`. The bus dispatcher iterates the failover plan, waits for ack within the per-step timeout, escalates on no-ack. Three are wired. iMessage has true delivery confirmation from `chat.db`. HA-push and Signal count as delivered when Home Assistant or signal-cli accepts the message.
+- **API** (three endpoints on `127.0.0.1:4076`, with a bearer token):
   - `POST /enqueue` — body: `{audience, severity, title, body}` → returns `{msg_id}`
   - `GET /msg/{id}` — full lifecycle (every attempt + ack + final state)
-  - `GET /healthz` — queue depth + per-transport last-success + last-error
+  - `GET /healthz`: queue depth + per-transport last-success + last-error. Without the token it only says that the bus is alive
 
 ## The iMessage transport, in detail
 
@@ -70,20 +70,19 @@ The same alert under the old fire-and-forget routing would have logged `iphone_c
 
 ## What's not wired yet
 
-The bus runs, the queue persists, and the iMessage/HA-push/Signal transports dispatch with the failover and ack-tracking described above. Three things the policy file anticipates are written down but not yet live — flagged here so an operator reading `/healthz` isn't surprised by the gaps:
+The bus runs, the queue persists, and the iMessage/HA-push/Signal transports dispatch with the failover and ack-tracking described above. Two things in the design are written down but not yet live — flagged here so an operator reading `/healthz` isn't surprised by the gaps:
 
-- **Force Flow doesn't produce to the bus yet.** Today `force_flow.py` still fans out to channels directly via `doctrine_route_channels()`; nothing POSTs to `/enqueue`. The bus's only producers so far are smoke tests and hand-rolled `curl`. Until the producer side is wired, the bus is a proven receiver waiting for live traffic — and retiring it changes nothing about how notifications actually flow.
-- **The SMS / voip.ms tier is policy-only.** `config.yaml` lists `voipms_sms` as the P0 fourth step, but there's no `voipms_sms.py` transport and the entry is `enabled: false`. At runtime the dispatcher hits the missing transport and skips it, so P0 today cascades through three transports, not four.
-- **Quiet-hours digest batching is half-built.** `dispatch.py` knows how to hold P2 until morning when `quiet=True`, but the live dispatcher always passes `quiet=False` and there's no digest flusher to release held messages at 07:00. So P2 fires immediately, day or night.
+- **Force Flow doesn't produce to the bus yet.** Today Force Flow still fans out to channels directly via `doctrine_route_channels()`; nothing POSTs to `/enqueue`. The bus's only producers so far are smoke tests and hand-rolled `curl`. Until the producer side is wired, the bus is a proven receiver waiting for live traffic — and retiring it changes nothing about how notifications actually flow.
+- **The SMS / voip.ms tier is policy-only.** `config.yaml` lists `voipms_sms` as the P0 fourth step, but the program has no such transport and the entry is `enabled: false`. At runtime the dispatcher hits the missing transport and skips it, so P0 today cascades through three transports, not four.
 
 None of these are bugs in the parts that ship. They're the honest edge of a Phase 1+2 daemon — the diagram drawn one tier ahead of the wiring.
 
 ## Operating notes
 
-- **Look at the queue first**: `curl -s http://127.0.0.1:4076/healthz | jq` shows queue depth and per-transport health. Queue depth > 50 sustained means a transport is degraded.
-- **Read a message's lifecycle**: `curl -s http://127.0.0.1:4076/msg/<id> | jq` for the full attempt log. Useful when an alert didn't arrive — you can see whether iMessage was even tried or whether the dispatcher failed over silently.
-- **Logs**: `~/.sanctum/logs/msg-bus.{stdout,stderr}.log`. Restart: `launchctl kickstart -k gui/$(id -u)/com.sanctum.msg-bus`.
-- **Retire**: `launchctl bootout gui/$(id -u)/com.sanctum.msg-bus` + rename the plist `.retired-YYYY-MM-DD`. Notifications are unaffected — Force Flow still dispatches per-channel directly (see [What's not wired yet](#whats-not-wired-yet)), so until `/enqueue` has live producers, retiring the bus is a no-op for delivery.
+- **Look at the queue first**: `curl -s -H "Authorization: Bearer $MSG_BUS_TOKEN" http://127.0.0.1:4076/healthz | jq` shows queue depth and per-transport health. Queue depth > 50 sustained means a transport is degraded.
+- **Read a message's lifecycle**: `curl -s -H "Authorization: Bearer $MSG_BUS_TOKEN" http://127.0.0.1:4076/msg/<id> | jq` for the full attempt log. Useful when an alert didn't arrive — you can see whether iMessage was even tried or whether the dispatcher failed over silently.
+- **Logs**: `~/.sanctum/logs/msg-bus.{stdout,stderr}.log`. Restart: `launchctl kickstart -k gui/$(id -u)/haus.sanctum.msg-bus`.
+- **Retire**: `launchctl bootout gui/$(id -u)/haus.sanctum.msg-bus` + rename the plist `.retired-YYYY-MM-DD`. Notifications are unaffected — Force Flow still dispatches per-channel directly (see [What's not wired yet](#whats-not-wired-yet)), so until `/enqueue` has live producers, retiring the bus is a no-op for delivery.
 
 ## Spec + plan
 
@@ -91,5 +90,5 @@ None of these are bugs in the parts that ship. They're the honest edge of a Phas
 - Implementation plan (Phase 1+2 task-level, Phase 3-5 sketched): `docs/superpowers/plans/2026-05-23-sanctum-msg-bus.md`
 
 <Aside type="note">
-**Doctrine alignment.** This is the *Apple-like + military-grade* doctrine made operational: closed-loop (per-message ack), honest (probes over vibes, attempt-log over claims), bounded (queue depth + escalation timeouts), defense-in-depth (four transports + failover). Background reading: [Engineering Discipline](/architecture/engineering-discipline/), [TCC Identity Anchors](/architecture/tcc-identity-anchors/).
+**Doctrine alignment.** This is the *Apple-like + military-grade* doctrine made operational: closed-loop (per-message ack), honest (probes over vibes, attempt-log over claims), bounded (queue depth + escalation timeouts), defense-in-depth (three transports + failover). Background reading: [Engineering Discipline](/architecture/engineering-discipline/), [TCC Identity Anchors](/architecture/tcc-identity-anchors/).
 </Aside>

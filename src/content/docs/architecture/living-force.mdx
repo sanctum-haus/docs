@@ -68,11 +68,11 @@ The third is **evolution**: every failure becomes the next design decision, so t
   </Card>
 </CardGrid>
 
-These phases sound elegant in the abstract. In practice, Phase 2 is Qui-Gon asking every thirty minutes whether the lights are still talking to us — and the `ha-self-healer` once watching most of them fail at the same instant, reading that synchronicity as a cloud drop rather than a software fault, and *waiting* instead of hammering the API. That restraint, the four case files that hardened into principles, and the dated journal of every night the architecture learned something live in their own chapter — this page keeps the doctrine, that one keeps the receipts: **[The Living Force — Case Files & Field Notes →](/operations/living-force-annex/)**
+These phases sound elegant in the abstract. In practice, Phase 2 is Qui-Gon asking all day whether the lights are still talking to us — and the `ha-self-healer` once watching most of them fail at the same instant, reading that synchronicity as a cloud drop rather than a software fault, and *waiting* instead of hammering the API. That restraint, the four case files that hardened into principles, and the dated journal of every night the architecture learned something live in their own chapter — this page keeps the doctrine, that one keeps the receipts: **[The Living Force — Case Files & Field Notes →](/operations/living-force-annex/)**
 
 ## The Membrane — Chitti
 
-The Living Force has bones (services), muscles (agents), and an immune system (watchdog, sentinel, pressure-valve, canary). What it lacked was the **fascia** — the connective tissue that lets all three coordinate in real time, everywhere at once. That layer, `sanctum-chitti`, shipped late April 2026 and now wraps the whole organism: a Rust daemon on `127.0.0.1:2188` whose five yogic **koshas** are real endpoints, from the `/fluid` pressure block to the `/attention` signal that overrides everything below it. The old reflexes still fire, but chitti reads the room first and rotates to the next action when the primary fails. See **[the chitti architecture page →](/architecture/chitti/)** for the full body.
+The Living Force has bones (services), muscles (agents), and an immune system (watchdog, sentinel, castellan, canary). What it lacked was the **fascia** — the connective tissue that lets all three coordinate in real time, everywhere at once. That layer, `sanctum-chitti`, shipped late April 2026 and now wraps the whole organism: a Rust daemon on `127.0.0.1:2188` whose five yogic **koshas** are real endpoints, from the `/fluid` pressure block to the `/attention` signal that overrides everything below it. The old reflexes still fire, but chitti reads the room first and rotates to the next action when the primary fails. See **[the chitti architecture page →](/architecture/chitti/)** for the full body.
 
 ## The Principles
 
@@ -157,7 +157,7 @@ The last two are about humility — refusing to trust yesterday's tests, and ref
 
   **At the user layer** — an agent that understands how a person thinks can provide better support: variety and rapid progress for one person, visual and structured output over dense text for another.
 
-  **At the model layer** — the Council must be plural: seven reasoning seats, four model families, four sets of training biases. A council of one model wearing identical robes is not a council; it's a feedback loop with extra steps. (See [(Neuro)diversity is Paramount](/architecture/neurodiversity-doctrine/) for the live routing layout — which seat runs which model family, rendered from the one JSON file the [Council page](/architecture/agents/) owns.)
+  **At the model layer** — the Council must be plural: seven reasoning seats on several model families, each with its own training biases. A council of one model wearing identical robes is not a council; it's a feedback loop with extra steps. (See [(Neuro)diversity is Paramount](/architecture/neurodiversity-doctrine/) for the live routing layout — which seat runs which model family, rendered from the one JSON file the [Council page](/architecture/agents/) owns.)
 
   A system designed to support different minds that returns one kind of answer fails at both ends.
 </Aside>

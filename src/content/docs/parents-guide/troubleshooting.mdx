@@ -1,94 +1,118 @@
 ---
 title: Troubleshooting
-description: Ça bloque encore? How to read the held-until badge and the coverage view, what drift alarms mean, the wake-verify promise, and when to suspect the box versus the engine.
+description: Ça bloque encore? How to read the held-until badge and the coverage badges, what drift alarms mean, the wake-verify promise, and when to suspect the box versus the engine.
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-![A pencil-sketched parent in lamplight at 22:05, phone in hand, studying one red device card among calm confirmed ones, while the network box blinks patiently on the shelf behind](./images/hero-troubleshooting.png)
+![A pencil-sketched metal cabinet against a dark wall at night, a small panel of switches on its front, a soft teal light falling from it onto the floor](./images/hero-troubleshooting.png)
 
-It is 22:05. Someone is calling from upstairs that *ça bloque encore*, and you would like to know why — without becoming a network engineer tonight. Good news first: this system is built so that when it fails, it fails cheap. The worst case, in every failure mode it has, is that the kids get some extra screen time. Nothing ever fails in the direction of more blocking, and nothing can cost anyone sleep. Keep that in mind while you read; it lowers the stakes of every red card considerably.
+It is 22:05. Someone is calling from upstairs that *ça bloque encore*, and you would like to know why — without becoming a network engineer tonight. Good news first: this system is built so that when it fails, it fails cheap. The usual worst case is that the kids get some extra screen time. Keep that in mind while you read; it lowers the stakes considerably.
+
+One case goes the other way. A device that was blocked when the Mac of the haus went off can stay blocked until that Mac is back.
 
 ## Start with the held-until badge
 
-Almost every "why is this still blocked?" has a one-line answer already written on the screen. Every hold in the haus shows its owner and its expiry — who set it, and exactly when it ends.
+Almost every "why is this still blocked?" has a one-line answer already written on the screen. Every blocked screen shows what holds it and exactly when that ends.
 
 <Steps>
 
-1. Open the device that is blocked — tap its card on the Home screen (Accueil).
+1. Tap **Appareils** (Devices) in the bottom bar and find the screen that is blocked. For a child's own phone or tablet, read the line on the child's card on the Home screen (Accueil).
 
-2. Read **who**. *Bloqué par* a parent, by the bedtime schedule, or by homework mode. If it says a parent and you did not do it, ask the other parent before suspecting the software.
+2. Read **what** holds it. *Bloqué par un parent* (Blocked by a parent) and *En pause* (Paused) come from a parent. *Couvre-feu* (Curfew) is the bedtime schedule.
 
-3. Read **until when**. Every hold has an end. A manual block expires at the child's next wake time by default — nothing blocks forever, so a badge with no expiry does not exist.
+   If it says a parent and you did not do it, ask the other parent before suspecting the software.
+
+3. Read **until when**. Every hold has an end. A block that a parent sets here ends at the next wake time. Nothing blocks forever, so a badge with no end does not exist.
 
 </Steps>
 
-![A device detail screen in French showing Alex's PC held: who set the block, since when, and the exact time it releases, with the network layer confirmed](./images/shots/device-held-until.fr.phone.png)
+![The Appareils screen in French on a phone: the basement console is blocked by a parent since 19 h 30 and until tomorrow at 9 h 00, and a small badge says that the block is confirmed on 1 of 2](./images/shots/device-held-until.fr.phone.png)
 
 If the badge explains it, you are done — the block will release itself on schedule. If the screen is blocked and there is *no* badge, or the badge disagrees with reality, keep going.
 
-## Check the coverage view
+Homework mode does not stand in Appareils, because it blocks games, video and social media, not the device. The child's card says *Devoirs jusqu'à* (Homework until) with the time.
 
-The coverage view, in Settings (Réglages), lists every screen the haus knows about and whether it can currently enforce on it. It is the honest map: a device that is not in coverage cannot be blocked, no matter what any other screen suggests, and a device shown with a gap is one the network box cannot see right now.
+## Check the coverage badges
+
+In **Appareils**, a small badge says what the network can do to each device:
+
+- *Coupe son accès à internet par la maison* (Cuts its internet at home) is the strong one.
+- *Coupe certains services* (Stops some services) stops some sites and apps, not the whole device.
+- *Suivi seulement, aucun blocage* (Tracked only, no block) stops nothing.
+
+While a device is blocked, a second badge can say what the network box saw: *blocage confirmé* (block confirmed), *confirmé sur 1 de 2* (confirmed on 1 of 2) or *pas encore confirmé* (not confirmed yet). The box does not see a device that sleeps, so the last one is not an alarm by itself.
+
+It is the honest map: the app has no button for a device that does not stand in Appareils.
 
 Two classics live here:
 
-- **The device that will not block** is often just off the haus network — on cellular data, or on a neighbour's Wi-Fi. Coverage will show it as unreachable rather than pretending.
+- **The device that will not block** is often just off the haus network — on cellular data, or on a neighbour's Wi-Fi. The network box cannot hold it there. Only the maker's own control can, for example [Apple's](/parents-guide/mirrors/apple-ios/).
 - **The device that seems blocked for no reason** may simply be offline. A tablet with a dead battery looks a lot like a blocked tablet from the sofa.
 
 ## Red means red — never fake green
 
-Every block is confirmed by the network box before the app claims it. A card only turns *bloqué* once that confirmation has come back; if it does not, the card goes **red** and names the device. The app never shows a fake green.
+At bedtime, the app says *Bloqué* (Blocked) in red only after the network box confirmed the block. That red is what you want.
 
-So a red card is not the system lying — it is the system refusing to lie. When you see one:
+When you tap a pause yourself, the card shows it at once. If the box refuses, the card goes back, and a red banner says why.
+
+A yellow *Encore ouvert* (Still open) says that the curfew runs and the child's devices are not all blocked.
+
+A failure looks different: a red banner says in plain words what went wrong, and it names each device that did not obey. The banner is not the system lying. It is the system refusing to lie. When you see one:
 
 <Steps>
 
-1. Give it a few seconds. Confirmation is a round trip, and slow is not the same as failed.
+1. Read what it says. *Impossible de joindre le serveur* (Can't reach the server) means that your phone does not reach the Mac of the haus. Check that you are on the haus network.
 
-2. Check coverage for that device. Off-network is the usual suspect.
+2. *Appareils qui n'ont pas obéi* (Devices that didn't obey) comes with a list. Check those devices. Off-network is the usual suspect.
 
-3. Check the box itself — is it powered, are its lights normal? If the box is down, everything below it turns red at once, which is your answer.
+   After a block or a pause, tap again. After more time, or an unblock by day, the engine asks the late device again by itself.
+
+3. Check the box itself — is it powered, are its lights normal? If the box is down, every block and every pause ends in the same banner, which is your answer.
 
 </Steps>
 
 ## What a drift alarm means
 
-A drift alarm means the engine compared what it asked for with what the box is actually enforcing, and found a difference — a rule that should exist and does not, or one left behind past its expiry. It always tries to repair the difference itself first; you only see the alarm when it could not.
+A drift alarm is a message to the parents: *Screen-time drift*, with the name of the screen. The engine compared what it asked for with what the box is actually enforcing, and found a difference: a block that should exist and does not, or one left behind past its end.
 
-Translate it as: *"I noticed, I tried, I need a hand."* It does not mean the kids saw something they should not have — it means the safety net caught a mismatch before you had to. Most drift alarms clear the moment the box is back on its feet.
+The engine tries to repair the difference at once. You get the message when it is still there after 2 minutes.
+
+Translate it as: *"I noticed, I tried, I need a hand."* The screen can be open during those minutes. The engine keeps trying after the message, until the box agrees.
 
 ## The wake-verify promise
 
-Every morning, at each child's wake time, the system verifies its own bookkeeping: manual blocks expire at next wake by default, and wake-verify confirms that they actually did. If any hold somehow survived the night — a crashed app, a box that rebooted at 03:00 — the morning pass releases it and writes a note in the audit trail saying so.
+Every morning, at the wake time, the engine opens the screens and asks the box if they are really open. If a device is still blocked, because an app crashed or the box rebooted at 03:00, the engine tries again every 30 seconds until the box confirms. The Mac of the haus has to be on for that.
 
-This is the promise that bounds every problem on this page. Whatever went wrong at 22:05, no forgotten pause outlives the morning. You never need to stay up to un-stick anything.
+This is the promise that bounds every problem on this page. Whatever went wrong at 22:05, a forgotten block ends at the next wake time, and a pause ends at the time that was chosen for it. You never need to stay up to un-stick anything.
 
-![The audit trail in French on a phone: a plain list of holds, releases, and morning verification notes, each with who and when](./images/shots/audit.fr.phone.png)
+The log is in Settings (Réglages): *Journal des 7 derniers jours* (Last 7 days). It holds what people asked for. What the engine does by itself, such as the opening in the morning, does not stand there.
+
+![The log in French on a phone: a plain list of blocks, pauses, more time and homework, each with who asked and when; above it, the list of schedule copies](./images/shots/audit.fr.phone.png)
 
 ## The box, or the engine?
 
-There are two moving parts: the **box** (the network layer that enforces) and the **engine** (the part that decides). When something is off, check the cheap layer first — which is usually neither: it is the app on your phone showing stale state. Pull to refresh before suspecting anything.
+There are two moving parts: the **box** (the network layer that enforces) and the **engine** (the part that decides). When something is off, check the cheap layer first, which is neither: the phone in your hand. The app asks the engine again every 15 seconds while you look at it. When it gets no answer, the last view stays there, and a red banner above it says so.
 
 Then:
 
 | Suspect the **box** when… | Suspect the **engine** when… |
 | --- | --- |
-| Cards go red at confirmation | Badges are missing or clearly stale |
-| A drift alarm mentions rules on the box | A schedule did not fire at its usual time |
-| A "blocked" device still has internet | The audit trail stops updating |
-| Coverage shows sudden gaps on devices that were fine yesterday | Coverage looks normal but nothing new gets applied |
+| Every block ends in *Appareils qui n'ont pas obéi* (Devices that didn't obey) | Réglages says *Serveur injoignable* (Can't reach the server), and your phone is on the haus network |
+| A drift alarm arrives | A schedule did not fire at its usual time |
+| A "blocked" device still has internet at home | Your last tap does not stand in the log |
+| *pas encore confirmé* (not confirmed yet) stays on devices that are in use | The badges look normal but nothing new gets applied |
 
-Box problems announce themselves loudly — everything reddens together, and a power cycle of the box usually ends the discussion. Engine problems are quieter and show up as staleness; the audit trail is your best witness, because it records every hold, release, and verification with a timestamp.
+Box problems announce themselves loudly: every block fails, and you get a message that the enforcement does not reach the box. Restart the box first. Engine problems are quieter. The log is your best witness there, because it records every tap and every command with a time.
 
 ## Things that look like bugs but are not
 
-- **"The budget never blocked anything."** [Budgets](/parents-guide/budgets/) are per-child across all devices, metered at the network by category — and they run in shadow (log-only) mode until you arm them. A budget you have not armed will observe forever and block nothing. That is the design, not a fault.
-- **"More time ended too soon."** [Overrides](/parents-guide/more-time/) cap at 120 minutes. The timer did not cheat; it hit the ceiling.
-- **"It is blocked and I never chose an end."** You did — a [pause](/parents-guide/block-now/) always requires a who and a duration, and the longest duration is *jusqu'au réveil*. The end you chose is on the badge.
+- **"The budget never blocked anything."** [Budgets](/parents-guide/budgets/) are per child, across the child's own devices, and the network counts them. The bar says *compté, pas appliqué* (counted, not enforced) until you switch the limits on in the settings file of the engine. Until then a budget only counts and blocks nothing. That is the design, not a fault.
+- **"I opened it, and 3 minutes later it was blocked again."** During the curfew, *Débloquer* (Unblock) opens a screen for 3 minutes. For longer, tap *Jusqu'à…* (Until…) on that screen. For the child's own devices, use [+15 min or +30 min](/parents-guide/more-time/) on the child's card.
+- **"It is blocked and I never chose an end."** *Bloquer* (Block) has an end by itself: the next wake time. A [pause](/parents-guide/block-now/) always asks for its end. Both stand on the badge.
 
 <Aside type="note">
-If none of this resolves it, note what the badge, coverage, and audit trail each say — those three answers are exactly what makes the fix quick, whoever ends up doing it. And remember the floor under all of it: worst case, the screens unblock early. The kids lose nothing. You lose nothing but a little patience.
+If none of this resolves it, note what the badge, the coverage, and the log each say. Those three answers are exactly what makes the fix quick, whoever ends up doing it. If a screen stays dark in the morning, look first at the Mac of the haus. It has to be on to open the screens.
 </Aside>
 
-Worst case, the kids win twenty extra minutes off a glitch — and they will quietly consider that the system working exactly as intended.
+Most of the time, the kids win twenty extra minutes off a glitch, and they will quietly consider that the system working exactly as intended.

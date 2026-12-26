@@ -62,8 +62,8 @@ Today the proof is the artifacts on disk, not a test harness — `finetune/train
 
 ```bash
 python -m mlx_lm.server \
-  --model /Users/neo/Projects/mlx-finetune/models/Qwen2.5-Coder-7B-Instruct-4bit \
-  --adapter-path /Users/neo/Documents/Claude_Code/coding-llm-bench/finetune/adapters
+  --model mlx-community/Qwen2.5-Coder-7B-Instruct-4bit \
+  --adapter-path /Users/neo/Projects/Claude_Code/coding-llm-bench/finetune/adapters
 # then POST a /v1/chat/completions payload to 127.0.0.1:8080 and watch it stream
 ```
 

@@ -33,6 +33,7 @@ export default defineConfig({
 				'@fontsource/ibm-plex-mono/600.css',
 				'./src/styles/custom.css',
 			],
+			routeMiddleware: './src/routeData.ts',
 			disable404Route: true,
 			head: [
 			{
@@ -190,6 +191,7 @@ export default defineConfig({
 						{
 							label: 'Mirrors',
 							items: [
+								{ label: 'What a mirror is', slug: 'parents-guide/mirrors' },
 								{ label: 'Apple iOS', slug: 'parents-guide/mirrors/apple-ios' },
 								{ label: 'Meta Quest', slug: 'parents-guide/mirrors/meta-quest' },
 								{ label: 'Nintendo Switch', slug: 'parents-guide/mirrors/nintendo-switch' },
@@ -427,6 +429,8 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2026-12-26: One Page Too Many, Thirty-Nine Too Few', slug: 'operations/2026-12-26-one-page-too-many-thirty-nine-too-few' },
+								{ label: '2026-12-25: A Story Is Not a Storm', slug: 'operations/2026-12-25-a-story-is-not-a-storm' },
 								{ label: '2026-12-25: The 130 Tests That Nobody Had Started', slug: 'operations/2026-12-25-the-130-tests-that-nobody-had-started' },
 								{ label: '2026-12-25: The Key Nobody Can Cut Twice', slug: 'operations/2026-12-25-the-key-nobody-can-cut-twice' },
 								{ label: '2026-12-25: The Lock We Try to Pick Every Morning', slug: 'operations/2026-12-25-the-lock-we-try-to-pick-every-morning' },

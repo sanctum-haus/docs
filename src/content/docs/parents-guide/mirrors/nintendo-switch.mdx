@@ -5,33 +5,44 @@ description: Copy the Sanctum schedule into the Nintendo Switch Parental Control
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-![A pencil-sketched handheld game console propped against a small hand mirror on a night table; the mirror's reflection shows the console's screen gone dark, save for one soft amber halo where the bedtime hour still glows](../images/hero-mirrors-nintendo-switch.png)
+![A pencil-sketched handheld game console lying in the dark with its screen off, under a thin teal crescent moon](../images/hero-mirrors-nintendo-switch.png)
 
 Cut the Wi-Fi at bedtime and a Switch simply shrugs. A downloaded game in handheld mode needs no network at all, and it will run happily under the covers at 23:40 long after the haus has gone dark.
 
-Everywhere else, the [Sanctum schedule](/parents-guide/schedules-and-holidays/) is enforced at the network: when the evening ends, the haus cuts the connection and Firewalla confirms it — red on failure, never a fake green. The Switch does not care. It never asked the router for permission.
+Everywhere else, the [Sanctum schedule](/parents-guide/schedules-and-holidays/) is enforced at the network: when the evening ends, the haus cuts the connection and the Firewalla confirms it. The Switch does not care. It never asked the router for permission.
 
 That is what a **mirror** is for. You copy the same hours into Nintendo's own **Contrôle parental Nintendo Switch** app, so the console stops itself when the evening ends. The network enforces from outside; the console enforces from inside; both agree on the hour. Nothing here replaces the schedule. This is the second lock on the same door.
 
 
 ## What Sanctum does on the network
 
-Each Switch is its own screen in the registry of your haus. **Nintendo Switch 1** is
-the first console that you enroll, and **Nintendo Switch 2** waits for a second one.
-Identity uses hostname patterns, Nintendo hardware OUIs, and `nintendo.net`
-flows. The first unenrolled Nintendo device after Switch 1 is filled is
-adopted as Switch 2 — not silently piled onto Switch 1. Curfew is the same
-schedule as the other Alex screens.
+Each Switch is its own screen in the registry of your haus, `devices.yaml`.
+**Nintendo Switch 1** is the first console that you enroll, and an empty entry
+**Nintendo Switch 2** can wait for a second one. The engine recognizes a Switch by
+the signs in its entry: its name on the network, Nintendo hardware OUIs, and
+`nintendo.net` flows. A Switch that it does not know goes to the empty entry,
+not silently onto Switch 1. Each console closes by the hours of its own entry.
 
 ## Sanctum reads the Nintendo verdict
 
-The hours you type into Contrôle parental are still the lock that stops a downloaded game when the Wi-Fi is already off. Sanctum reads that verdict. On the devices screen, a Switch row shows whether Nintendo is refusing play, how much of today's allowance is left, and whether the end of the allowance suspends the game or only sounds the alarm. Bedtime shows up as outside the hours. The network pause stays its own line. A More Time grant also adds today's extra minutes on a paired console, and it does not move bedtime or the PIN. Until a console is paired in the phone app, only the network pause lifts. A zero allowance is a lock. Alarm-only is not.
+The hours you type into Contrôle parental are still the lock that stops a downloaded game when the Wi-Fi is already off. When the engine is signed in to your Nintendo account, Sanctum reads that verdict. In **Appareils** (Devices), a Switch row shows whether Nintendo is refusing play and how much of today's allowance is left. Bedtime shows up as *hors des heures* (outside the hours). The network pause stays its own line. A zero allowance is a lock. If the console only sounds an alarm at the end of the allowance, the row shows no lock.
+
+Each row follows 1 console. With several consoles in the Nintendo account and none chosen for the row, it says *Nintendo · plusieurs consoles* (several consoles), and Sanctum reads and writes nothing there.
+
+Without that sign-in, the row says *Nintendo · pas connecté* (not connected), and Sanctum only moves the network pause.
+
+Sanctum also writes there, for one day at a time:
+
+- **More time** adds today's extra minutes, when the console has a daily limit. It does not change the weekly bedtime or the PIN.
+- **The end of the evening, a block and a pause** set today's play time to zero. Sanctum puts your settings back when the screen opens again, or just after midnight. From then on, your own bedtime in Nintendo's app does the work.
 
 ## What you are copying
 
-Start on our side, not Nintendo's. Open the Sanctum app and look at the schedule for the child. Note two things: when the evening ends on a **school night**, and when it ends on a **weekend**. Those are the two times you will type into Nintendo's app. That is the whole payload.
+Start on our side, not Nintendo's. Open **Horaire** (Schedule) in the Sanctum app and look at the card of the child. Note two things: when the evening ends on a **school night**, and when it ends on a **weekend** night. Those are the two times you will type into Nintendo's app. That is the whole payload.
 
-![The schedule screen in French on a phone: rows for Semaine, the days of the weekend, Fin de semaine and Congés, with their evening end times](../images/shots/schedule.fr.phone.png)
+The entry of the Switch in `devices.yaml` can have other hours. Then copy the hours of the Switch.
+
+![The schedule screen in French on a phone: rows for Semaine, the days of the weekend, Fin de semaine and Congés, each with its couvre-feu and its réveil](../images/shots/schedule.fr.phone.png)
 
 ## Link the console once
 
@@ -43,7 +54,7 @@ You do this from your own phone, with your own Nintendo account — not the chil
 
 2. On the console, open **Paramètres de la console → Contrôle parental** and choose to link with a smartphone. The console asks for the registration code the app shows you. Type it in; the two are now paired.
 
-3. Note that Nintendo's limits are **per console, not per child**. If Alex and Sam share one Switch, they share one limit. Sanctum keeps their budgets separate at the network; the console mirror is one clock for whoever is holding it.
+3. Note that Nintendo's limits are **per console, not per child**. If Alex and Sam share one Switch, they share one limit. Sanctum does the same: a console is one screen of the haus, with one schedule for whoever is holding it.
 
 </Steps>
 
@@ -55,11 +66,13 @@ Nintendo renames menu items now and then, but the path stays recognizable.
 
 1. In the app, open **Réglages de la console → Temps de jeu** (Play Time Limit).
 
-2. Set the **daily limit** and the **bedtime hour** for each day of the week: the *Semaine* end time on school nights, the *Fin de semaine* time on Saturday and Sunday. If you use [Sanctum budgets](/parents-guide/budgets/) for daytime, remember they meter at the network, per child, by category — and they stay in shadow (observe-only) mode until you arm them. While a budget is still in shadow, Nintendo's daily limit is the only daytime cap this console has.
+2. Set the **daily limit** and the **bedtime hour** for each day of the week: the *Semaine* end time on school nights, the *Fin de semaine* time on Friday and Saturday. Sunday is a school night.
+
+   Do set the daily limit. A [Sanctum budget](/parents-guide/budgets/) counts a child's own devices, not a console, so Nintendo's daily limit is the only daytime cap this console has.
 
 3. Turn **Suspendre le logiciel** (Suspend Software) **ON**. This switch is the whole mirror. With it off, reaching the limit only puts a small notification in the corner of the screen, and play continues past it. With it on, the console freezes the game on the spot when time is up.
 
-4. Keep the **PIN** yours. The suspended screen offers "enter the PIN to keep playing" — Nintendo's built-in override, and it has no cap. [Sanctum's *More Time* flow](/parents-guide/more-time/) is capped at 120 minutes and logged; a whispered PIN is capped at nothing and logged nowhere. When more time is genuinely deserved, grant it in Sanctum. That adds today's minutes on a paired Switch and does not move bedtime.
+4. Keep the **PIN** yours. The suspended screen offers "enter the PIN to keep playing" — Nintendo's built-in override, and it has no cap. [**+15 min** and **+30 min**](/parents-guide/more-time/) in Sanctum have an end, and they stand in the log; a whispered PIN is capped at nothing and logged nowhere. When more time is genuinely deserved, grant it in Sanctum. That adds today's minutes on a connected Switch too, and your weekly bedtime stays.
 
 </Steps>
 
@@ -69,8 +82,12 @@ Suspendre le logiciel halts the game where it stands; nothing is erased. Enterin
 
 ## What the mirror does not change
 
-Our side keeps working exactly as before. Manual blocks still expire at next wake by default; nothing blocks forever; a pause still asks who and for how long, up to *jusqu'au réveil*; every hold still shows its owner and expiry; and blocks are still Firewalla-confirmed. The Nintendo mirror is a second, independent enforcement for the hours when the network cannot reach a handheld running offline. The two never negotiate. If they ever disagree, the stricter one wins in practice, because each enforces on its own.
+Our side keeps working exactly as before. Manual blocks still expire at next wake by default; nothing blocks forever; a pause still asks who it is for and for how long; every hold still shows what set it and when it ends; and the Firewalla still confirms each block. The Nintendo mirror is a second enforcement for the hours when the network cannot reach a handheld running offline. If they ever disagree, the stricter one wins in practice, because each enforces on its own.
 
 ## Sanctum surveille ce miroir
 
-A hand-made copy drifts. You will push bedtime later for the holidays, add a layer for the relâche, and the Switch will quietly keep the old hours. That is not a failure of discipline. It is just what copies do. You do not have to remember it — we do. When the haus schedule changes, the app flags this mirror as **stale**: a plain marker telling you the Nintendo copy no longer matches. Update the times in the Contrôle parental app, and the flag clears. The mirror stays a mirror instead of slowly becoming a souvenir.
+A hand-made copy drifts. You will push bedtime later in June, and the Switch will quietly keep the old hours. That is not a failure of discipline. It is just what copies do. You do not have to remember it — we do. In **Réglages** (Settings), under **Miroirs d'horaire** (Schedule mirrors), the Switch has a line. Before your first copy, it says *Pas configuré* (Not set up). After that, when the hours of the Switch change, it says *Périmé, l'horaire a changé* (Out of date, the schedule changed).
+
+Sanctum does not check the weekly hours in Nintendo's app. So type the new times into the Contrôle parental app first, then tap **C'est copié** (I copied it). The first time, the app asks where you made the copy: choose **Nintendo**. The mirror stays a mirror instead of slowly becoming a souvenir.
+
+The line looks at the hours of the Switch in `devices.yaml`. **Horaire** changes the hours of a child, so after a change there, look at the Switch too.

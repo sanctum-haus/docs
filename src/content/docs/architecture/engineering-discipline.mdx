@@ -4,6 +4,7 @@ description: Every shipping component carries its own suite, zero hardcoded keys
 ---
 
 import { Aside } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![A pencil-sketch fortress of tests and rotated keys, one commit crossing the drawbridge under guard.](./images/hero-engineering-discipline.png)
 
@@ -25,7 +26,7 @@ The components that matter are the ones still on disk. The table below tracks wh
 | Sanctum Olympics | `sanctum-olympics/test_olympics.py` | Config loading, task YAML validation, judge parsing, mock e2e |
 | Secret Rotation | `~/.sanctum/scripts/secret-rotation.sh --full` | 6-phase sweep (see below) |
 | Docs Quality | `scripts/contrib-check.py` | Frontmatter, haus rule, emoji ban, `<digit` escapes, hero presence |
-| Kickstart ≠ heal | `~/.sanctum/scripts/test-kickstart-is-not-a-heal.sh` | Renderer `--check`, live `/health`, wrapper allowlist, dashboard `:1701` |
+| Kickstart ≠ heal | `~/.sanctum/scripts/test-kickstart-is-not-a-heal.sh` | Renderer `--check`, live `/health`, wrapper allowlist, dashboard `:1111` |
 | Build Release | `tests/test_build_release.sh` | Prerequisites, binary, metallib, dist packaging, deploy flags |
 | ds4max (MBP Flash) | `~/.sanctum-mbp/bin/test-ds4max.sh` | Wrappers symlinked into config repo, planner plan, model size class, Metal shaders |
 | Finance window | `test-finance-window` | Refuses sell, confirm, and path overrides; live `~/.sanctum/bin` wrapper |
@@ -49,7 +50,7 @@ The components that matter are the ones still on disk. The table below tracks wh
 | Chalet live smoke | `~/.sanctum/tests/test-chalet-satellite.sh` | Read-only, on the manoir: fleet status, the lane's health, status, devices, curfews and haus, the witness tunnel and the lane key's expiry. Every token it prints is validated first, and its last line is one word, `CHALET-GREEN` or `CHALET-RED` |
 | Chalet smoke self-test | `~/.sanctum/tests/test_chalet_satellite_selftest.py` | The live smoke's own logic against fakes of every hub tool it calls, in the formats the real tools print. Every check can fail, only read verbs run, no fake's text reaches the screen, and nothing on disk changes |
 | Chalet kit | `chalet-kit-2026-11-22-check.py --check`, on the chalet, with sudo for the root rows | Every root file's sha256, owner and mode, the jobs that must run and the jobs that must be gone. It ends `CLEAN pins=<hash>` or `DRIFT items=N` |
-| Vault Armor boot | `~/.sanctum/scripts/vault-armor-boot-smoke.sh` on the chalet, `--drill` with sudo | The daemon itself unlocked the vault since this boot. The drill locks it, kicks the daemon and wants an unlock within 240 s |
+| Vault Armor boot | `/Library/Sanctum/libexec/vault-armor-boot-smoke.sh` on the chalet, `--drill` with sudo | The daemon itself unlocked the vault since this boot. The drill locks it, kicks the daemon and wants an unlock within 240 s |
 | Council closed to satellites | `~/Projects/openclaw-skills/council-router/tests/test-satellite-closed.sh` | A message to or from a closed node is refused before any SSH. Hub agents still reach each other |
 | CI worktrees are not shadows | `~/.sanctum/tests/test-drift-gh-runner.sh` | Copies under `gh-runner` and `_work` are noise. Two live copies of a watchlist file still page |
 ```bash
@@ -180,7 +181,7 @@ The [cloud proxy](/architecture/sanctum-cloud-proxy/) (`proxyd`, the Rust daemon
 | **Audit trail** | Every call logged to `~/.sanctum/logs/cloud-proxy-audit.jsonl`: agent, model, tokens, cost, latency |
 | **Rate limiting** | Budget exhaustion trips a 503 before the request ever reaches a provider |
 
-The fallback chain is the interesting part, and the interesting part is that it's *data*. Each primary model names its understudies in `config.yaml` — `council-brain` falls to `council-code` (the `Ornith-1.5-9B-MLX-4bit` seat on `:3301` mTLS), and so on down the map. `proxy.rs` walks that chain at request time; no recompile to reorder it. When every link is exhausted, the proxy returns an honest error instead of a hallucinated response. Graceful degradation, not graceful lying.
+The fallback chain is the interesting part, and the interesting part is that it's *data*. Each primary model names its understudies in `config.yaml` — `council-code` (<Fact name="haus.code_seat" /> on `:3301`) falls to `council-brain`, then to the haus's local models, then to the cloud, and so on down the map. `proxy.rs` walks that chain at request time; no recompile to reorder it. When every link is exhausted, the proxy returns an honest error instead of a hallucinated response. Graceful degradation, not graceful lying.
 
 ## The Standard
 

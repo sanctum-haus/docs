@@ -43,12 +43,12 @@ ingest (hourly) ──▶ workspace.duckdb ──▶ v_timeline          (you)
 
 | Role | UI | Data |
 |------|----|------|
-| You | Archives **`:3346`** | `~/.openclaw/workspace/workspace.duckdb` |
-| Partners | Archives **`:3347`** (`CRM_SESSION=work`) | Prefer **`workspace-work.duckdb`** — personal rows never copied |
+| You | Archives **`:6666`** | `~/.openclaw/workspace/workspace.duckdb` |
+| Partners | Archives **`:6667`** (`CRM_SESSION=work`) | Prefer **`workspace-work.duckdb`** — personal rows never copied |
 
-Both ports require a token. Each session mints its own 0600 file on first start — `~/.sanctum/secrets/jocasta-crm-personal.token` for `:3346`, `…-work.token` for `:3347` — and they are not interchangeable: the work token on the personal port is a 401, and so is the reverse. A request without one gets a 401 carrying `WWW-Authenticate: Basic`, so a browser prompts and you paste the token as the password with an empty username.
+Both ports require a token. Each session mints its own 0600 file on first start — `~/.sanctum/secrets/jocasta-crm-personal.token` for `:6666`, `…-work.token` for `:6667` — and they are not interchangeable: the work token on the personal port is a 401, and so is the reverse. A request without one gets a 401 carrying `WWW-Authenticate: Basic`, so a browser prompts and you paste the token as the password with an empty username.
 
-Both ports also bind the tailnet, which is deliberate — the archive is reachable from the MBP. It is only safe because of the paragraph above. It was not always: for a while `:3346` answered without a token to anything that could reach the port, and `:3347` had never started, so the *only* surface answering was the personal one. Auth landed first, then the partner port was turned on; the other order would have published a second open door.
+Both ports also bind the tailnet, which is deliberate: the archive is reachable from the MBP. It is only safe because of the paragraph above, so the order was deliberate too. The token came first, the partner port second.
 
 The partner export is physical isolation, not a filter you hope nobody bypasses. Raw channel tables, the full timeline and the private ledger are simply not in that file.
 
@@ -146,23 +146,23 @@ sanctum-crm turing chat
 sanctum-crm turing duel --rounds 5
 ```
 
-The Jocasta Archives GUI on `:3346` features a dedicated **Bert Turing Test** arena with live mirror chat and interactive card-based duel testing.
+The Jocasta Archives GUI on `:6666` features a dedicated **Bert Turing Test** arena with live mirror chat and interactive card-based duel testing.
 
 ### Privacy doctrine: shielding the family
 
-Under Sanctum privacy doctrine, your digital twin keeps the family out of partner sessions. When a session runs in work mode (`CRM_SESSION=work` or `:3347`):
+Under Sanctum privacy doctrine, your digital twin keeps the family out of partner sessions. When a session runs in work mode (`CRM_SESSION=work` or `:6667`):
 - Neo's digital twin is dynamically restricted to work-graph communications (`@work.example`), with all family iMessages, Signal chats, and personal threads omitted from the collage.
 - `sanctum-crm doctor` enforces `digital_twin_family_shield` as a critical gate before every partner session.
 
-The Archives GUI on `:3346` features a **Digital Twins** studio where you can inspect real-time collage volume across all modalities and compose messages with one-click Apple Mail draft creation.
+The Archives GUI on `:6666` features a **Digital Twins** studio where you can inspect real-time collage volume across all modalities and compose messages with one-click Apple Mail draft creation.
 
 ## Partner session checklist
 
 1. `sanctum-crm doctor` — all critical checks green  
 2. `sanctum-crm work-export` — fresh partner DB  
-3. `curl -sf -u ":$(cat ~/.sanctum/secrets/jocasta-crm-work.token)" http://127.0.0.1:3347/` — confirm the partner surface answers 200 before you seat anyone in front of it. It runs under `KeepAlive`, so it should already be up; if it is not, `launchctl kickstart -k gui/$(id -u)/com.sanctum.jocasta-crm-work`.
-4. Hand partners the `:3347` token, or **only** `workspace-work.duckdb`  
-5. Never share `workspace.duckdb`, the personal Archives on `:3346`, or the `:3346` token
+3. `curl -sf -u ":$(cat ~/.sanctum/secrets/jocasta-crm-work.token)" http://127.0.0.1:6667/` — confirm the partner surface answers 200 before you seat anyone in front of it. It runs under `KeepAlive`, so it should already be up; if it is not, `launchctl kickstart -k gui/$(id -u)/haus.sanctum.jocasta-crm-work`.
+4. Hand partners the `:6667` token, or **only** `workspace-work.duckdb`  
+5. Never share `workspace.duckdb`, the personal Archives on `:6666`, or the `:6666` token
 
 Both ports listen on the tailnet as well as loopback, so "it is only on my machine" is not one of the guarantees. The token is.
 

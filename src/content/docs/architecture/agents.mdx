@@ -5,6 +5,7 @@ description: The specialized AI agents distributed across the infrastructure to 
 
 import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
 import CouncilRoster from '../../../components/CouncilRoster.astro';
+import Fact from '../../../components/Fact.astro';
 
 ![The Sanctum Council in session — Tommy the force-ghost cat at the head of the table, ringed by expensive minds and suspiciously coherent infrastructure plans.](./images/agent-council.png)
 
@@ -34,11 +35,11 @@ outside the chamber entirely.)
 <CardGrid>
   <Card title="Yoda" icon="star">
     **Grand Master**
-    The senior lead of the Sanctum Council. Yoda handles council routing, final synthesis of complex decisions, and the daily "Morning Briefing" digest. Also runs as a dedicated voice agent (Python, port 1138 on Mac Mini) with Sanctum TTS (the Rust post-quantum `sanctum-tts` front door on port 8008, proxying to the Chatterbox `cbx-yoda` voice engine on 8011). He remains the ultimate authority on whether a raccoon constitutes a security breach.
+    The senior lead of the Sanctum Council. Yoda handles council routing, final synthesis of complex decisions, and the daily "Morning Briefing" digest. Also runs as a dedicated voice agent (Python, port 1138 on Mac Mini) with Sanctum TTS (the Rust `sanctum-tts` front door on port 8008, with the speech engine behind it). He remains the ultimate authority on whether a raccoon constitutes a security breach.
   </Card>
   <Card title="Mon Mothma" icon="rocket">
     **Operations** — *seated in the CLI council chamber and `sanctum-vm` config*
-    Chief of operations — not a Jedi, but the steady hand: deployments, runbooks, drift windows, backups, secret rotation. She holds a full seat in the `sanctum council` REPL (on `council-brain` / `council-ops`, tracking the rolling latest Claude Opus via `:3456` — `claude-opus-5-5` today), one of only two armed with instruments — `sanctum_status`, `sanctum_doctor`, `agent_list`, `logs_tail` — tool gather turns on Gemini 3.1 Pro, alongside [Force Flow](/architecture/force-flow/) and `sanctum-triage` for 4 AM incident correlation.
+    Chief of operations — not a Jedi, but the steady hand: deployments, runbooks, drift windows, backups, secret rotation. She holds a full seat in the `sanctum council` REPL (on `council-brain` / `council-ops`, which follow the newest Claude Opus via `:3456`), one of only two armed with instruments — `sanctum_status`, `sanctum_doctor`, `agent_list`, `logs_tail` — alongside [Force Flow](/architecture/force-flow/) and `sanctum-triage` for 4 AM incident correlation.
   </Card>
   <Card title="Qui-Gon" icon="setting">
     **Infrastructure**
@@ -84,14 +85,14 @@ As of April 2026, the system runs a strict **True Council Architecture** (Memory
 
 These are not persona agents but Rust binaries that run continuously and act on the council's behalf.
 
-- **sanctum-triage** (`com.sanctum.triage`): Qui-Gon's immune response. Monitors system RAM every 30 seconds and unloads heavy models when pressure exceeds thresholds. Native Rust, zero Python.
+- **sanctum-triage** (`haus.sanctum.triage`): Qui-Gon's immune response. Every 30 seconds it asks the capacity keeper how much memory is left, and it stops Apple's background helpers when the plan is overdrawn. It never touches a model. Native Rust, zero Python. See [Sanctum Triage](/architecture/sanctum-triage/).
 - **sanctum-watchdog** (port 2187): Health monitoring daemon. Checks service liveness at declared intervals.
-- **sanctum-memory** (port 42069): Persistent memory vault with MCP interface. The council's institutional memory.
-- **sanctum-server** (port 8055, BOSS): Rust smart router fronting four backends — `council-secure` (Qwen3.8-27B-4bit in one `sanctum-mlx` process on `:1337`, no adapter since 2026-10-02; the 35B MoE primary and its 27B secondary are retired), `coder` (`Ornith-1.5-9B-MLX-4bit` + `quigon-ornith-9b-v8-svd-r16` via `haus.sanctum.mlx-coder` on `:3301` as of 2026-11-13, after Muse-Glimmer-30B-4bit and Devstral; the former Qwen2.5-Coder-14B `:1338` seat and its `:1234` LM Studio bridge were retired 2026-06-07), `spatial` (`gemini-4-carbon-high` via `:6543`), and `cloud` (Claude Opus — Max subscription, the rolling `opus` alias resolves to the latest Opus, `claude-opus-5-5` today — via Max proxy on `:3456`, OpenRouter fallback). Five tiers of routing, observability, breakers, and quality detectors. See [Smart Router Cathedral](/architecture/smart-router-cathedral/) for the full anatomy.
+- **sanctum-memory-vault** (port 42069): Persistent memory vault with MCP interface. The council's institutional memory.
+- **sanctum-server** (port 8055, BOSS): Rust smart router fronting four backends: `council-secure` (<Fact name="haus.brain" /> in one `sanctum-mlx` process on `:1337`), `coder` (<Fact name="haus.code_seat" /> via `haus.sanctum.quigon-seat` on `:3301`), `spatial` (Gemini), and `cloud` (the newest Claude Opus on the Max subscription, OpenRouter fallback). Five tiers of routing, observability, breakers, and quality detectors. See [Smart Router Cathedral](/architecture/smart-router-cathedral/) for the full anatomy.
 
 ## The CLI Council Chamber
 
-The roster above is the **OpenClaw runtime** layer — five persona daemons plus Jocasta on the host. The `sanctum council` REPL seats a bench of **seven**: the five Jedi, Jocasta, and Mon Mothma. Yoda and Mothma are the only tool-armed chairs (four read-only, audited instruments; every other seat chat-only by council ruling, 2026-06-12). Same minds, two rooms: the runtime does the continuous work, the chamber answers when summoned.
+The roster above is the **OpenClaw runtime** layer — six personas in the VM, plus Jocasta on the host. The `sanctum council` REPL seats a bench of **seven**: the five Jedi, Jocasta, and Mon Mothma. Yoda and Mothma are the only tool-armed chairs (four read-only, audited instruments; every other seat chat-only by council ruling, 2026-06-12). Same minds, two rooms: the runtime does the continuous work, the chamber answers when summoned.
 
 ## Interactive CLI Agents
 
@@ -116,7 +117,7 @@ The sync model is deliberately boring:
 - `sync_agent_markdown.py --check` exits non-zero if any reachable runtime differs from canonical; folding it into `sanctum doctor` is on the list
 - machine-readable sync state lands in `~/.sanctum/state/agent-markdown-sync.json`
 
-On the Mac hosts, `install_agent_markdown_sync.sh` installs the lot: a `com.sanctum.agent-markdown-sync` LaunchAgent (at login + every 5 minutes), `mlx-finetune` git hooks (`post-merge`, `post-checkout`, `post-commit`) so fresh pulls and training edits converge on their own, and absolute-path helper scripts under `~/.sanctum/scripts` so launchd doesn't have to improvise its way through macOS privacy theater.
+On the Mac hosts, `install_agent_markdown_sync.sh` installs the lot: a `haus.sanctum.agent-markdown-sync` LaunchAgent (every 5 minutes; on the MacBook also at login), `mlx-finetune` git hooks (`post-merge`, `post-checkout`, `post-commit`) so fresh pulls and training edits converge on their own, and absolute-path helper scripts under `~/.sanctum/scripts` so launchd doesn't have to improvise its way through macOS privacy theater.
 
 This keeps all four runtimes — VM, Mac Mini, MBP, and the overnight fine-tuning source — pointed at the same markdown truth, instead of slowly inventing four different versions of the same Jedi. Distributed systems are hard enough without letting the SOUL file freelance.
 

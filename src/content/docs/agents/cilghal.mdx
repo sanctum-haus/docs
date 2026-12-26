@@ -4,10 +4,11 @@ description: "Genomic analysis, health monitoring, and wellness insights. The mo
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![Cilghal in the health ward — ten panels, one genome, zero bedside manner complaints](./images/cilghal-health-ward.png)
 
-At 3am, a Python process on the VM starts eating RAM by the gigabyte. The agent who wakes up to kill it is the same one that can explain what an MTHFR methylation result means for B-vitamin metabolism. That is not a scheduling accident. In this system, "health monitoring" means both kinds — your resting heart rate and the runaway process — and Cilghal is the only agent built to care about either.
+At 3am, the hub runs short of memory. The agent who gets the note is the same one that can explain what an MTHFR methylation result means for B-vitamin metabolism. That is not a scheduling accident. In this system, "health monitoring" means both kinds — your resting heart rate and the machine's — and Cilghal is the only agent built to care about either.
 
 She is named after the Mon Calamari Jedi healer from the Star Wars expanded universe — a quiet, methodical Force-sensitive who treated patients with the same precision she used to remove Leia's implanted bioweapon. Cilghal's namesake was the best healer in the Jedi Order. Our Cilghal runs inside a virtual machine and reads genotype files. The scale is different. The thoroughness is not.
 
@@ -19,7 +20,7 @@ Her domain spans three areas:
 
 - **Genomic analysis** — curated SNP panels built from raw genotype files
 - **Health monitoring** — Apple Health metrics ingested hourly through the health pipeline
-- **Process health** — memory sentinel remediation when the VM's resources go critical
+- **Process health** — memory sentinel remediation when the hub runs short of memory
 
 The third one was not in the original job description. It was added after someone noticed that the agent most likely to be awake and attentive at 3am was the one already monitoring vital signs. There is a logic to it. There is also an irony to it that we are choosing not to examine too closely.
 
@@ -64,12 +65,12 @@ She does not nag. She notes. There is a difference, and it is the difference bet
 
 ### Memory Sentinel Remediation
 
-The memory sentinel is a watchdog process that monitors VM resource consumption. When a process exceeds its memory allocation — typically a runaway Python script or an npm install that forgot it was sharing a machine with five AI agents — the sentinel terminates it.
+The memory sentinel watches how much of the hub's memory has gone to swap, and which model it belongs to. It kills nothing. Under pressure it unloads at most 1 backup model, never the brain and never the VM, and loads it again when the pressure is gone.
 
-Cilghal is the `responsible_agent` for sentinel events at escalation level 3. When the sentinel kills something, Cilghal gets the notification, logs the event, and determines whether the terminated process needs to be restarted or investigated.
+Cilghal is the `responsible_agent` for sentinel events at escalation level 3. When the sentinel unloads something, the event is hers: log it, and determine whether the pressure needs to be investigated.
 
 <Aside type="caution">
-  There is something poetic about the same agent that analyzes your genome also being responsible for killing runaway processes. Both are, in their way, acts of care — identifying what is harmful and removing it before it damages the host. Cilghal does not see the contradiction. We are not sure she is wrong.
+  There is something poetic about the same agent that analyzes your genome also being responsible for a machine that is out of breath. Both are, in their way, acts of care — identifying what is too much and putting it down before it damages the host. Cilghal does not see the contradiction. We are not sure she is wrong.
 </Aside>
 
 ## Technical Specifications
@@ -78,18 +79,18 @@ Cilghal is the `responsible_agent` for sentinel events at escalation level 3. Wh
 |-----------|-------|
 | Agent name | `cilghal` |
 | Host | VM (Ubuntu 24.04, systemd user service) |
-| Model tier | `council-routine` |
-| Primary model | Council MLX (Local) |
-| Fallback | Council MLX (local MLX) |
+| Model tier | `cilghal-health` |
+| Primary model | <Fact name="haus.brain" />, the local brain, through her own loopback door on `:6669` |
+| Fallback | Other models in the haus, never a cloud |
 | Tools | `genome-mcp` (MCP server) |
-| Plugins | sanctum-memory (local, :42069) + Jina Reranker (local, :42070) |
+| Plugins | Memory vault (local, :42069) |
 | Workspace | `~/.openclaw/workspace-cilghal/` |
 | Health data | `~/.openclaw/health-data/` (rolling JSON) |
 | Sentinel role | `responsible_agent` (escalation level 3) |
-| LoRA adapter | Per-agent personality via Council MLX |
+| LoRA adapter | The adapter of the brain, trained in the haus |
 
 <Aside type="note">
-  Cilghal runs on the `council-routine` tier — Council MLX local with cloud fallbacks. She does not get Claude. Health analysis at 3am does not require the most expensive model in the fleet. It requires the most reliable one, and reliability in this system means "will still work when the internet goes out and all you have left is a quantized model on the same machine." Which happens more often than the cloud providers would like to admit.
+  Cilghal runs on `cilghal-health`, a local seat with local fallbacks. She does not get Claude. Health analysis at 3am does not require the most expensive model in the fleet. It requires the most reliable one, and reliability in this system means "will still work when the internet goes out and all you have left is a quantized model on the same machine." Which happens more often than the cloud providers would like to admit.
 </Aside>
 
 ## Configuration
@@ -102,7 +103,7 @@ agents:
     enabled: true
     role: health
     host: vm
-    model_tier: council-routine
+    model_tier: cilghal-health
     workspace: "~/.openclaw/workspace-cilghal"
     tools:
       - genome-mcp
@@ -171,7 +172,7 @@ The protocol generators run independently of AlphaGenome and feed two intensely 
 - **Huberman Protocol (Huberman Lab)** — Circadian clock genes and COMT dopamine clearance translated into morning sunlight windows, caffeine cutoffs, and deep-work blocks. Yes, your server now has clinical opinions about your 3 PM espresso. Put the mug down.
 
 <Aside type="note">
-  Asking a local 27B model on a Mac Mini to audit your dopamine clearance before dimming your living-room lamps for a predicted afternoon crash is peak sci-fi comedy. The genuinely unsettling twist isn't that your haus can out-biohack you — it's how fast you stop arguing and say thank you.
+  Asking a local model on a Mac Mini to audit your dopamine clearance before dimming your living-room lamps for a predicted afternoon crash is peak sci-fi comedy. The genuinely unsettling twist isn't that your haus can out-biohack you — it's how fast you stop arguing and say thank you.
 </Aside>
 
 ## Related

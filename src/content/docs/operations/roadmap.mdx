@@ -7,6 +7,10 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 ![A drafting table at dusk with Tommy keeping watch — shipped features inked, Phase 2 still in deliberate pencil](./images/roadmap-blueprint-table.png)
 
+<Aside type="note">
+Version 1.0 got its tag on November 23, 2026. The scorecard and the cards below keep the words of the weeks before it.
+</Aside>
+
 The audit is over, and it took the roadmap down with it.
 
 For five months this section was a graveyard of half-remembered ambition. What climbed back out is narrower, and more honest. Sanctum's core feature set is mechanically proven — so the remaining work is not to *make the Living Force real*. It is to make Sanctum reproducible, legible, and releaseable without depending on one Mac Mini and one operator's memory.
@@ -109,7 +113,7 @@ These already work. What remains is depth, not foundation, so none of them gate 
 The Kitchen Loop core is implemented in the workspace slice, and now fires on its own. See [The Kitchen Loop](/architecture/kitchen-loop/) §Audited Implementation item 7.
 
 ```
-com.sanctum.kitchen-loop LaunchAgent
+haus.sanctum.kitchen-loop LaunchAgent
   runs ~/.sanctum/scripts/sanctum-kitchen-loop-nightly.sh at 02:30 ET nightly
   state → ~/.sanctum/state/kitchen-loop/YYYY-MM-DD/   (30-day retention auto-prune)
   paused cycle (canary escape, regression, drift, backpressure, starvation)
@@ -126,33 +130,39 @@ The next work is content expansion: deeper L4 state-delta checks, broader scenar
 Done 2026-04-19. Qwen3-TTS via mlx-audio replaced XTTS-v2 for Yoda's voice agent — zero-shot voice cloning from reference audio, lower memory pressure than XTTS at equal quality.
 
 ```
-com.sanctum.yoda-tts-worker on :8008   (workers.tts_server Python module)
-XTTS-v2 plist → now .retired on disk
+April 2026   haus.sanctum.yoda-tts-worker on :8008   (workers.tts_server)
+             XTTS-v2 plist → .retired on disk
+today        haus.sanctum.yoda-tts-worker on :9632   (workers.voxcpm2_tts_server)
+             haus.sanctum.tts, in Rust, answers on :8008 in front of it
 ```
 </Card>
 
 <Card title="Council fallback — restored 2026-04-25" icon="approve-check-circle">
-The dead `council-guardian.sh::activate_fallback()` automation was retired (script went 257 → 203 lines, three structural reasons documented). Its replacement lives in the Smart Router cathedral, where it always belonged. The point of a Python seat is stack independence: the cathedral (`:1337`) and devstral (`:3301`) seats share one binary file, so a corrupt or missing Rust binary kills both at once, and only a different-stack server survives it.
+The dead `council-guardian.sh::activate_fallback()` automation was retired (script went 257 → 203 lines, three structural reasons documented). This card is the record of its replacement in April 2026. The point of a Python seat was stack independence: the 2 local seats shared one binary file, and a server of another stack did not need that file.
+
+Since 2026-11-05 no check starts another server. When the brain is down, the router goes to the next seat of its [fallback list](/architecture/fallback-continuity/).
 
 ```
-com.sanctum.mlx-py-fallback  — Python mlx-lm 0.31.3
-  serves Qwen3.6-35B-A3B-4bit  (same model as the Rust cathedral :1337 → full parity)
-  on 127.0.0.1:8901  (plain HTTP loopback; mTLS is sanctum-server's job at :8900)
-  promote-only: plist Disabled=true / RunAtLoad=false
-    (an always-warm 35B would sit ~20 GB on top of the always-loaded Rust 35B
-     and push the 64 GB Mini deep into swap)
+April 2026
 
-council-integrity-check promotes it on unrecoverable Rust-binary failure:
-  boots the broken Rust agent first (frees ~20 GB) → enables + kickstarts the Python 35B
-wrapper ~/.sanctum/bin/mlx-server-with-caps.py caps the MLX cache on promotion
+haus.sanctum.mlx-py-fallback  — Python mlx-lm 0.31.3
+  served Qwen3.6-35B-A3B-4bit  (same model as the Rust cathedral :1337 → full parity)
+  on 127.0.0.1:8901  (plain HTTP loopback; mTLS was sanctum-server's job at :8900)
+  promote-only: plist Disabled=true / RunAtLoad=false
+    (an always-warm 35B would have sat ~20 GB on top of the always-loaded Rust 35B
+     and pushed the 64 GB Mini deep into swap)
+
+council-integrity-check promoted it on unrecoverable Rust-binary failure:
+  booted the broken Rust agent out first (freed ~20 GB) → started the Python 35B
+wrapper ~/.sanctum/bin/mlx-server-with-caps.py capped the MLX cache on promotion
   (mx.set_cache_limit + mx.clear_cache() before launch — same pattern as the
    Rust binary's --metal-cache-limit-mb flag)
 
-transient (non-binary) failover is separate, at the proxyd routing layer:
+transient (non-binary) failover was separate, at the proxyd routing layer:
   council-mlx → council-code (devstral :3301) → claude-cli-offline (Claude Max :3456)
 ```
 
-Memory cost is zero at rest: the 35B loads only after `council-integrity-check` has booted the broken Rust agent and freed its ~20 GB. Holding both 35B seats resident is exactly the swap blowout the promote-only design avoids. End-to-end drill on the Mini (2026-04-25):
+Memory cost was zero at rest: the 35B loaded only after `council-integrity-check` had booted out the broken Rust agent and freed its ~20 GB. Holding both 35B seats resident was exactly the swap blowout the promote-only design avoided. End-to-end drill on the Mini (2026-04-25):
 
 | Stage | Latency |
 |-------|---------|
@@ -161,7 +171,7 @@ Memory cost is zero at rest: the 35B loads only after `council-integrity-check` 
 | Failover, warm thereafter | 1.07 s |
 | Rust restored | 0.51 s |
 
-With both seats on the same `Qwen3.6-35B-A3B-4bit`, the Python answer matches the Rust answer at full parity. Receipts: `project_failover_drill_2026_04_25.md` in agent memory.
+With both seats on the same `Qwen3.6-35B-A3B-4bit`, the Python answer matched the Rust answer at full parity. Receipts: `project_failover_drill_2026_04_25.md` in agent memory.
 </Card>
 </CardGrid>
 
@@ -194,18 +204,18 @@ SSH iptables fallback covers the current firmware's broken policy:delete API
 </Card>
 
 <Card title="Full Local Voice Pipeline" icon="heart">
-Replace every cloud dependency in the voice agent. With Qwen3-TTS, that yields a zero-cloud pipeline: phone calls to Yoda with no data leaving the haus.
+Replace every cloud dependency in the voice agent. With the local voice, that yields a zero-cloud pipeline: phone calls to Yoda with no data leaving the haus.
 
 ```
 Deepgram STT → local Whisper via mlx-audio
-Claude LLM   → local Qwen3.6-35B-A3B-4bit via sanctum-mlx
+Claude LLM   → the local brain via sanctum-mlx
 ```
 
-**Why later:** each component must be fast enough on its own first, and Qwen3-TTS speed is the current bottleneck.
+**Why later:** each component must be fast enough on its own first.
 </Card>
 
 <Card title="Gemma 4 (and other archs) in sanctum-mlx" icon="puzzle">
-Today `sanctum-mlx::LoadedModel` dispatches `qwen3_5` and `qwen3_5_moe` only — anything else fails at config parse and falls back to Python `mlx_lm.server`. A `gemma3.rs` loader plus a third `LoadedModel::Gemma3` variant would put Gemma on the same fast path Qwen rides — an estimated 1–2 days.
+`sanctum-mlx::LoadedModel` knows the model families that the haus has used, and Gemma is not one of them. A family that it does not know does not load. A `gemma3.rs` loader plus a `LoadedModel::Gemma3` variant would put Gemma on the same fast path the others ride — an estimated 1–2 days.
 
 ```
 Gemma 3/4 share one Rust shape → a single gemma3.rs loader covers both
@@ -213,7 +223,7 @@ fused TurboQuant attention kernel needs a small adapter:
   FullAttention::forward integration currently lives in qwen3_5.rs
 ```
 
-**Why later, not next:** this is vendor diversification dressed as resilience. The shared substrate that actually fails — MLX runtime, Metal driver, custom kernels, launchd, mTLS — takes both models down at once, so a second loader adds nothing. The Python fallback already covers a broken Rust path for any model `mlx-lm` supports, Gemma included. Build it for a concrete workload — Gemma 4 LoRAs that want fast serving, or a seat needing Gemma's tokenizer — not generic resilience.
+**Why later, not next:** this is vendor diversification dressed as resilience. The shared substrate that actually fails — MLX runtime, Metal driver, custom kernels, launchd, mTLS — takes both models down at once, so a second loader adds nothing. When a local seat is down, the router already goes to the next seat of its list. Build it for a concrete workload — Gemma 4 LoRAs that want fast serving, or a seat needing Gemma's tokenizer — not generic resilience.
 </Card>
 
 <Card title="Session Continuity Cache" icon="random">

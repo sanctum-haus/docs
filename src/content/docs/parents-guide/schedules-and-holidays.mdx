@@ -5,9 +5,9 @@ description: The four schedule layers in plain parent language — school nights
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-![Four pencil-sketched planner sheets fanned like cards on a kitchen table, the top one glowing softly with a teal halo, a child's pencil resting beside them](./images/hero-schedules-and-holidays.png)
+![Ruled planner sheets fanned like cards on a dark wooden desk, a warm yellow glow on the top one, a pencil in front of them](./images/hero-schedules-and-holidays.png)
 
-[Block Now](/parents-guide/block-now/) is for *tonight*. So is a pause. So is [homework mode](/parents-guide/homework-mode/). Those are buttons, and they expire by morning. The schedule is the other thing — the quiet background rhythm that decides when screens wind down on a Tuesday, when they can sleep in on a Saturday, and what happens during the two weeks in July when nobody remembers what day it is.
+[Block Now](/parents-guide/block-now/) is for *tonight*. So is a pause. So is [homework mode](/parents-guide/homework-mode/). Those are buttons, and each one ends by itself. The schedule is the other thing — the quiet background rhythm that decides when screens wind down on a Tuesday, when they can sleep in on a Saturday, and what happens during the two weeks in July when nobody remembers what day it is.
 
 Most products make you rebuild that rhythm as one grid of times, from scratch, every time life changes. We don't. The schedule is **four layers**, stacked. You set each one once. The right one takes over on the right day.
 
@@ -15,36 +15,37 @@ Most products make you rebuild that rhythm as one grid of times, from scratch, e
 
 | Layer | In plain terms |
 |-------|----------------|
-| **Semaine** (Weekdays) | The base rhythm. Homework window after supper, screens winding down before bed, an earlier *dodo*. This is the layer that runs most of the year, most of the week. |
-| **Fin de semaine** (Weekends) | The looser version. Later bedtime, more room in the day. It takes over automatically on the days you mark as weekend — no Friday-evening ceremony required. |
-| **Congés** (Holidays) | Date ranges you enter ahead of time — the relâche, the summer, a long weekend, a journée pédagogique. While the range is running, the holiday layer replaces the normal week. |
-| **Études** (Study) | The strict one. A temporary layer for Alex's exam week: tighter evenings, a firmer bedtime. It has a start date and an end date; when the exams end, so does the lockdown. |
+| **Semaine** (Weekdays) | The base rhythm, with an earlier *dodo*. It runs from Monday to Thursday, and on Sunday evening when Sunday has no row of its own. |
+| **Fin de semaine** (Weekend) | The looser version, with a later bedtime. It takes over by itself on Friday and Saturday evening, when that day has no row of its own. Sunday evening is a school night. |
+| **Congés** (Holidays) | The hours for the evening before a day off. You enter the days ahead of time: the relâche, the summer, a long weekend, a journée pédagogique. |
+| **Études** (Study) | The strict one. A temporary layer for Alex's exam week: tighter evenings, a firmer bedtime. It runs from the moment you switch it on until its end date; when the exams end, so does the lockdown. |
 
-Each layer is just a set of times — when the evening ends, when screens are expected to be off. You are not programming anything. You are writing down the week you already run in your head.
+Each layer is just two times: when the evening ends, and when the screens open again in the morning. You are not programming anything. You are writing down the week you already run in your head.
 
 ## Which layer wins
 
 One rule, top to bottom. **The most specific layer wins.**
 
 - **Études** beats everything. If Sam's exam week overlaps a holiday Monday, the study layer runs.
-- **A Congés range** beats the ordinary week. During the relâche, the app does not care that it is technically a school night.
-- **Semaine and Fin de semaine** split the ordinary week between them. Each day belongs to one or the other, so they never fight.
+- **A Congés range** beats the ordinary week. During the relâche, the app does not care that it is technically a school night. The evening of the last day off belongs to the ordinary week again.
+- **Vendredi, Samedi and Dimanche** (Friday, Saturday, Sunday) can each have a row of their own. A row with hours in it beats Semaine and Fin de semaine on that day. On the evening before an exam day in the calendar, the couvre-feu of Semaine holds when it is earlier.
+- **Semaine and Fin de semaine** split the rest of the week between them. Each evening belongs to one or the other, so they never fight.
 
-You never have to work this out yourself. On the **Horaire** screen, the layer in charge wears an **En vigueur** badge, and the child's card on the Home screen names the next event coming — "Congés jusqu'au 5 janvier", "Dodo à 20:30". If the evening feels wrong, that badge is the first thing to check.
+You never have to work this out yourself. On the **Horaire** screen, the layer in charge wears an **En vigueur** badge, and the child's card on the Home screen says when the evening ends: *Couvre-feu dans 1 h 15* (Curfew in 1 hr 15 min). On a day off, the top of Horaire says *Au calendrier* (On the calendar) with its name. If the evening feels wrong, that badge is the first thing to check.
 
 <Aside type="note">
-The manual buttons sit **on top of all four layers**. A Block Now or a pause overrides whatever the schedule says — and then expires, at the child's next wake time by default. Nothing you press tonight rewrites the calendar. The schedule is back in charge in the morning.
+The manual buttons sit **on top of all four layers**. A Block Now or a pause overrides whatever the schedule says. A block on a device ends at the next wake time, and a pause ends at the time you chose. Nothing you press tonight rewrites the calendar. After that, the schedule is back in charge.
 </Aside>
 
 ## Holiday ranges
 
-Holidays are the layer parents forget a product can even do. So they hand-edit bedtimes every June and hand-restore them every September. Here it is one entry: a name and a date range.
+Holidays are the layer parents forget a product can even do. So they hand-edit bedtimes every June and hand-restore them every September. Here it is one entry: a name and a date range. On a day off, the app shows its name. [A command on the Mac](#importing-a-school-calendar-from-the-cli) fills the calendar.
 
-- **La relâche** — enter the week once, in February, while the school calendar is still open on the counter.
-- **Summer** — one long range, from the last school day to the first one back.
-- **Jours fériés and journées pédagogiques** — a single-day range is perfectly legal. The Monday of a long weekend can be a holiday all by itself.
+- **La relâche:** enter the week once, in February, while the school calendar is still open on the counter.
+- **Summer:** one long range, from the first day off to the last one.
+- **Jours fériés and journées pédagogiques:** a single-day range is perfectly legal. The Monday of a long weekend can be a holiday all by itself.
 
-When the range starts, the holiday layer takes over on its own. When it ends, the Semaine rhythm comes back on its own. There is no "remember to switch it back." The end date *is* the switching back. Études works the same way — it ends because you gave it an end, not because you remembered to release it.
+The holiday layer takes over on its own, on the evening before the first day off. The ordinary week comes back on its own, on the evening of the last one. There is no "remember to switch it back." The end date *is* the switching back. Études works the same way — it ends because you gave it an end, not because you remembered to release it.
 
 ## Importing a school calendar from the CLI
 
@@ -64,33 +65,39 @@ sanctum screen-time holidays add --name "Pedagogical Day" \
   --start 2027-03-15 --apply
 ```
 
-The importer previews every addition and update in a table first and only writes when you pass `--apply`. Pass `--file /path/to/holidays.yaml` to prepare or audit a calendar file offline on any machine. If a school publishes a visual-only grid PDF with no text event labels, the importer refuses to guess dates and prompts you to use the `.ics` feed or add the dates explicitly.
+The importer previews every addition and update in a table first and only writes when you pass `--apply`. Without the screen-time engine on the Mac, these commands stop with a short note. Add `--file /path/to/holidays.yaml` to prepare or check a calendar file on any machine. If a school publishes a visual-only grid PDF with no text event labels, the importer refuses to guess dates and prompts you to use the `.ics` feed or add the dates explicitly.
 
 ## Editing from the app
 
 <Steps>
 
-1. Tap **Horaire** in the bottom bar. Every child is there, one card each, with the four layers listed as rows: Semaine, Fin de semaine, Congés, Études. Vendredi, Samedi and Dimanche have rows too, for a day that needs its own hours; an empty one follows Fin de semaine. Each card shows the layer in charge right now wearing the **En vigueur** badge.
+1. Tap **Horaire** in the bottom bar. Every child is there, one card each, with the four layers listed as rows: Semaine, Fin de semaine, Congés, Études. Vendredi, Samedi and Dimanche have rows too, for a day that needs its own hours. An empty Vendredi or Samedi follows Fin de semaine, and an empty Dimanche evening follows Semaine. The row in charge right now wears the **En vigueur** badge.
 
-2. Tap **Modifier** on the row you want to change. For Semaine and Fin de semaine you adjust the couvre-feu and réveil times; for Congés and Études you also set the date range. A layer you have never filled in simply reads "Not set" until you do.
+2. Tap **Modifier** (Edit) on the row you want to change. Each row has two times: **Couvre-feu** (Curfew) and **Réveil** (Wake). On Vendredi, Samedi and Dimanche, the couvre-feu must be at noon or later.
 
-3. Save. The row updates in place — times, badge and all — so you can see immediately that the change reads the way you meant it.
+   A row that you never filled in reads **Pas défini** (Not set). You can change a filled row, but the app cannot empty it.
+
+3. Tap **Enregistrer** (Save). The row shows its new times, so you can see that the change reads the way you meant it.
 
 </Steps>
+
+The dates live elsewhere. The days off come from [the calendar](#importing-a-school-calendar-from-the-cli). The study layer starts in `devices.yaml`, the settings file of the engine: under `study_mode`, set `enabled` to `true` and `until` to the last evening. The engine reads that file when it starts, so restart the engine after you save it.
+
+Horaire holds the hours of the children. A TV and a console have hours of their own in `devices.yaml`, and the shared devices close with the first child.
 
 ![The Horaire screen in French on a phone: Alex's card with a row for Semaine, for each day of the weekend, for Fin de semaine and for Congés, the row in force marked En vigueur, a Modifier button on each row](./images/shots/schedule.fr.phone.png)
 
 Two honesty notes, the same ones that run through this whole app:
 
-- **Enforcement is confirmed, not assumed.** When a schedule event fires — the evening cut-off, the exam-week bedtime — the block is confirmed by the network box (the Firewalla). Green means it actually happened. Red means it did not, and the app says so. There is no fake green.
-- **Every hold names itself.** Anything currently limiting a device shows who or what set it — "the schedule", or a parent by name — and when it ends. Children can disagree with the calendar, but they never have to guess it.
+- **Enforcement is confirmed, not assumed.** When the evening ends, the child's card says *Bloqué* (Blocked) only after the network box (the Firewalla) confirmed the block. Until then it says *Encore ouvert* (Still open) in yellow. If a blocked screen opens by mistake and stays open for 2 minutes, you get a message with its name.
+- **Every hold names itself.** In **Appareils** (Devices), a blocked screen shows what holds it, the curfew or a parent, and when it ends. Children can disagree with the calendar, but they never have to guess it.
 
 ## When the schedule is wrong tonight
 
-Do not edit the calendar for a one-evening problem. That is what the buttons are for. A guest, a movie night, a project due tomorrow — reach for [Plus de temps](/parents-guide/more-time/) (an override, capped at 120 minutes, hard stop) or a pause, which always asks *who* is pausing and *for how long*, with **jusqu'au réveil** as the maximum.
+Do not edit the calendar for a one-evening problem. That is what the buttons are for. For a guest, a movie night, or a project due tomorrow, reach for [**+15 min** or **+30 min**](/parents-guide/more-time/) on the child's card, or for a [pause](/parents-guide/block-now/), which always asks *who* it is for and *for how long*.
 
-But watch for the tell. If you keep reaching for the same override on the same night every week, that is not an exception any more. That is a weekend layer asking to be edited.
+But watch for the tell. If you keep reaching for the same button on the same night every week, that is not an exception any more. That is a weekend layer asking to be edited.
 
-The screenshots show the French phone view, with invented data; in English the rows read **Weekdays, Weekends, Holidays, Study**, the badge reads **Active now**, and everything sits in the same places.
+The screenshots show the French phone view, with invented data; in English the rows read **Weekdays, Friday, Saturday, Sunday, Weekend, Holidays, Study**, the badge reads **Active now**, and everything sits in the same places.
 
 The schedule has no opinions about fairness. It keeps no memory of last Tuesday's argument. It never has to raise its voice at 20:29 — it just quietly outlasts everyone who does.

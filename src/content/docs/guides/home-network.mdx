@@ -24,16 +24,19 @@ The pane is a rollup, not a firehose. Five rows, each answering a question you w
 | Row | Meaning |
 |-----|---------|
 | **Internet** | TLS samples — Fastly/PyPI (CDN path) and Google (control). If CDN fails while Google works, the path MTU/MSS guard is the usual suspect |
-| **WAN path** | How the Firewalla reaches the internet (`pppoe`, public Ethernet / ADMZ-class, or private double-NAT) |
+| **WAN path** | How the Firewalla reaches the internet (`pppoe`, public Ethernet / ADMZ-class, or private double-NAT). An address that your provider shares between many homes counts as private |
 | **CDN guard** | Firewalla TCP MSS **1400** + `tcp_mtu_probing` — keeps Fastly/PyPI (and similar CDNs) healthy on Bell PPPoE |
-| **Armor** | Single-NAT armor rollup (`HEALTHY`, poison routes, etc.) |
+| **Armor** | Single-NAT armor: `HEALTHY` from its script. Without the script, a short look for poison routes on the Firewalla |
 | **Hub (optional)** | Whether the ISP hub (`192.168.2.1` by default) is reachable. Unreachable under PPPoE bridge is **normal**, not a failure |
 
 The five rows resolve to one word at the top:
 
-- **GREEN** — online and protected  
-- **ATTENTION** — works now; optional improvements  
-- **DEGRADED** — something is broken *right now* (e.g. CDN TLS down)
+- **GREEN**: every check ran, and the haus is online and protected
+- **ATTENTION**: works now, and something could be better
+- **DEGRADED**: something is broken *right now*, for example the TLS of a CDN
+- **UNKNOWN**: nothing is known to be broken, but a check did not run, and the line under the word names it
+
+The optional hub row never turns the word to UNKNOWN. Green is a promise, so the pane does not hand it out for a check that never happened.
 
 ```bash
 sanctum net home status
@@ -42,7 +45,7 @@ sanctum net home status --json
 
 ## Safe improve
 
-When the pane nudges toward ATTENTION, `improve` is the one lever you can pull without a second thought.
+When the **CDN guard** row complains, `improve` is the one lever you can pull without a second thought.
 
 ```bash
 sanctum net home improve
@@ -53,6 +56,8 @@ sanctum net home improve --dry-run  # print intent only
 **Does:** re-assert Firewalla MSS 1400 + `tcp_mtu_probing` (and the persist script when present).
 
 **Does not:** Advanced DMZ, PPPoE ↔ DHCP, hub reboot, or any WAN mode change.
+
+**Without a measurement** it changes nothing. If the Firewalla did not answer, or refused the change, `improve` says so and ends with code `1`.
 
 That split is deliberate — the beta/dogfood surface never drops the haus for a speed experiment. The dangerous knobs live behind their own gated doors, on purpose.
 
@@ -111,7 +116,7 @@ devices:
     ssh_user: pi
     ts_addr: 100.0.0.X         # Tailscale OOB recovery (your firewalla's tailnet IP)
 paths:
-  armor_kit_dir: ~/Projects/Claude_Code/sanctum-singlenat-armor
+  armor_kit_dir: ~/.sanctum/sanctum-singlenat-armor   # your own folder
 net:
   isp: bell
   single_nat_live: false         # keep false until an attended ADMZ night

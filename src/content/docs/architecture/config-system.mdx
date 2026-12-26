@@ -1,13 +1,13 @@
 ---
 title: Config System
-description: How Sanctum uses a single instance.yaml file, shell and TypeScript libraries, and plist templates to configure every service.
+description: How Sanctum uses a single instance.yaml file, shell and TypeScript libraries, and one plist for each job to configure every service.
 ---
 
 import { Aside, Tabs, TabItem, Steps } from '@astrojs/starlight/components';
 import ZoomImage from '../../../components/ZoomImage.astro';
 import configSystem from './images/sanctum-config-system.svg';
 
-Every port, every IP, every feature flag in the haus traces back to one file. Change it, and the dashboards, the LaunchAgents, the shell scripts, and the voice agent all follow -- some reading it directly, some through artifacts generated from it. Secrets are the one thing it never holds; those live apart, in the macOS Keychain. This is Sanctum's single source of truth, and it fits in a single YAML file.
+Every port, every IP, every feature flag in the haus traces back to one file. Change it, and the dashboard, the shell scripts, and the voice agent all follow: some read it directly, some through a JSON copy. Secrets are the one thing it never holds; those live apart, under SOPS and in the macOS Keychain. This is Sanctum's single source of truth, and it fits in a single YAML file.
 
 ![The YAML crown — one file to rule them all](./images/yaml-crown.png)
 
@@ -15,7 +15,7 @@ This is either an act of elegant simplicity or a magnificent dare. One file. One
 
 ## Configuration Hierarchy
 
-<ZoomImage src={configSystem.src} alt="Config system — instance.yaml flowing to JSON cache, shell lib, TS lib, plist templates, and secrets" />
+<ZoomImage src={configSystem.src} alt="Config system — instance.yaml flowing to the JSON cache, the shell library and the TypeScript library" />
 
 Everything flows down from that YAML file at the top. If you're looking for the single point of failure, you found it. If you're looking for the single source of truth, you also found it. Schrodinger's architecture decision: genius and catastrophe in the same file, and you won't know which until you open it.
 
@@ -42,38 +42,39 @@ services:
     port: 8123
     homekit_port: 21063
   dashboard:
-    port: 3333
-    backend_port: 1111
+    port: 1111
   council_mlx:
     enabled: true
-    port: 1337                          # sanctum-mlx serving Qwen3.8-27B-4bit (mTLS)
-    model_path: ~/models/mlx/Qwen3.8-27B-4bit
+    port: 1337                          # sanctum-mlx, the local brain (mTLS)
+    model_path: ~/models/mlx/YOUR-MODEL
   voice_agent:
     enabled: true
     port: 1138
   # ... additional services
 
-# The coder seat (Ornith-1.5-9B at :3301) is NOT a services.* block --
-# it's a router backend. The router owns where prompts get sent:
+# The code seat (:3301) gets its address from the router, not from a
+# services.* block. The router owns where prompts get sent:
 router:
   backends:
     coder:
-      url: https://127.0.0.1:3301/v1  # haus.sanctum.mlx-coder, mTLS (no-plain)
-      default_model: Ornith-1.5-9B-MLX-4bit
+      url: http://127.0.0.1:3301/v1   # haus.sanctum.quigon-seat, on loopback
+      models: [coder, 'code-*']
+      default_model: YOUR-CODE-MODEL
+  default: council-secure
 
 nodes:
-  hub:
-    type: hub
+  manoir:
+    type: hub                         # a hub runs everything, so no services map
     host: 10.0.0.10
-    tailscale_ip: 100.0.0.20
-    ssh_user: operator
-    services: [home_assistant, dashboard, voice_agent, council_mlx]
-  satellite:
+    tailscale_name: manoir
+    ssh_user: neo
+  chalet:
     type: satellite
-    host: null  # set during on-site install
-    tailscale_ip: 100.0.0.30
-    ssh_user: operator
-    services: [home_assistant]
+    host: chalet
+    tailscale_name: chalet
+    ssh_user: neo
+    services:
+      home_assistant: { enabled: true }
 ```
 
 <Aside type="tip">
@@ -109,8 +110,8 @@ source ~/.sanctum/lib/config.sh
 | `sanctum_vm_ssh` | Return the VM SSH target | `ubuntu@10.10.10.10` |
 | `sanctum_enabled <service>` | Check if a service is enabled | `sanctum_enabled voice_agent` |
 | `sanctum_expand <template>` | Expand `{{PLACEHOLDER}}` strings | See below |
-| `sanctum_whoami` | Return this node's identity | `hub` |
-| `sanctum_node_ts_ip <node>` | Read a typed field from a node | `sanctum_node_ts_ip satellite` |
+| `sanctum_whoami` | Return this node's identity | `manoir` |
+| `sanctum_node_ts_ip <node>` | Read a typed field from a node | `sanctum_node_ts_ip chalet` |
 
 There's a typed helper for each node field that gets read often -- `sanctum_node_type`, `sanctum_node_host`, `sanctum_node_user`, `sanctum_node_ts_ip` -- so you're not reaching for `sanctum_get nodes.X.field` every time. They're thin wrappers around exactly that, named so the call site reads like a sentence.
 
@@ -154,7 +155,7 @@ import { get, isEnabled, expand, vmSsh, whoami, nodeGet, getNodesByType } from '
 ```typescript
 import { get, isEnabled } from './lib/config';
 
-const port = get('services.dashboard.port') as number;  // 3333
+const port = get('services.dashboard.port') as number;  // 1111
 
 if (isEnabled('home_assistant')) {
   const haPort = get('services.home_assistant.port');  // 8123
@@ -166,100 +167,88 @@ if (isEnabled('home_assistant')) {
   The dashboard serves the instance configuration (with secrets excluded) at the `/api/config` endpoint for client-side components.
 </Aside>
 
-## Plist Templates
+## One Plist for Each Job
 
-LaunchAgent plist files are generated from templates rather than hand-maintained. This ensures every plist stays in sync with `instance.yaml` and that secrets are injected at generation time from macOS Keychain.
+macOS starts each service from a plist: a small XML file with the program, its arguments and its log. Apple chose the format. We live with it.
 
-If you've ever manually edited 11 plist files, changed a port number, missed one, and then spent 45 minutes watching logs from the wrong service -- this system exists because of you. Well. Because of us.
+**On a new Mac**, `sanctum haus install` writes these files into `~/Library/LaunchAgents/`, and you never open one. `sanctum haus status` names each service that is missing.
 
-Templates live in `~/.sanctum/templates/launchagents/` and use a `{{PLACEHOLDER}}` syntax:
+**In our own haus** there are more than 250 of them, and each one is a file in git. `~/Library/LaunchAgents/` holds only a link:
+
+```text
+~/Library/LaunchAgents/haus.sanctum.mlx.plist
+  -> ~/.sanctum/launchagents/live/haus.sanctum.mlx.plist
+```
+
+So a change to a job is a commit, with a date, a reason and a way back. This one cuts long logs each night:
 
 ```xml
-<!-- Template: com.sanctum.council-mlx.plist -->
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
   "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.sanctum.council-mlx</string>
+    <string>haus.sanctum.log-rotate</string>
     <key>ProgramArguments</key>
     <array>
-        <string>{{MAC_HOME}}/.sanctum/bin/sanctum-council-mlx</string>
-        <string>--model</string>
-        <string>{{MLX_MODEL_PATH}}</string>
-        <string>--host</string>
-        <string>{{MAC_BRIDGE_IP}}</string>
-        <string>--port</string>
-        <string>{{MLX_PORT}}</string>
+        <string>/Users/neo/.sanctum/scripts/sanctum-log-rotate.sh</string>
     </array>
-    <key>StandardOutPath</key>
-    <string>{{LOGS_DIR}}/mlx-server.log</string>
-    <key>RunAtLoad</key>
-    <true/>
-    <key>KeepAlive</key>
-    <true/>
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>4</integer>
+        <key>Minute</key>
+        <integer>53</integer>
+    </dict>
 </dict>
 </plist>
 ```
 
-### Generating Plists
+### The generator we retired
 
-The `generate-plists.sh` script renders all templates:
+Until August 2026 a script, `generate-plists.sh`, rendered these files from templates. Then every job got a new name, and the templates kept the old ones. One run would have started a second copy of 26 services.
 
-<Steps>
-1. Reads `instance.yaml` for service ports, paths, and feature flags.
-2. Pulls tokens from macOS Keychain (e.g., `GATEWAY_TOKEN`).
-3. Skips templates for disabled services (`enabled: false`).
-4. Writes rendered plists to `~/Library/LaunchAgents/`.
-</Steps>
-
-```bash
-# Preview what would be generated
-~/.sanctum/generate-plists.sh --dry-run
-
-# Generate and install all plists
-~/.sanctum/generate-plists.sh
-```
+The script refuses to run now, and it says why. The template was one more copy of the truth, and copies drift.
 
 <Aside type="caution">
-  After regenerating plists, you must `launchctl unload` and `launchctl load` any changed agents for the new configuration to take effect. The watchdog will detect stopped services and restart them if needed. launchctl does not care about your feelings or your intention to restart things "in a minute."
+  launchd reads a plist when it loads the job, not when you save the file. After a change, `launchctl bootout` the job and `launchctl bootstrap` it again. launchctl does not care about your feelings or your intention to restart things "in a minute."
 </Aside>
 
 ## Secrets Management
 
-Secrets never appear in `instance.yaml` or any configuration file. They live in two stores, split by what they protect: per-service tokens in the Keychain, the gateway config under SOPS. The full arrangement -- and why there are three copies of the truth, not two -- is its own story in the [secrets trifecta](/architecture/secrets-trifecta/).
+Secrets never appear in `instance.yaml` or any configuration file. SOPS holds the truth, encrypted. The Keychain holds the copies that the Mac's programs read, and 1Password holds a backup. The full arrangement is its own story in the [secrets trifecta](/architecture/secrets-trifecta/).
 
 <Tabs>
   <TabItem label="macOS (Keychain)">
-    Tokens and API keys are stored in the macOS login Keychain. The plist generator and shell scripts retrieve them using the `security` command:
+    Programs on the Mac read their tokens and API keys from the macOS login Keychain. The shell scripts retrieve them using the `security` command:
 
     ```bash
     security find-generic-password -a "sanctum" -s "gateway-token" -w
     ```
 
-    Secrets are rotated monthly by the `com.sanctum.rotate-secrets` LaunchAgent, which runs on the 1st of each month at 3:30 AM -- the full cadence lives in [secret rotation](/operations/secret-rotation/). Nothing like waking up to fresh tokens you didn't have to think about.
+    Secrets are rotated monthly by the `haus.sanctum.rotate-secrets` LaunchAgent, which runs on the 1st of each month at 3:30 AM -- the full cadence lives in [secret rotation](/operations/secret-rotation/). Nothing like waking up to fresh tokens you didn't have to think about.
   </TabItem>
   <TabItem label="Gateway (SOPS + age)">
-    The OpenClaw gateway config is encrypted at rest with SOPS and age. The encrypted file is the source of truth and lives in git; the plaintext is regenerated on every launch and never committed:
+    The OpenClaw gateway lives in the VM, and its secrets are encrypted at rest with SOPS and age. These 3 files are in the VM:
 
     ```bash
-    # Encrypted source of truth (git-tracked)
-    ~/.openclaw/openclaw.json.enc
+    # Encrypted source of truth
+    ~/.openclaw/secrets.enc.yaml
 
-    # Decrypt wrapper, wired into ai.openclaw.gateway as ProgramArguments[0]
-    ~/.openclaw/scripts/sops-start.sh
+    # Decrypt wrapper: openclaw-gateway.service starts through it
+    ~/.openclaw/sops-start.sh
 
-    # age private key (never leaves the host)
+    # age private key
     ~/.config/sops/age/keys.txt
     ```
 
-    At launch, `sops-start.sh` decrypts `openclaw.json.enc` into `openclaw.json` (mode `0600`, gitignored), then execs SanctumBridge. One guardrail worth knowing: if you edit `openclaw.json` directly and it's newer than the encrypted source, the wrapper skips the decrypt rather than clobber your edits -- and quietly reminds you to re-encrypt. The plaintext is disposable; the `.enc` is the one you protect.
+    At launch, `sops-start.sh` decrypts the secrets into the environment of the gateway, then starts it. Nothing in cleartext reaches the disk. To change a value, change the encrypted file, never a copy.
   </TabItem>
 </Tabs>
 
 <Aside type="danger">
-  Never commit secrets to Git, never add them to `instance.yaml`, and never pass them as command-line arguments (they appear in `ps` output). Keychain holds the per-service tokens; SOPS + age holds the gateway config. If you're reading this because you already did one of those things -- rotate immediately. We'll wait.
+  Never commit secrets to Git, never add them to `instance.yaml`, and never pass them as command-line arguments (they appear in `ps` output). If you're reading this because you already did one of those things -- rotate immediately. We'll wait.
 </Aside>
 
 ## Adding a New Service
@@ -268,13 +257,14 @@ To add a new service to the configuration layer:
 
 <Steps>
 1. Add a `services.<name>` block to `instance.yaml` with at least `enabled` and `port`.
-2. If the service needs a LaunchAgent, create a template in `templates/launchagents/`.
-3. If the service needs secrets, store them in Keychain and reference them as `{{PLACEHOLDER}}` in the template.
-4. Run `generate-plists.sh` to render the new plist.
-5. Add the service to the appropriate node's `services` list in `instance.yaml`.
-6. Update the watchdog configuration if the service should be health-checked.
+2. If the service needs a LaunchAgent, write its plist into `~/.sanctum/launchagents/live/`, and link it from `~/Library/LaunchAgents/`.
+3. If the service needs secrets, add each one to `sync_mirrors` in `~/.sanctum/scripts/secret-rotator/providers.yaml`, put its value into SOPS with `sync.py set`, and let the program read its copy from the Keychain when it starts. A plist never holds one.
+4. Commit the plist, with the reason. Without that, the job is a file that only this Mac knows.
+5. Load the job: `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/<label>.plist`.
+6. If a satellite or a laptop runs the service, add it to the `services` map of that node in `instance.yaml`.
+7. Update the watchdog configuration if the service should be health-checked.
 </Steps>
 
 <Aside type="note">
-  Six steps. That's not bad for a system that will now automatically start, monitor, restart, and health-check your new service across reboots and power failures. You've traded six steps for never thinking about it again. That's the deal.
+  Seven steps. That's not bad for a system that will now automatically start, monitor, restart, and health-check your new service across reboots and power failures. You've traded seven steps for never thinking about it again. That's the deal.
 </Aside>

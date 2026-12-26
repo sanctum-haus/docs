@@ -13,7 +13,7 @@ The quota runs out mid-sentence. The [Sanctum Proxy](/architecture/proxy/) does 
 This is a **planned** proxy capability, not a live one. It sits on the [Roadmap](/operations/roadmap/) under *Later* — nothing here runs yet. It is written down so the idea lives somewhere more honest than one operator's memory.
 </Aside>
 
-That chain is real: the proxy walks `Max → Gemini → Grok → glm-52 → cathedral`, and when the top seat runs out of quota mid-conversation the next one takes over. The routing works. This page is about the gap the routing leaves behind — the one you can feel but not point at.
+That chain is real: the proxy walks `Max → Gemini → Grok → cathedral`, and when the top seat runs out of quota mid-conversation the next one takes over. The routing works. This page is about the gap the routing leaves behind — the one you can feel but not point at.
 
 ## The problem is not what it looks like
 
@@ -25,7 +25,7 @@ So if the full history arrives at the new model, why does continuity feel broken
 
 <CardGrid>
 <Card title="Different brain, same notebook" icon="random">
-A fallback crosses model *families* — Anthropic → Google → xAI → Zhipu → a local 27B. Each weights the same history differently: instruction-following, tool discipline, how strongly it honours an earlier decision. Identical `messages`, different latent state. The reply changes because the *reader* changed, not because the text went missing.
+A fallback crosses model *families* — Anthropic → Google → xAI → a model in the haus. Each weights the same history differently: instruction-following, tool discipline, how strongly it honours an earlier decision. Identical `messages`, different latent state. The reply changes because the *reader* changed, not because the text went missing.
 </Card>
 <Card title="The client blinks" icon="warning">
 The other failure mode is upstream of the proxy entirely. If Claude Code sees the switch as a 429 storm or a connection error and bails out of the turn — or the operator restarts the CLI — the *client's* in-memory transcript is what falls out. That is the copy-paste-the-history recovery, and it happens in the client, not the router.

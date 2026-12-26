@@ -13,7 +13,7 @@ The Ten Principles on the parent page read clean because we paid for them in ugl
 
 ## The HA Self-Healer
 
-The Immune System phase sounds elegant in the abstract — anomaly detection, remediation ladders, quarantine protocols. In practice it means Qui-Gon stares at Home Assistant every thirty minutes and asks whether the lights still talk to us. How about the thermostat. The speakers. The sensors.
+The Immune System phase sounds elegant in the abstract — anomaly detection, remediation ladders, quarantine protocols. In practice it means Qui-Gon stares at Home Assistant all day and asks whether the lights still talk to us. How about the thermostat. The speakers. The sensors.
 
 The answer, with alarming regularity, is no.
 
@@ -22,13 +22,13 @@ Home Assistant manages the smart lights (Tuya cloud API), the temperature sensor
 The `ha-self-healer` skill at `~/Projects/openclaw-skills/ha-self-healer/` is Phase 2's concrete implementation — a five-stage pipeline:
 
 1. **Diagnose** (`ha-diagnose.sh`) — queries the HA API for every integration, entity, and automation. Severity 0 (healthy) through 4 (critical).
-2. **API Heal** (`ha-heal-api.sh`) — reloads integrations, restarts the container, re-enables tripped automations. The settings-page fixes, at 3 AM, without waking anyone.
-3. **UI Heal** (`ha-heal-ui.js`) — headless Playwright, for problems only fixable by clicking through a browser. Tuya OAuth re-authentication is the prime offender.
+2. **API Heal** (`ha-heal-api.sh`) — reloads integrations, starts Home Assistant again when it runs in a container, and re-enables tripped automations. The settings-page fixes, at 3 AM, without waking anyone.
+3. **UI Heal** (`ha-heal-ui.sh`): drives a browser with `agent-browser`, for problems only fixable by clicking. Tuya is the prime offender: the script goes as far as the QR code, and a human scans it.
 4. **Verify** (`ha-verify.sh`) — runs the diagnostic again. Severity dropped, declare victory. If not, escalate.
 5. **Escalate** — pings Yoda. Something is structurally wrong and a higher-tier model needs to look.
 
 <Aside type="note">
-The healer respects a cooldown: 60 minutes between Tuya integration reloads, tracked by a `tuya-reload-cooldown` timestamp file. A flapping integration would otherwise trigger an infinite reload loop. The Playwright re-auth stage gates on `needs_reauth` rather than its own clock — a per-session Playwright cooldown is the next gap to close.
+The healer respects a cooldown: at most 1 reload per integration in 4 hours, with a daily cap on failures. A flapping integration would otherwise trigger an infinite reload loop.
 </Aside>
 
 Two incidents show the difference between monitoring and understanding. **The Ecobee Incident:** the temperature sensors went offline; the healer traced it to a stale HomeKit Controller config entry, deleted it, and HA auto-rediscovered within minutes. No human, no 4 AM underwear. **The Great Tuya Blackout:** dozens of lights failed at the same timestamp; the healer read that synchronicity as a cloud drop, not a software fault, declined to reload them one by one, logged it, and waited. The cloud returned twenty minutes later and the lights with it. A dumb retry loop would have hit rate limits and made recovery slower.

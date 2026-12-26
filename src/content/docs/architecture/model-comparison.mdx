@@ -4,6 +4,7 @@ description: The definitive benchmark matrix — every model in the Sanctum flee
 ---
 
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![Model Comparison — four holographic brains in a war room, each projecting its benchmark scores.](./images/hero-model-comparison.png)
 
@@ -14,7 +15,7 @@ Every model that has served the Council is here, benchmarked on the same tasks, 
 Claude Opus 4.6 sits at the top as the gold standard — the ceiling these local models are chasing on coding and complex reasoning. But on council-specific tasks, the locals fight for the crown, and some of them won in ways that rewrote the assumptions the architecture was built on. What follows is the record of that fight, ending with the twist where the numbers turned on the model they had just crowned.
 
 <Aside type="caution">
-**Historical benchmark record.** Deployment has rolled forward several generations since these early benchmarks — Coder-14B (`:1338`), the 35B MoE, Devstral, and Muse-Glimmer-30B have all been succeeded. Today the live council seat on `:1337` (mTLS) runs **`Qwen3.8-27B-4bit`** and the dedicated `:3301` coder seat (`haus.sanctum.mlx-coder`, mTLS) runs **`Ornith-1.5-9B-MLX-4bit`** + Qui-Gon LoRA. Read the tables below as the benchmark history that proved why numbers beat vibes.
+**Historical benchmark record.** Deployment has rolled forward several generations since these early benchmarks — Coder-14B (`:1338`), the 35B MoE, Devstral, and Muse-Glimmer-30B have all been succeeded. Today the local brain on `:1337` (mTLS) is **<Fact name="haus.brain" />** and the code seat on `:3301` (loopback only) is **<Fact name="haus.code_seat" />**. Read the tables below as the benchmark history that proved why numbers beat vibes.
 </Aside>
 
 ## The Fleet
@@ -156,9 +157,9 @@ Opus 4.6 is not benchmarked on the Carmack Olympics because these tests require 
 
 ## Memory Footprint & Context Window
 
-Retiring Coder-14B also retired the two-model balancing act. Today one model — Qwen3.6-35B-A3B-4bit, a Mixture-of-Experts with ~35B total but only ~3B active per token — does both the council and the code work on the 64GB Mac Mini. One model fits easier than two, and a sparse MoE is cheaper to run than its parameter count suggests.
+Retiring Coder-14B also retired the two-model balancing act. For a season one model — Qwen3.6-35B-A3B-4bit, a Mixture-of-Experts with ~35B total but only ~3B active per token — did both the council and the code work on the 64GB Mac Mini. One model fits easier than two, and a sparse MoE is cheaper to run than its parameter count suggests. The numbers of this section are from that season.
 
-The real ceiling lives on the server process, not in `openclaw.json`. [`sanctum-mlx`](/architecture/sanctum-mlx/) is launched (`com.sanctum.mlx.plist`) with hard Metal caps and an explicit prompt limit:
+The real ceiling lives on the server process, not in `openclaw.json`. [`sanctum-mlx`](/architecture/sanctum-mlx/) is launched (`haus.sanctum.mlx.plist`) with hard Metal caps and an explicit prompt limit. For that model they were:
 
 ```
 --metal-memory-limit-mb 28672    # ~28 GB allocation ceiling for the model
@@ -166,11 +167,11 @@ The real ceiling lives on the server process, not in `openclaw.json`. [`sanctum-
 --max-prompt-tokens     32768    # 32K hard cap — refuses, doesn't OOM
 ```
 
-The council-local provider in `openclaw.json` advertises a `contextWindow` of `262144`, but the server is the backstop: a prompt over 32K is rejected at the door rather than swapped to SSD. That `--max-prompt-tokens` flag is the real ceiling — not a `reserveTokens` key, which the schema doesn't have.
+The council-local provider in `openclaw.json` advertised a `contextWindow` of `262144`, but the server was the backstop: a prompt over 32K was rejected at the door rather than swapped to SSD. The same 3 flags guard both local seats today, and the limit has moved to 64K tokens. That `--max-prompt-tokens` flag is the real ceiling — not a `reserveTokens` key, which the schema doesn't have.
 
 ### Why a 35B fits where you'd expect a squeeze
 
-Grouped Query Attention is the trick. This model has 16 attention heads but only **2** key-value heads (`num_key_value_heads: 2`, `head_dim: 256`, 40 layers) — so the KV cache is a fraction of what a same-size full-attention model would need. Fewer KV heads means a *smaller* cache, which is what GQA is for; the old "every head keeps its own cache" math is what made long contexts expensive. With weights pinned under ~28 GB by the Metal cap and the cache kept lean by GQA, a 32K prompt sits inside the wired budget and macOS never swaps. We didn't baby the context window; we let the launch flags do the math.
+Grouped Query Attention is the trick. That model had 16 attention heads but only **2** key-value heads (`num_key_value_heads: 2`, `head_dim: 256`, 40 layers) — so its KV cache was a fraction of what a same-size full-attention model would need. Fewer KV heads means a *smaller* cache, which is what GQA is for; the old "every head keeps its own cache" math is what made long contexts expensive. With weights pinned under ~28 GB by the Metal cap and the cache kept lean by GQA, a 32K prompt sat inside the wired budget and macOS never swapped. We didn't baby the context window; we let the launch flags do the math.
 
 ## The Verdict
 
@@ -194,12 +195,12 @@ Also — these are Sanctum-specific benchmarks. Coder-14B excels here because it
 
 ## Smart Router Configuration
 
-What these results recommended was a fleet of specialists; what they eventually produced was a generalist. As deployed today, the [routing](/architecture/dynamic-model-routing/) is almost boring:
+What these results recommended was a fleet of specialists; what they first produced was a generalist. As deployed today, the [routing](/architecture/dynamic-model-routing/) is almost boring:
 
 | Request Type | Route To | Why |
 |-------------|---------|-----|
-| Council persona | `Qwen3.8-27B-4bit` (`proxyd :4040` → `:1337` mTLS) | The live dense 27B council brain (succeeded the retired 35B MoE) |
-| Code generation | `Ornith-1.5-9B-MLX-4bit` + Qui-Gon LoRA (`haus.sanctum.mlx-coder`, `:3301` mTLS) | Outscored Muse-Glimmer-30B and Devstral on `dev_exam_v1` in a compact 9B footprint |
+| Council persona | The model of the seat, through `proxyd :4040`. In the haus that is <Fact name="haus.brain" /> (`:1337` mTLS) | [The Council](/architecture/agents/) lists every seat and its fallback |
+| Code generation | <Fact name="haus.code_seat" /> (`haus.sanctum.quigon-seat`, `:3301` on loopback) | A seat of its own for code, beside the brain |
 | Complex reasoning | Claude Opus via Claude Max proxy | Cloud backstop for multi-step analysis |
 
-One brain does most of the work now, with a cloud backstop above and a code understudy beside it. The architecture isn't validated by opinions or intuition or "it feels faster." It's validated by numbers — and the numbers were honest enough to retire the model they once crowned.
+One local brain and one code seat do the work that stays in the haus, with the cloud above them. The architecture isn't validated by opinions or intuition or "it feels faster." It's validated by numbers — and the numbers were honest enough to retire the model they once crowned.

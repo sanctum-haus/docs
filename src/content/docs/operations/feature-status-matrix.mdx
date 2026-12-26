@@ -25,14 +25,14 @@ The point is not to embarrass the architecture. The point is to stop the archite
 
 | Feature | Status | What was verified |
 |---------|--------|-------------------|
-| Service Graph | `implemented` | `service-graph.py` exists, runtime manifests render into `~/.sanctum/services`, and the checked-in audits prove graph edges such as `qwen3-tts -> voice-agent` (renamed from `xtts-server` 2026-04-25 after the Coqui→Qwen3 backend swap). |
+| Service Graph | `implemented` | `service-graph.py` exists, runtime manifests render into `~/.sanctum/services`, and the checked-in audits prove graph edges such as `sanctum-tts --> voice-agent`. |
 | Immune System | `implemented` | The Rust watchdog, anomaly detector, remediation budget, incident-learning hook, and runtime graph now have an end-to-end harness that proves both self-heal and failed-escalation paths through the real watchdog API. |
 | Code Forge | `implemented` | The real shared-skill scripts now have end-to-end proof for proposal creation, permission checks, validation, deploy, rollback, review, list, and audit logging. The live runtime also has a canonical `agent-capabilities.yaml` synced into place, so the permission model is no longer optional. |
 | Tech Lookout | `implemented` | The real tech-lookout skill now has an end-to-end harness proving scan, briefing, and council dispatch from a dated report without depending on a hidden runtime. |
 | Chaos Forge | `implemented` | Scenario scripts, preflight checks, verification tooling, and fire-drill orchestration all exist in the shared skills layer. |
 | Evolution Loop | `implemented` | The real `incident-learn.sh`, `perf-review.sh`, and `evolution-report.sh` scripts now have an end-to-end harness that proves weekly synthesis, memory artifacts, and audit logging as one loop. |
 | Genetic Health | `implemented` | `genome-mcp` now has a local proof path: the checked-in virtualenv runs all ten panels over synthetic 23andMe-style input. |
-| Centralized Calibration | `implemented` | The major generated artifacts now reconcile mechanically to their canonical inputs: workspace manifests, runtime manifests, agent capabilities, the `instance.json` cache, and the template-managed LaunchAgents all have explicit calibration checks instead of hopeful prose. |
+| Centralized Calibration | `implemented` | The major generated artifacts now reconcile mechanically to their canonical inputs: workspace manifests, runtime manifests, agent capabilities and the `.instance.json` cache all have explicit calibration checks instead of hopeful prose. |
 | Navigator Sidecar | `implemented` | The workspace sidecar serves aggregate status, scrubs obvious secrets, and is covered by end-to-end tests. |
 | Runtime Catalog | `implemented` | Live runtime manifests now render from `instance.yaml` plus the checked-in runtime catalog, and the audit enforces key dependency edges. |
 | Kitchen Loop | `implemented` | The workspace now has a checked-in spec surface, canary suite, tribunal model, six-phase runner, and an end-to-end harness proving both a healthy cycle and a pause gate on canary escape. |
@@ -46,7 +46,7 @@ The useful distinction here is not between success and failure. It is between th
 
 The major Living Force feature set is now mechanically proven end to end. The remaining gaps are no longer feature claims; they are portability and packaging questions about how much of Sanctum should stay machine-local versus becoming productized.
 
-- `~/Documents/Claude_Code`
+- `~/Projects/Claude_Code`
 - `~/.sanctum`
 - `~/Projects/openclaw-skills`
 

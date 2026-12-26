@@ -75,9 +75,9 @@ The bundle is also now in the restic backup paths (`~/.sanctum/scripts/sanctum-b
 
 ## Configuration
 
-The bridge reads `SANCTUM_BRIDGE_PORT` from the environment (default `4444` in Sanctum 1.0; `:4078` now hosts the PQ TLS terminator). The LaunchAgent at `~/Library/LaunchAgents/haus.sanctum.bridge.plist` doesn't hardcode the port; it resolves `services.sanctum_bridge.port` from `~/.sanctum/instance.yaml`. Single source of truth, doctrine-clean.
+The bridge reads `SANCTUM_BRIDGE_PORT` from the environment (default `4444`). The LaunchAgent at `~/Library/LaunchAgents/haus.sanctum.bridge.plist` sets it to `4444`. Port `4078` belongs to another program, the TLS door in front of [Force Flow](/architecture/force-flow/).
 
-The jocasta-mcp client side mirrors this: `SANCTUM_BRIDGE_URL` is set by `~/.sanctum/bin/jocasta-mcp-stdio.sh` from the same YAML key. Changing the port is one edit to `instance.yaml`, then `launchctl kickstart -k` and the openclaw-gateway restart, with no plist edits and no source code changes.
+The jocasta-mcp client side reads `services.sanctum_bridge.port` from `~/.sanctum/instance.yaml`: `~/.sanctum/bin/jocasta-mcp-stdio.sh` builds `SANCTUM_BRIDGE_URL` from it. So a new port is two edits, the plist and the YAML key, with no source code changes. After that, load the job again and restart the gateway in the VM.
 
 ## Bundle identity stability
 

@@ -19,7 +19,7 @@ The one-liner you reach for when something works on the Mini's desktop but retur
 ```bash
 # Bootstrap a user-domain LaunchAgent from an SSH shell
 ~/Documents/Claude_Code/tools/gui-exec.sh neo@100.0.0.25 \
-  'launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.sanctum.council-guardian.plist'
+  'launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/haus.sanctum.council-guardian.plist'
 ```
 
 **How it works:** SSHes to the remote, invokes `osascript` to `tell application "Terminal" to do script "<cmd>; echo DONE_<epoch>"`. Terminal.app opens a tab in the logged-in user's session, runs the command with full Aqua state, and appends a `DONE_<epoch>` marker so you can grep stdout for the unique tag.
@@ -51,9 +51,9 @@ The big picture. One command, every service, everything you need to know about w
 ```
 
 **What it checks:**
-- Mac services: Cloudflare Tunnel, Home Assistant, `sanctum-mlx` + `sanctum-mlx-coder`, OrbStack
+- Mac services: Cloudflare Tunnel, Home Assistant, the memory vault, Docker
 - VM services: health ingester, Graphiti, Neo4j, OpenClaw gateway
-- External access: ha.example.net, health.example.net, sanctum.haus (with CF Access token test)
+- External access: health.example.net, sanctum.haus (with CF Access token test)
 - Tailscale: connection status, peer count
 - Keychain: all critical keys present (account: `sanctum`)
 - Git repos: 8 Mac repos + VM repo (dirty files, unpushed commits)
@@ -228,7 +228,7 @@ The wizard:
 - Sets up notification preferences (Signal)
 - Produces a properly formatted `instance.yaml` with `600` permissions
 
-After generating, review the file, fill in any hardware-specific values (Lima VM instance name, Firewalla MAC address, HA entity IDs), then run `generate-plists.sh` to create the LaunchAgents.
+After generating, review the file and fill in any hardware-specific values (Lima VM instance name, Firewalla MAC address, HA entity IDs).
 
 <Aside type="note">
 The wizard gets you 80% of the way there. The last 20% is the part that requires you to actually know things about your own hardware. No script can help you find your Firewalla's MAC address. That's between you and your router's admin page.

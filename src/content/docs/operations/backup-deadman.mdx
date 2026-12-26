@@ -64,13 +64,13 @@ A backup must prove three things, continuously: that it is **fresh**, that it is
 Then the alarm path stopped being a rehearsal: over two days the haus collected its first real receipts. The eye paged `manoir:backup-fresh` at 38h on 2026-08-13. The disk had saved. The cloud had not. Three stacked holes:
 
 1. **rclone timeout looked like "no repo".** `ensure_repo` ran `restic init` on the existing cloud repo, init failed, `die()` skipped the beat. Fixed: snapshots probe is capped (180s) and a timeout or unreachable repo **never** inits.
-2. **Calendar-only, no catch-up.** 05:00 failed; the unexpected 16:56 reboot did not retry. Next fire was tomorrow. Fixed: `sanctum-backup.sh --if-stale 20` on `com.sanctum.backup` with `RunAtLoad`. Both repos fresh → re-beat only. Either stale or unread → full backup. The canary, if it still sees stale, waits for the backup lock and kicks `--if-stale` once.
+2. **Calendar-only, no catch-up.** 05:00 failed; the unexpected 16:56 reboot did not retry. Next fire was tomorrow. Fixed: `sanctum-backup.sh --if-stale 20` on `haus.sanctum.backup` with `RunAtLoad`. Both repos fresh → re-beat only. Either stale or unread → full backup. The canary, if it still sees stale, waits for the backup lock and kicks `--if-stale` once. Today the job tries at 05:00, 06:00, 07:00 and 08:00 instead, still with `--if-stale 20`.
 3. **Cold Drive token at 05:00.** Recurred 2026-08-14: restic's rclone helper died on `context deadline exceeded` before headers. The new path refused to init (correct) and still did not beat (correct) — but gdrive stayed on the 08-13 21:01 snapshot. Fixed: `rclone lsf` preflight (3 tries) refreshes the token **before** restic opens its localhost helper; gdrive backup itself retries 3 times.
 
 gdrive is required for the beat. A missing remote or a failed cloud pass is fatal for `backup-fresh`. That used to be documented as "best-effort." It was a lie.
 
 ```
-sanctum-backup.sh --if-stale 20     # launchd RunAtLoad + 05:00
+sanctum-backup.sh --if-stale 20     # launchd: 05:00, 06:00, 07:00, 08:00
 sanctum-backup.sh                   # force a full pass
 ```
 

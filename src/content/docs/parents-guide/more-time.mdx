@@ -1,62 +1,94 @@
 ---
 title: More Time
-description: The two ways to say yes — a quick +15 or +30 override, or a credit added to the day's budget — and the 120-minute cap that keeps a yes from becoming all night.
+description: The two ways to say yes. A quick +15 or +30 for one child, or one screen that stays open until a time you pick. Both end by themselves, which keeps a yes from becoming all night.
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-![A kitchen timer sketched in pencil in a dark kitchen, a parent's hand adding a quarter turn, the extra minutes glowing in a warm amber halo](./images/hero-more-time.png)
+![A pencil-drawn hourglass in a dark room, half of its sand still in the top, with a glowing green halo above it](./images/hero-more-time.png)
 
-Sometimes the answer is yes. The movie has twenty minutes left, homework got finished without a single reminder, the cousins are over and the tournament is tied. Most of this app is built to say no on your behalf — the [Block Now](/parents-guide/block-now/) button, the nightly [budgets](/parents-guide/budgets/), the four [schedule layers](/parents-guide/schedules-and-holidays/). This is the one screen for the other answer. The **Plus de temps** (More time) screen gives you two different ways to say yes, and it matters which one you pick.
+Sometimes the answer is yes. The movie has twenty minutes left, homework got finished without a single reminder, the cousins are over and the tournament is tied.
 
-## Override or credit — which one?
+Most of this app is built to say no on your behalf: the [Block Now](/parents-guide/block-now/) button, the daily [budgets](/parents-guide/budgets/), the [schedule](/parents-guide/schedules-and-holidays/).
 
-|                | Override (+15 / +30)                          | Credit                                         |
-| -------------- | --------------------------------------------- | ---------------------------------------------- |
-| What it does   | Lifts the limit *right now*, temporarily      | Adds minutes to the child's budget for the day |
-| Best for       | "The movie ends in twenty minutes"            | Earned time — a chore done, a promise kept     |
-| How it ends    | Expires on its own when the minutes run out   | Spent like any other budget minutes            |
-| The ceiling    | 120 minutes, hard cap                         | Whatever preset you choose                     |
+This page is for the other answer. The app has two different ways to say yes, and it matters which one you pick.
 
-An **override** is the impulse tool: it says *ignore the limit for a little while* and then puts everything back the way it was. A **credit** is the planned tool: it makes today's budget genuinely bigger, and the normal budget rules do the rest.
+## A few minutes, or until a time?
 
-## Grant an override
+|                | +15 min / +30 min                         | Jusqu'à… (Until…)                    |
+| -------------- | ----------------------------------------- | ------------------------------------ |
+| Where it is    | On the child's card, in Accueil (Home)    | On a screen's card, in Appareils (Devices) |
+| What it opens  | The child's own devices and the consoles  | That one screen                      |
+| Best for       | "The movie ends in twenty minutes"        | A long evening, a tied tournament    |
+| How it ends    | By itself, at the time on the card        | By itself, at the time you picked    |
+
+Both say *ignore the curfew for a while*, and then the curfew is back in charge. Neither one changes the schedule, and neither one adds minutes to a [budget](/parents-guide/budgets/).
+
+When a spent limit closes games or video, they stay closed. The child's card names them, and **Débloquer** (Unblock) opens them.
+
+## Give 15 or 30 minutes
 
 <Steps>
 
-1. From the Home screen (Accueil), open the child's card and tap **Plus de temps**.
+1. On the Home screen (Accueil), find the child's card. The buttons are there from 90 minutes before the curfew, and while it runs.
 
-2. Tap **+15** or **+30**. Tap again to stack them — the screen shows the running total, so +30 and then +15 reads as 45 minutes.
+   A child who is paused or blocked by a parent does not have them. First tap **Reprendre** (Resume) or **Débloquer** (Unblock).
 
-   ![The More time screen in French on a phone: +15 and +30 override buttons with a running total, above a row of credit presets, for one child](./images/shots/more-time.fr.phone.png)
+2. Tap **+15 min** or **+30 min**. There is nothing to confirm. Taps add up, so +30 and then +15 gives 45 minutes.
 
-3. Confirm. The extra time starts immediately on every screen that child uses, and it counts itself down — when it hits zero, the regular limits are simply back in charge. Nothing for you to remember to undo. The same yes adds today's time on PlayStation, Xbox, and a paired Switch. It does not change the weekly hours, a PIN, or a logout rule. A Switch that is not paired yet, a PlayStation day with no cap, and an Xbox whose limits are off stay as they are.
+   Before the curfew, the extra time begins at the curfew. During the curfew, it begins now.
+
+   ![The Home screen in French on a phone: Alex's card reads Temps bonus jusqu'à 22 h 30, above the budget bar and the buttons +15 min, +30 min, Devoirs and Dodo maintenant](./images/shots/more-time.fr.phone.png)
+
+3. That is all. When the time is up, the regular limits are simply back in charge. Nothing for you to remember to undo.
 
 </Steps>
 
-**The 120-minute cap.** Overrides top out at two hours, full stop. Once the running total reaches 120 minutes the buttons stop adding, and no amount of determined tapping gets past it. This is deliberate: an override is a *little while*, not a new policy. If you find yourself wanting more than two hours, that is what a credit — or an [edited schedule](/parents-guide/schedules-and-holidays/) — is for.
+**What it opens.** The child's own devices and the consoles. A console that you blocked stays closed, and so does one that is already closed when you tap before the curfew.
 
-## Grant a credit
+The TV and the shared devices, such as the family computer, keep their own hours. For those, use **Jusqu'à…**.
 
-Below the override buttons sit the credit presets — fixed amounts you can drop into the day's budget in one tap. Pick one, confirm, and the child's budget for today grows by that much.
+**The makers' timers.** The same yes adds today's time on PlayStation, Xbox, and a paired Switch, when their accounts are connected. It does not change the weekly hours, a PIN, or a logout rule.
 
-Two things make credits behave well:
+A Switch that is not paired and an Xbox whose limits are off stay as they are. A PlayStation day with no cap stays without one.
 
-- **Credits follow the child, not the device.** Budgets are counted per child, across every device they use, so minutes granted from the couch are just as spendable on the PC, the console, or the TV. There is no "but I earned it on the Switch" loophole in either direction.
-- **Credits play by [budget rules](/parents-guide/budgets/).** The budget meters real network activity by category, so a credit extends the same honest count the budget already keeps — it does not open a side door around it.
+**The ceiling.** Extra time ends 10 hours from the tap at the latest, unless you set another number in `devices.yaml`. A request in minutes, from an iPhone shortcut for example, gives 120 minutes at most.
 
-<Aside type="note">
-If a budget is still in shadow mode — logging what it *would* enforce, but not yet armed — a credit changes the numbers in the log and nothing else. You will see the effect in the daily report, but no screen turns on or off because of it. Arm the budget first if you want credits to actually bite.
-</Aside>
+If you say the same yes every week, [edit the schedule](/parents-guide/schedules-and-holidays/).
 
-## What the child sees
+## Keep one screen open until a time
 
-Extra time is visible, not mysterious. The child's card shows the granted minutes counting down, and — same rule as every hold in this app — anything currently limiting a screen shows who set it and exactly when it ends. A child who asks "how long do I have?" can be told to read the screen, which is a small but genuine quality-of-life feature at 21:45.
+Open **Appareils** (Devices), find the screen, and tap **Jusqu'à…** (Until…). Pick a time below *Ce soir* (Tonight), or type your own, and tap **Laisser ouvert** (Keep open).
+
+Only that screen stays open, and it opens even if you blocked it before. At the time you picked, the curfew is back. Your own block does not come back.
+
+The shared devices have one card together, so they open together.
+
+## Credits: time that was earned
+
+A credit is a reward: a chore done, a promise kept. The **Activité** (Activity) screen shows what each child has in the bank: *Crédits en banque* (Banked credits).
+
+The app has no button to give or to spend credits. Two [iPhone shortcuts](https://github.com/sanctum-haus/sanctum-screen-time/blob/main/docs/ios-shortcuts.md) do that.
+
+- **There is a daily limit.** A child can earn 90 minutes a day, unless you set another number.
+- **A credit opens the shared devices.** Spend 20 minutes, and the shared devices are open for the next 20 minutes.
+- **A credit counts for a spent limit.** When the daily [budget](/parents-guide/budgets/) has closed games, video and social media, the same 20 minutes open them again on the child's own devices.
+- **Two credits add up.** Spend 20 minutes twice, and the child has 40.
+
+## What the app shows
+
+Extra time is visible, not mysterious. The child's card says until when it lasts: *Temps bonus jusqu'à* (Bonus time until) and the time. While homework mode runs, that line shows the homework instead.
+
+In Appareils, the card of a blocked screen says why it is blocked, since when, and until when.
+
+So when a child asks "how long do I have?", you can answer with a clock time, which is a small but genuine quality-of-life feature at 21:45.
 
 <Aside type="tip">
-If a screen stays blocked for a few seconds right after you grant time, that is the app waiting for the network box to confirm the change before showing it. It would rather be briefly slow than optimistically wrong — a card never turns green on hope alone, and it turns red and tells you if a device did not comply.
+During the curfew, the child's own devices can take up to 30 seconds to open. Until then the card says *Temps bonus jusqu'à…, mais ses appareils sont encore bloqués* (Bonus time until…, but the devices are still blocked).
+
+If a screen does not open, a red banner names it, and the engine asks it again. If the engine refuses the extra time, the card goes back to what it was, and the banner tells you why.
 </Aside>
 
-The screenshots here show the French phone view, as the haus runs it; in English the same screen reads More time, with the identical buttons in the identical places.
+The screenshots here show the French phone view, as the haus runs it; in English the buttons read +15 min, +30 min and Until…, in the same places.
 
 The app can grant the minutes. Making "last episode" actually mean *last* is still resolved at couch level.

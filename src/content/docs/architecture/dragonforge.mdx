@@ -1,6 +1,6 @@
 ---
 title: Dragonforge
-description: The autonomous Metal GPU research forge built to make the Sanctum brain smarter through verifier-anchored reasoning rather than rote memorization — parked since 2026-11-02, with no adapter yet beating its own base.
+description: The autonomous Metal GPU research forge built to make the Sanctum brain smarter through verifier-anchored reasoning rather than rote memorization — parked since 2026-11-02, and none of its adapters beat its own base.
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -13,10 +13,10 @@ Memorization is the cheap counterfeit of intelligence. When an engineer fine-tun
 
 In the Sanctum haus, that failure has a measured history. In April 2026, as recorded in [Training Lessons](/architecture/training-lessons/), we fine-tuned our best coding model on persona transcripts. The model memorized who it was supposed to be and promptly forgot what port 1337 does, dropping its overall benchmark score from 0.704 to 0.252. That was the day we banned naive supervised fine-tuning from the cathedral.
 
-Dragonforge is the architecture built to replace it. Operating autonomously overnight on the MacBook Pro's Apple Silicon Metal GPU, Dragonforge trains candidate LoRA adapters against our 27B cathedral model (`Qwen3.8-27B-4bit`). It aims to make the brain measurably smarter across complex deduction, multi-step tool orchestration, and systems programming — without allowing it to memorize a single training example.
+Dragonforge is the architecture built to replace it. Operating autonomously overnight on the MacBook Pro's Apple Silicon Metal GPU, Dragonforge trained candidate LoRA adapters against the 27B brain of that autumn (`Qwen3.8-27B-4bit`). It aimed to make the brain measurably smarter across complex deduction, multi-step tool orchestration, and systems programming — without allowing it to memorize a single training example.
 
-<Aside type="caution" title="Status, 2026-11-08">
-No Dragonforge adapter has beaten its own base. Dragonforge I ended with zero dragons. Dragonforge II's promoted adapter scored 0.8577 against 0.8615 for its own base on the same 115-case exam, which is par, and it was reverted on 2026-10-02 after a week on the brain seat; its gate had read an older model's score file as the floor. The forge has been parked since 2026-11-02, and the brain serves plain Qwen3.8 with no adapter.
+<Aside type="caution" title="Status, December 2026">
+No Dragonforge adapter has beaten its own base. Dragonforge I ended with zero dragons. Dragonforge II's promoted adapter scored 0.8577 against 0.8615 for its own base on the same 115-case exam, which is par, and it was reverted on 2026-10-02 after a week on the brain seat; its gate had read an older model's score file as the floor. The forge has been parked since 2026-11-02. Today's brain is another model, and it carries an adapter that was trained in the haus: [Dragon-4](/operations/2026-12-04-dragon4-the-fourth-stream-and-twin-brains/), from a campaign of its own, not from this forge.
 </Aside>
 
 ## The mechanics of memorization
@@ -157,7 +157,7 @@ Four of them are checks a machine can run. The fifth hands the machine a menu of
 
 | Gate | Evidence |
 |---|---|
-| Everything E2E Tested | End-to-end Metal GPU training pipeline verified and the 3-seed confirmation gate cleared; the adapter promoted to port 1337 on 2026-09-25 was reverted on 2026-10-02, and no adapter serves the brain |
+| Everything E2E Tested | End-to-end Metal GPU training pipeline verified and the 3-seed confirmation gate cleared; the adapter promoted to port 1337 on 2026-09-25 was reverted on 2026-10-02, and no Dragonforge adapter has served the brain since |
 | in Sanctum-docs | This architecture chapter, registered in `astro.config.mjs` sidebar, with custom hero art and zero compliance warnings |
 | Merged | Architectural doctrine committed and landed on `sanctum-docs` `origin/main` via `gitsync` |
 | And Deployed | Deployed live to Cloudflare Pages; the `production-champion` symlinks swapped at promotion, and the brain seat went back to plain Qwen3.8 on 2026-10-02 |
@@ -169,7 +169,8 @@ Four of them are checks a machine can run. The fifth hands the machine a menu of
 - [Eval Harness](/architecture/eval-harness/) — how the cathedral benchmarks evidence over intuition
 - [LoRA in Rust](/architecture/lora-rust/) — the native Metal serving layer in `sanctum-mlx`
 - [The Dragon on the First Pass](/operations/2026-09-26-the-dragon-on-the-first-pass/) — the Night 1 operational field note
-- [The Dragon and the Heads That Never Forgot](/operations/2026-11-08-the-dragon-and-the-heads-that-never-forgot/) — the campaign after the forge, October to November 2026, still in progress
+- [The Dragon and the Heads That Never Forgot](/operations/2026-11-08-the-dragon-and-the-heads-that-never-forgot/) — the campaign after the forge, October to November 2026
+- [Dragon-4](/operations/2026-12-04-dragon4-the-fourth-stream-and-twin-brains/): the adapter that the brain carries since 2026-12-04
 - [Engineering Discipline](/architecture/engineering-discipline/) — the EETISMAD shipping standard
 
 The forge ran while the haus slept, and it is parked now. When the operator woke, the model was not burdened with a thousand new lines of memorized text, and against its own base it had not learned to reason more clearly either. The rules that refused to let it take the easy way out are the part that lasts. Tommy remains asleep on the logs, undisturbed by the math.

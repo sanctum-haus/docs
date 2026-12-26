@@ -138,7 +138,7 @@ The hub cost <Fact name="hub.price" /> in <Fact name="hub.bought" />.
 - **`pnpm facts`** prints every name with its current value. A name that does not exist fails the build, so a typo cannot ship a blank.
 - **Inside a code block** a component cannot render. Build the text with `fact()` and hand it to `<Code code={...} />`, the way `agents/mundi.mdx` does.
 - **Dated field notes are the exception.** A field note records what was true that day and keeps its literal numbers. Living pages (getting-started, architecture, guides, agents) read the sheet.
-- **Models and Jedi seats** are not on this sheet. They have their own: the roster above.
+- **Models and Jedi seats** are not on this sheet. They have their own: the roster above. In a sentence, `<Fact name="haus.brain" />` and `<Fact name="haus.code_seat" />` read the 2 local models of our haus from that roster. The model of the download is another one: `brain.*`.
 
 (Born 2026-11-29 after the hub turned out to be priced at `$600` on five pages and `$1,600` on two, and to have cost neither.)
 
@@ -458,7 +458,7 @@ Never write a fact from memory. Each kind has 1 source, and the page reads it fr
 
 **The haus and the download are 2 things.** Many pages describe the haus where Sanctum was born. It runs more machines and more parts than a new install brings. A page for new users (`getting-started/`, `guides/`) says only what the public download does. `tests/test_site_says_what_ships.py` holds that line.
 
-**The reference haus, on 2026-11-08:** the local brain on `:1337` is Qwen3.8-27B-4bit, and the code seat on `:3301` is Muse-Glimmer-30B-4bit. The hypervisor is QEMU, without a window. A page that says something else is out of date.
+**The reference haus, on 2026-12-25:** the local brain on `:1337` is Qwen4-35B-A3B, and the code seat on `:3301` is Muse-Glimmer-1.5-30B. The hypervisor is Apple's own (`vz`, through Lima), without a window. A page that says something else is out of date.
 
 ## What Not To Do
 
@@ -523,12 +523,12 @@ was wrong, and no reader could tell.
 |-----|------:|-----|-----------------|
 | **Named characters** | 10 | Yoda, Windu, Qui-Gon, Mundi, Cilghal, Jocasta, Mothma, Ahsoka, Tommy, Wizard | one `.mdx` each in `agents/` |
 | **Council seats** | 7 | the above minus Ahsoka (satellite), Tommy (force-ghost) and Wizard (human) | `/architecture/agents/` |
-| **Routed seats** | 5 | Yoda, Mundi, Qui-Gon, Windu, Cilghal | `src/data/council-roster-unified.json` (`layer: "OpenClaw runtime"`) — the only file that knows |
-| **Non-routed** | 2 | Jocasta (records), Mothma (ops) — real seats, CLI REPL layer | `src/data/council-roster-unified.json` (`layer: "CLI REPL"`) |
+| **Routed seats** | 6 | Yoda, Mundi, Qui-Gon, Windu, Cilghal, Mothma | `src/data/council-roster-unified.json` (`layer: "OpenClaw runtime"`) — the only file that knows |
+| **Non-routed** | 1 | Jocasta (records) — a real seat, CLI REPL layer | `src/data/council-roster-unified.json` (`layer: "CLI REPL"`) |
 
 Rules:
 
-1. **Never write a bare cast number.** Not "five agents" but "the five routed
+1. **Never write a bare cast number.** Not "six agents" but "the six routed
    seats"; not "ten seats" (there are seven) but "ten named characters".
 2. **Tommy is not a seat.** He is a `force-ghost`: no tools, no permissions, no
    model. Counting him among working agents is a category error he would enjoy

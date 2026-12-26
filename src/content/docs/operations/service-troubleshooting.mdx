@@ -1,6 +1,6 @@
 ---
 title: Service Troubleshooting
-description: Five service-specific failures — VM-local-model bridge drift, MLX port conflict, proxy keys missing after manual restart, fallback chain dead ends, and the Holocron app starting black.
+description: "Five service-specific failures: the VM cannot reach the models, 2 programs want 1 port, a proxy without its keys, a fallback chain with a dead end, and a Holocron app that starts black."
 ---
 
 import { Aside } from '@astrojs/starlight/components';
@@ -9,121 +9,64 @@ import { Aside } from '@astrojs/starlight/components';
 
 Service-level failures that don't have a one-line fix. Each section earned its place through a real outage that hid behind a cheerful green probe — the kind of bug that smiles at the watchdog while quietly dropping every fifth request for an hour. The main [Troubleshooting](/operations/troubleshooting/) page keeps the universal infrastructure scenarios; this annex carries the ones a few clicks down the diagnostic tree, where the fault lives in the gap between two services that have technically never been formally introduced.
 
-## VM Can Reach OpenClaw But Not Local Models
+## The Gateway Runs, But No Agent Gets an Answer
 
-**Symptom:** The VM can reach OpenClaw fine, but model calls from the VM to `10.10.10.1:1337` (Council) or `10.10.10.1:3301` (Codestral coder) fail.
+**Symptom:** Signal works and the gateway in the VM is up, but every question to an agent ends in an error.
 
-That means the bridge100 path (Mac `10.10.10.1` ↔ VM `10.10.10.10`) is up, but the model-serving side of the Mac has drifted. Usually one of two things is true:
-
-1. The [`sanctum-mlx` Council server](/architecture/sanctum-mlx/) (mTLS `:1337`, Qwen3.8-27B-4bit) is down or bound incorrectly.
-2. The coder server on `:3301` (Muse-Glimmer-30B-4bit as of 2026-10-05; Codestral-22B and then Devstral held the seat before it) is down. (Historically the coder role was `sanctum-mlx-coder` / coder-14b fronted by a `socat` bridge on `:1234`; both that GGUF coder and the LM Studio server on `:1234` were retired 2026-06-07 in favor of native MLX seats.)
-
-**Check from the VM:**
+The VM never talks to a model itself. It asks the proxy at `https://10.10.10.1:4040`, over the private bridge between the VM and the Mac, and the proxy asks [the model server](/architecture/sanctum-mlx/) with a client certificate. So there are 3 places to look, from the outside in:
 
 ```bash
-ssh openclaw "curl -fsS http://10.10.10.1:1337/v1/models | jq '.data | length'"
-ssh openclaw "curl -fsS http://10.10.10.1:3301/v1/models | jq '.data | length'"
+# 1. From the VM: does the proxy answer?
+ssh openclaw 'curl -sk --max-time 5 https://10.10.10.1:4040/health'
+
+# 2. On the Mac: does the bridge to the VM run?
+launchctl print gui/$(id -u)/haus.sanctum.council-vmnet-bridge | grep 'state ='
+
+# 3. On the Mac: what did the guardian of the model server see last?
+tail -1 ~/.openclaw/logs/council-guardian.log
 ```
 
-**Check on the Mac:**
+| You see | It means | Do this |
+|---|---|---|
+| 1 fails, and 2 does not say `running` | The bridge stands still | `launchctl kickstart -k gui/$(id -u)/haus.sanctum.council-vmnet-bridge` |
+| 1 fails, and 2 says `running` | The proxy is down | Go to [the proxy](#the-proxy-runs-without-its-keys), and restart its job |
+| 1 answers, and 3 says `probe_fail` | The model server loads, or it hangs | Wait 3 minutes. The [guardian](/operations/council-always-alive/) restarts it by itself |
+
+## Two Programs Want the Same Port
+
+**Symptom:** Requests to the model server end in a `503`, although a server runs and looks healthy.
+
+We met this one in the spring of 2026. One job started the model server straight on `:1337`. A second job listened on the same port of another address, and passed every request on to a server that was not there. Both jobs are gone. The rule stayed: **1 port, 1 job.**
 
 ```bash
-curl -fsS http://127.0.0.1:1337/v1/models
-curl -fsS http://127.0.0.1:3301/v1/models
-lsof -nP -iTCP@10.10.10.1:3301 -sTCP:LISTEN
+lsof -nP -iTCP:1337 -sTCP:LISTEN
 ```
 
-**Fix:**
+More than 1 line is fine, because there is 1 line for each address. But every line must show the same PID.
 
-```bash
-# Re-run the VM startup path to restore the bridge surfaces
-bash ~/.openclaw/scripts/vm-autostart.sh
-```
-
-If `127.0.0.1:1337` is down too, the MLX server itself is the problem, not the bridge. Fix the model server first, then re-run `vm-autostart` so the VM-side path matches reality again.
-
-## MLX Server Returning 503 (sanctum-idle Port Conflict)
-
-**Symptom:** Local model requests fail with `502 All models failed. Last error: 503 http://10.10.10.1:1337/v1/chat/completions`. The MLX server process is running but returning empty 503 responses.
-
-**Root cause:** Two LaunchAgents competing for the same model server:
-
-- `com.sanctum.council-mlx` starts the MLX server directly on `0.0.0.0:1337`
-- `com.sanctum.idle-mlx` runs `sanctum-idle`, which listens on `10.10.10.1:1337` and expects to manage the MLX server on `127.0.0.1:8900`
-
-When both are active, `council-mlx` binds MLX directly to port 1337. The `sanctum-idle` proxy still accepts connections on `10.10.10.1:1337` but its backend on port 8900 is empty — nothing is listening there. Every request gets a 503.
-
-**Diagnosis:**
-
-```bash
-# Check for the conflict — two processes on port 1337 is the giveaway
-lsof -i :1337
-# If you see BOTH a Python/MLX process AND a sanctum-idle process, that's the bug
-
-# Confirm nothing on 8900 (where idle expects the backend)
-lsof -i :8900
-# Empty = confirmed conflict
-```
-
-**Fix:**
-
-```bash
-# 1. Unload the conflicting agent (stops the process AND removes from launchd)
-launchctl bootout gui/$(id -u)/com.sanctum.council-mlx
-
-# 2. Permanently disable it so it never loads again at boot
-launchctl disable gui/$(id -u)/com.sanctum.council-mlx
-
-# 3. Kill any orphaned MLX process still on port 1337
-kill $(pgrep -f 'mlx_lm.server.*--port 1337') 2>/dev/null
-
-# 4. Restart idle-mlx so it manages the lifecycle properly
-launchctl kickstart -k gui/$(id -u)/com.sanctum.idle-mlx
-```
+If there is a second PID, `launchctl list | grep <PID>` names its job, and `sudo launchctl list | grep <PID>` does it for a system job. Stop the job with `launchctl bootout`, and not the program with `kill`: launchd starts a killed program again, faster than you can read this sentence.
 
 <Aside type="caution">
-  `launchctl disable` only prevents the agent from starting at next boot — it does **not** stop a currently running instance. You must use `launchctl bootout` first to actually unload and terminate the running service. Without bootout, the orphaned MLX process will keep squatting on port 1337 with PPID 1 (reparented to launchd).
+  `launchctl disable` keeps a job off at the next start of the Mac. It does **not** stop the one that runs now. Use `bootout` first, then `disable`.
 </Aside>
 
-**Verify:**
+## The Proxy Runs Without Its Keys
+
+**Symptom:** The seats in the haus answer. The seats that need a key, such as those over OpenRouter, fail.
+
+**Root cause:** Somebody started the program `proxyd` by hand. The keys are not in its settings, and not in its plist, because other programs can read both. In our haus a small launcher, `~/.sanctum/bin/proxyd-launch`, waits for the encrypted volume, reads the keys from there, and then starts the proxy. Without the launcher the proxy runs with no key at all.
+
+**Fix:** Always restart the job, never the program. In our haus it is a LaunchDaemon, so that it runs before anybody logs in:
 
 ```bash
-# Should show only sanctum-idle on 1337
-lsof -i :1337
-
-# Send a test request — idle will wake the model (may take ~30s first time)
-curl -s http://10.10.10.1:1337/v1/models
+sudo launchctl kickstart -k system/haus.sanctum.proxyd
 ```
 
-<Aside type="caution">
-  `com.sanctum.council-mlx` is the legacy direct-launch agent. `com.sanctum.idle-mlx` is the replacement that adds idle shutdown (300s timeout) and on-demand wake. They cannot coexist. Keep `idle-mlx`, disable `council-mlx`. The model is the same, the port is the same, you just gain RAM reclamation when nobody is using inference.
-</Aside>
-
-## Sanctum Proxy Missing API Keys After Manual Restart
-
-**Symptom:** Claude Code requests fall through to `deepseek-v3` or other fallback models instead of reaching Anthropic. The proxy is running but all Anthropic requests fail silently.
-
-**Root cause:** The proxy binary was started directly (`./target/release/sanctum-proxy`) instead of through the LaunchAgent. The launcher script (`~/.sanctum/scripts/proxy-launcher.sh`) injects API keys from macOS Keychain. Without it, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, and `GEMINI_API_KEY` are all empty.
-
-**Diagnosis:**
+A new Mac has no launcher, and its proxy holds no cloud key. `sanctum chat` takes your own key from the Keychain. There the job is a LaunchAgent:
 
 ```bash
-# Check the launcher log — look for "anthropic=yes"
-tail -5 ~/.openclaw/logs/sanctum-proxy-launcher.log
-
-# If the last entry doesn't show key loading, the proxy was started manually
+launchctl kickstart -k gui/$(id -u)/haus.sanctum.proxyd
 ```
-
-**Fix:**
-
-```bash
-# Always restart through the LaunchAgent, never the binary directly
-launchctl kickstart -k gui/$(id -u)/com.sanctum.proxy
-```
-
-<Aside type="danger">
-  Never run `sanctum-proxy` directly from the command line in production. The binary has no way to access Keychain on its own — it relies on environment variables that only the launcher script provides. Direct execution means zero API keys, which means every cloud provider request fails and the fallback chain burns through alternatives until it lands on a local model or gives up entirely.
-</Aside>
 
 ## Fallback Chain Dead End (council-heartbeat)
 

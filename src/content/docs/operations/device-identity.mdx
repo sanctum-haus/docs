@@ -60,7 +60,7 @@ alongside Firewalla's 24/7 view.
 The engine enforces **static config ∪ live pins** at every site — curfew loop,
 holds, wake, reconciler ground truth, drift repair, daily reaper, and the
 parent-facing Block Now / override / homework handlers. Worst-case latency from
-a mid-curfew rotation to re-block: ~4 minutes (columbo pass ≤120 s + 60 s
+a mid-curfew rotation to re-block: under 10 minutes (columbo pass ≤300 s + 60 s
 phonebook TTL + one reconciler tick). A **never-seen console joining
 mid-curfew** is faster. Discovery fires an immediate columbo pass — the
 "nudge" — and busts the phonebook TTL. The pin lands, and the normal curfew
@@ -130,7 +130,7 @@ of streaming silently.
 
 The Orbi holds no independent names — it mirrors DHCP. Its toolkit registry
 (`orbi-registry.sh`) is now seeded with the canonical identities. Access the
-Orbi **only** through the Network Control API (`localhost:4007` on the Mini).
+Orbi **only** through the Network Control API (port `4007`, on the Mini's VM bridge address).
 The admin refuses SOAP in AP mode, and direct scraping is what created stale
 copies in the first place.
 
@@ -142,7 +142,7 @@ blocking path, ordered here from most to least cooperative:
 
 1. **Enrolled MAC** — blocked directly by static config at curfew.
 2. **Rotated MAC, recognizable hostname** — columbo pin follows it;
-   first-join gets the nudge (~60–90 s), mid-curfew rotation ≤4 min.
+   first-join gets the nudge (~60–90 s), mid-curfew rotation in under 10 min.
 3. **Any MAC, recognizable vendor OUI** — auto-assigned to shared devices,
    reconciler blocks within ~2 min. If the MAC is a **NIC sibling** of an
    already-enrolled screen it joins that screen instead, inheriting its
@@ -297,7 +297,7 @@ curl -s http://127.0.0.1:4077/screen/devices | jq '.devices[] | select(.is_scree
 curl -s http://127.0.0.1:4077/screen/status | jq '.screens[] | select(.key|test("quest|switch|steam|ps5"))'
 
 # Adopt / rejoin lines
-grep -E 'SCREEN IDENTITY ADOPT|unknown-rejoin-during-curfew|AMBIGUOUS'   ~/.sanctum/logs/force-flow.stderr.log | tail -20
+grep -E 'SCREEN IDENTITY ADOPT|unknown-rejoin-during-curfew|AMBIGUOUS'   ~sanctum/logs/force-flow.stderr.log | tail -20
 ```
 
 Unit coverage: `tests/test_quest_flow_identity.py`,

@@ -4,6 +4,7 @@ description: "Primary intelligence, coordinator, and the one who inherits everyo
 ---
 
 import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+import Fact from '../../../components/Fact.astro';
 
 ![Yoda in his consigliere's study — pinstripe suit, Venetian-blind shadows, a Godfather cat on the desk, and a pair of katanas someone in a red suit forgot in the corner](./images/yoda-consigliere-study.png)
 
@@ -35,9 +36,7 @@ Yoda is the general intelligence layer. He:
 | Council sessions | Chairs weekly planning and incident review |
 | Chalet screen time | Since 2026-11-21, over the hub's [screen lane](/architecture/hive-topology/#the-hub-opens-every-lane): gives time, blocks, unblocks, pauses and resumes the chalet's screens and reads their status, health and history; a change needs a parent's own request on Signal |
 | Chalet views | Since 2026-11-22, three looks that change nothing: `devices` counts the chalet's devices by class and category since a given time, `curfews` says whether every due curfew held, from the watchdog's ledger, and `house` gives the Home Assistant doctor's verdict when the doctor runs, including a NuHeat sign-in that is due. Parents are counted, never named. Every answer is a fixed sentence built from the hub's own names ([Satellite Runtime](/architecture/satellite-runtime/)) |
-| Memory search | Disabled (`memorySearch.enabled: false`) — the old local-embeddings path ran through the retired LM Studio `:1234` bridge |
-| Context pruning | `cache-ttl` mode, 1-hour TTL |
-| Heartbeat | Every 2 hours |
+| Context pruning | `cache-ttl` mode, 30-minute TTL |
 | Sub-agents | Up to 8 concurrent |
 
 <Aside type="note">
@@ -48,22 +47,22 @@ Yoda is the only agent with explicit sub-agent orchestration. The other agents c
 
 | Property | Value |
 |----------|-------|
-| Agent ID | `yoda` |
+| Agent ID | `main` |
 | Host | VM (Ubuntu 24.04, Lima `vmType=vz`) |
 | IP | 10.10.10.10 |
 | Gateway | `openclaw-gateway.service` (systemd user, linger=yes) |
 | Gateway port | Inherited from OpenClaw gateway |
-| Primary model | `sanctum/council-brain` (resolves to latest Claude Opus via Max subscription, with smart-routing) |
-| Model tier | council-brain — smart-routed by category |
-| Fallback chain | Claude Opus (Max sub) → Gemini Pro (AI Ultra) → GLM (metered) → Qwen3.8-27B local |
-| Local fallbacks | `council-mlx` (`sanctum-mlx` serving Qwen3.8-27B-4bit on mTLS `:1337`) and `council-code` (`haus.sanctum.mlx-coder` serving Ornith-1.5-9B-MLX-4bit on mTLS `:3301`) |
+| Primary seat | `council-tiered/council-max-thinking`, over the Max subscription bridge on `:3456` ([who runs on which model](/architecture/agents/)) |
+| Routing | Quality tier 0: never swapped for a cheaper cloud model. A short greeting may go to the local brain |
+| Fallback chain | The proxy tries the other subscription bridges first, then the local seats. Behind that, OpenClaw has 2 local seats of its own: `council-sovereign`, then `council-agents` |
+| Local brain | <Fact name="haus.brain" /> on `sanctum-mlx`, mTLS `:1337` |
 | Workspace | `~/.openclaw/workspace-yoda/` |
 | Skills directory | `~/Projects/openclaw-skills` |
 | Sandbox mode | `all`, in the `openclaw-sandbox:bookworm-slim` container, which has no `ssh` |
 | Max concurrent tasks | 4 |
 
 <Aside type="caution">
-Yoda's primary model is `sanctum/council-brain`, which `proxyd` on port 4040 resolves to Claude Opus (Max subscription — the unpinned `claude-opus-4` alias resolves to the latest Opus, 4.8 today) with content-based smart routing layered on top. Security and tool sessions stay on the latest Opus. Code drops to the local Ornith-1.5-9B-MLX-4bit on `haus.sanctum.mlx-coder` (mTLS `:3301`) for latency and volume. General chat drops to the local `council-mlx` (`sanctum-mlx` serving Qwen3.8-27B-4bit on mTLS `:1337`) so small talk never leaves the haus. Reasoning-heavy prompts are promoted to the same Opus with `--effort max` thinking via the Claude Max proxy on `:3456`. Images go to Gemini 3.1 Pro. If Yoda starts giving you suspiciously vague answers about infrastructure, check `~/.sanctum/sanctum-proxy/usage.jsonl` — the `model_used` field tells the truth even when the agent doesn't know it got rerouted.
+Yoda's primary seat is `council-max-thinking`, which `proxyd` on port 4040 sends to the Claude Max bridge on `:3456`. A small local classifier looks at each turn first and decides how hard he should think. If Yoda starts giving you suspiciously vague answers about infrastructure, check `~/.sanctum/metrics/token-usage.jsonl` — the `model` field tells the truth even when the agent doesn't know it got rerouted.
 </Aside>
 
 ## Configuration
@@ -74,8 +73,8 @@ In `~/.openclaw/openclaw.json` on the VM:
 # Yoda's agent definition (shown as YAML for readability)
 agents:
   list:
-    - id: yoda
-      model: sanctum/council-brain
+    - id: main
+      model: council-tiered/council-max-thinking
       identity:
         name: Yoda
         theme: >
@@ -99,28 +98,25 @@ systemctl --user restart openclaw-gateway.service
 
 ## Smart Routing
 
-Yoda operates on the `council-brain` tier, which means `proxyd` applies content-based routing to his requests — the mechanism is the [smart router](/architecture/dynamic-model-routing/). Categories are computed from regex matches on the last user message, plus a length heuristic for long-form prose. Classification takes ~0ms — no LLM classifier in the loop.
+Yoda sits on `council-max-thinking`, a seat that the proxy never trades for a cheaper cloud model. What changes from turn to turn is the effort. `sanctum-reflex`, a small encoder on the Mini, reads the last message in well under a second and picks a lane. The other seats go where their name says; the mechanism is the [smart router](/architecture/dynamic-model-routing/).
 
-| Content type | Route | Rationale |
+| Turn | Route | Rationale |
 |---|---|---|
-| Tool session (recent `tool_use` / `tool_result`) | stays on Claude Opus (Max, latest) | tool-use coherence benefits from the strongest model |
-| Security (`password`, `secret`, `credential`, `CVE-…`) | stays on Claude Opus (Max, latest) | Windu would never forgive a downgrade |
-| Code (`implement` / `refactor` / `debug` / fenced block) | `council-code` (`haus.sanctum.mlx-coder`, Ornith-1.5-9B-MLX-4bit on mTLS `:3301`) | infrastructure work is high-volume — local wins on latency |
-| Vision (image blocks) | `gemini-31-pro` | multimodal routing |
-| Brainy (reasoning verbs or ≥ 500 chars of prose) | `council-max-thinking` (latest Opus, `--effort max` via Claude Max proxy) | extended thinking for deep synthesis |
-| General (anything else) | `council-mlx` (`sanctum-mlx`, Qwen3.8-27B-4bit on mTLS `:1337`) | chat stays on-device for privacy |
+| A short greeting | `council-agents`, the local brain on `:1337` | nobody needs a frontier model to say good morning |
+| An everyday request | his own seat, medium effort | sharp enough, and the phone does not go quiet for a minute |
+| A clear strategy question | his own seat, high effort | the seat where one wrong call is expensive |
 
-The proxy examines the last user message and decides whether the conversation deserves the expensive frontier model, gets demoted to a local seat, or unlocks max-thinking. Yoda gets zero vote in this process — which feels cosmically hilarious for a guy named after a swamp mystic who outlawed the word "try."
+If the classifier does not answer in time, the turn goes to his own seat, exactly as configured. Yoda gets zero vote in this process — which feels cosmically hilarious for a guy named after a swamp mystic who outlawed the word "try."
 
 <Aside type="tip">
-To check Yoda's current status from the Mac: `ssh openclaw 'systemctl --user status openclaw-gateway.service'`. To see what model he's actually using for a given conversation, check the proxy's JSONL usage log. The `model_used` field tells the truth even when the agent doesn't know it's been rerouted.
+To check Yoda's current status from the Mac: `ssh openclaw 'systemctl --user status openclaw-gateway.service'`. To see what model he's actually using for a given conversation, check the proxy's JSONL usage log. The `model` field tells the truth even when the agent doesn't know it's been rerouted.
 </Aside>
 
 ## The Weight of "Main"
 
 Every OpenClaw installation has a main agent. In the Manoir Nepveu instance, the Mac's main agent is Jocasta and the VM's main agent is Yoda. Being "main" means being the default handler for anything that doesn't have a more specific owner. It means getting woken up at 3am because the bridge100 interface lost its IP and five services cascaded into failure. It means chairing meetings where Windu wants to block half the internet and Qui-Gon wants to consolidate three services into one that nobody asked for.
 
-Yoda handles it. He has 1.5 GB of heap allocation and a fallback chain four models deep. He has been running continuously since the VM was provisioned, and he will continue running until someone unplugs the Mac Mini or the disk dies. Whichever comes first.
+Yoda handles it. He has 1.5 GB of heap allocation and a fallback chain that ends in the haus. He has been running continuously since the VM was provisioned, and he will continue running until someone unplugs the Mac Mini or the disk dies. Whichever comes first.
 
 <Aside type="note">
 The 1.5 GB heap (`--max-old-space-size=1536`) was bumped from 768 MB on 2026-03-14 after the 2026.3.2 release started OOMing at the old limit. If your agent is mysteriously dying, check `--max-old-space-size` in the systemd unit before you blame the model.

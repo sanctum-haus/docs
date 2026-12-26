@@ -38,14 +38,14 @@ Chaque service se parle su la boucle locale en quelques centaines de microsecond
 ```text
  Mac Mini Hub  10.10.10.1
    :1111   command-center        (tableau de bord)
-   :1337   sanctum-mlx           (Dragon 27B local, mTLS)
+   :1337   sanctum-mlx           (le cerveau local, mTLS)
    :1984   sanctum-firewalla     (pont pare-feu Rust)
    :2187   sanctum-watchdog      (Living Force / sanctumd)
-   :3301   sanctum-mlx-coder     (Ornith-1.5-9B local, mTLS)
+   :3301   sanctum-mlx           (le siège code, boucle locale)
    :4040   proxyd                (routeur de modèles et budgets)
    :4077   force-flow            (notifications unifiées)
-   :8008   sanctum-tts           (voix locale -> cbx-yoda :8011)
-   :42069  sanctum-memory        (mémoire longue)
+   :8008   sanctum-tts           (voix locale)
+   :42069  sanctum-memory-vault  (mémoire longue)
         |
    bridge100  10.10.10.0/24  (pont privé Mac <-> VM)
         |
@@ -54,7 +54,7 @@ Chaque service se parle su la boucle locale en quelques centaines de microsecond
 ```
 
 <Aside type="note">
-  L'adresse du pont privé est montée dès le boot par un LaunchAgent dédié. Si a manque, la VM se réveille dans une chambre capitonnée à crier dans `loopback`. C'est exactement c'que le watchdog checke en premier.
+  L'adresse du pont privé est montée dès le boot par un LaunchDaemon dédié. Si a manque, la VM se réveille dans une chambre capitonnée à crier dans `loopback`. C'est exactement c'que le watchdog checke en premier.
 </Aside>
 
 ## Le système immunitaire

@@ -57,7 +57,7 @@ bash $ETK deliver "$P" --to "$TO" --yes   #    the copy
 | `check` | One `PASS`, `FAIL` or `SKIP` line per check, then `N pass, N fail, N skip`; exit 1 on any failure | A build made from another project |
 | `relink` | Rewrites the `file://` links of one PDF as relative URIs or GoToR actions | A PDF without Chrome's classic cross-reference table |
 | `pieces` | Publishes the documents a build cites to a private cloud folder (rclone), one public link per file, and writes the manifest `links.web` reads | Sending without `--yes` (exit 2), an uncited document, the root of a remote, a build older than its project, overwriting or deleting a file it did not publish, a manifest that git would track |
-| `deliver` | Runs `etk check`, then prints `NEW` or `OVERWRITE` for the PDF and the Word file | Copying when `etk check` fails or without `--yes` (exit 2), a folder that does not exist |
+| `deliver` | Runs `etk check`, then prints `NEW` or `OVERWRITE` for the PDF and the Word file | Copying when `etk check` fails (unless you pass `--skip-check`) or without `--yes` (exit 2), a folder that does not exist |
 
 The safety rules live in the code, not in a checklist. `check` changes nothing. Two commands write where someone else reads, and both print what they would do, then wait for `--yes`. `deliver` is the only one that writes in a shared folder, which it never creates, and an output name with `{date}` in it adds a dated copy beside the previous one instead of replacing it. `pieces` publishes copies of the cited documents to a cloud drive the operator chose.
 
