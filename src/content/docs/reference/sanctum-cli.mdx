@@ -361,7 +361,9 @@ Lookup order: `$SANCTUM_DEVICES_FILE` (a fixture override, unset in production),
 
 ## sanctum schedule
 
-Read-only view of the curfew schedule: weekday and weekend cutoffs per child, plus shared-device hard curfews. Curfews live in the same `devices.yaml` that `sanctum devices` reads.
+Shows when the screens open and close in a usual week, for each child and each screen. Days with the same hours share 1 row. The evening before a day off, the day off itself, and a study period that runs have rows of their own.
+
+The hours live in the same `devices.yaml` that `sanctum devices` reads. A child without hours there gets the hours that the [screen-time engine](/architecture/screen-time/) uses. When an hour cannot be read, the command names it and exits `1`.
 
 ```bash
 sanctum schedule
@@ -383,6 +385,8 @@ Full curfew schema in the [Screen Time docs](/architecture/screen-time/). To cha
 ## sanctum net home
 
 Daily home-network health. One pane (Internet, WAN path, CDN/MSS guard, armor, hub) and a **safe** improve that only re-asserts the MSS clamp and the TCP MTU probing on the Firewalla, never flipping WAN mode or Advanced DMZ.
+
+`GREEN` means that every check ran and is right. When a check did not run, the pane says `UNKNOWN` and names it, and `improve` changes nothing.
 
 ```bash
 sanctum net home
@@ -422,6 +426,8 @@ sanctum net optimize --yes
 ```
 
 It runs `net check` first. Already single-NAT, or no Firewalla to put in front? It says so and exits `0` without prompting. Otherwise it prints the playbook for your detected ISP, snapshots a rollback baseline, warns that the cutover briefly drops your internet, confirms you're physically at the box, and waits while you run the steps.
+
+On a Bell line it looks at the addresses of your network too. Bell's Advanced DMZ does not work with addresses that begin with 0 to 127, such as `10.0.0.X`. With those, you get the plan that keeps your addresses.
 
 ### Flags
 
@@ -640,7 +646,7 @@ sanctum --help       # → command roster
 | `sanctum uninstall --purge` | Also give `~/.sanctum/` another name |
 | `sanctum logs <service>` | Tail a known log (`--list` to see them all) |
 | `sanctum devices` | Read-only haushold device inventory |
-| `sanctum schedule` | Read-only curfew view |
+| `sanctum schedule` | When the screens open and close on each day |
 | `sanctum net home` | Daily home-network health + safe CDN/MSS improve |
 | `sanctum net check` | Read-only NAT-topology + ISP audit |
 | `sanctum net optimize` | Guided, reversible double-NAT → single-NAT cutover |
