@@ -66,7 +66,7 @@ Which model seat answers by default, and the rules that override it. `routing.ru
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `default_provider` | `claude \| gemini \| mlx_local` | `claude` | Provider used when no rule matches and `routing.fallback` is not set. `sanctum onboard` and `sanctum setup` write it after they tested your key. They change `routing.fallback` too, when it is there. |
-| `routing.rules` | `list` | `[]` | Ordered `when`/`then` rules. First match wins. |
+| `routing.rules` | `list` | `[]` | Ordered `when`/`then` rules. First match wins. Only `sanctum chat` reads them, and its `intent` is always `chat`. `sanctum config validate` names a rule that never counts. |
 | `routing.fallback` | `claude \| gemini \| mlx_local` | `claude` | Provider used when no rule matches. If you set it, it wins over `default_provider`, so you need only 1 of the 2. `sanctum status` says when they differ. |
 
 ```yaml
@@ -89,6 +89,7 @@ The three model backends, each with its own endpoint, model, and — where it ta
 | `claude` | `model` | `claude-opus-4`, or `claude-opus-5-6` for `via: direct` | The first one is a name for a proxy of your own. The second is Anthropic's. An organization with zero data retention can need `claude-opus-5-5` here, because [Anthropic requires 30 days](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) for the other one. |
 | `claude` | `keychain` | `{service: anthropic-api-key, account: sanctum}` | Keychain entry for `via: direct`. |
 | `gemini` | `model` | `gemini-3.8-flash` | Google model; key at `{service: google-ai-api-key, account: sanctum}`. |
+| `gemini` | `endpoint` | Google's own address | Another address for the same API. A version at its end, such as `/v1beta`, counts too. The address counts only when `via: direct` stands beside it. Without `via`, your key goes only to Google, and `sanctum config validate` says so. |
 | `mlx_local` | `endpoint` | `https://127.0.0.1:4040` | The local proxy that `sanctum haus install` starts. `sanctum chat -p mlx_local` asks the model on this Mac there, without a key. |
 | `mlx_local` | `model` | `council-mlx` | The name of that model in the local proxy. |
 
@@ -176,7 +177,7 @@ Recipes are named bundles of backup sources/excludes for an audience (`family`, 
 
 ## cli.modules
 
-A map keyed by module name, reserved for later: the schema checks it, but no command acts on it yet. The only field today is `enabled` (YAGNI — the rest is intentionally absent). Driven by the `sanctum module list / status / install / uninstall` command group.
+A map keyed by module name, reserved for later: the schema checks it, but no command acts on it yet, and `sanctum config validate` tells you so. The only field today is `enabled` (YAGNI — the rest is intentionally absent). Driven by the `sanctum module list / status / install / uninstall` command group.
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
