@@ -429,6 +429,7 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2026-12-26: One Page Too Many, Thirty-Nine Too Few', slug: 'operations/2026-12-26-one-page-too-many-thirty-nine-too-few' },
 								{ label: '2026-12-25: A Story Is Not a Storm', slug: 'operations/2026-12-25-a-story-is-not-a-storm' },
 								{ label: '2026-12-25: The 130 Tests That Nobody Had Started', slug: 'operations/2026-12-25-the-130-tests-that-nobody-had-started' },
 								{ label: '2026-12-25: The Key Nobody Can Cut Twice', slug: 'operations/2026-12-25-the-key-nobody-can-cut-twice' },
