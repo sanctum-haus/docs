@@ -22,7 +22,7 @@ Home Assistant manages the smart lights (Tuya cloud API), the temperature sensor
 The `ha-self-healer` skill at `~/Projects/openclaw-skills/ha-self-healer/` is Phase 2's concrete implementation — a five-stage pipeline:
 
 1. **Diagnose** (`ha-diagnose.sh`) — queries the HA API for every integration, entity, and automation. Severity 0 (healthy) through 4 (critical).
-2. **API Heal** (`ha-heal-api.sh`) — reloads integrations, restarts the container, re-enables tripped automations. The settings-page fixes, at 3 AM, without waking anyone.
+2. **API Heal** (`ha-heal-api.sh`) — reloads integrations, starts Home Assistant again when it runs in a container, and re-enables tripped automations. The settings-page fixes, at 3 AM, without waking anyone.
 3. **UI Heal** (`ha-heal-ui.sh`): drives a browser with `agent-browser`, for problems only fixable by clicking. Tuya is the prime offender: the script goes as far as the QR code, and a human scans it.
 4. **Verify** (`ha-verify.sh`) — runs the diagnostic again. Severity dropped, declare victory. If not, escalate.
 5. **Escalate** — pings Yoda. Something is structurally wrong and a higher-tier model needs to look.

@@ -5,7 +5,7 @@ description: The one-screen tour — what the status dot means, where the pause 
 
 import { Aside } from '@astrojs/starlight/components';
 
-![A parent's hand holding a phone that glows with a single calm status light, sketched in pencil over a dark kitchen at night](./images/hero-index.png)
+![A parent's hand resting on a night table beside a round lamp that glows with a single calm light, sketched in pencil in a dark room with children's drawings on the wall](./images/hero-index.png)
 
 *Aussi disponible en [québécois](/parents-guide/qc/).*
 
@@ -21,50 +21,71 @@ The app is French-first — every screenshot in this guide shows the French phon
 
 Everything you need day to day lives on the Home screen (Accueil):
 
-![The Home screen in French on a phone: one card per child — Alex and Sam — each with a status dot, time remaining, and next event, above a large pause button and quick actions](./images/shots/home.fr.phone.png)
+![The Home screen in French on a phone: one card for Alex with a green dot and one for Sam with a yellow dot, each with the time until the curfew, the next event and the quick actions, above the large Pause internet button](./images/shots/home.fr.phone.png)
 
 Reading it top to bottom:
 
-- **One card per child.** Alex and Sam each get a card. No per-device spreadsheet to decode — the card is the child, and it covers every screen that child uses.
+- **One card per child.** Alex and Sam each get a card for their own phone, tablet and computer. No per-device spreadsheet to decode. The TVs, the consoles and the family computer are under *Appareils* (Devices).
 - **The status dot** in the corner of each card. What it means is covered just below, because it is the most important pixel on the screen.
-- **Time remaining and the next event.** How much screen time is left today, and what happens next — "Dodo à 20:30", the end of a homework block, the start of the weekend schedule.
-- **The budget bar.** Each child has a single daily time budget that counts across all their devices together — phone, PC, console, all one pool. If the bar says *ombre* (shadow), the budget is being measured and shown but not yet enforced; the app always labels which mode it is in.
-- **The pause button.** The big one, bottom of the screen. Details below.
-- **Quick actions.** +15 and +30 add minutes to today. *Devoirs* starts homework mode. *Dodo maintenant* starts bedtime early. Each is one tap and each shows you exactly what it did.
+- **Time remaining and the next event.** The number at the top right of the card says how long until the devices close tonight. The line below the name says what happens next: *Couvre-feu dans 1 h 15* (Curfew in 1 hr 15 min), *Devoirs jusqu'à 18 h 45* (Homework until 6:45 p.m.), or *En pause jusqu'au réveil, 7 h 00* (Paused until wake-up, 7:00 a.m.).
+- **The budget bar.** It is there when a child has a daily budget, and the line below it says how much is left. It counts games, video and social media on all the child's own devices together. If the line also says *compté, pas appliqué* (counted, not enforced), the budget counts and blocks nothing.
+- **The line of a spent limit.** *Bloqué par une limite : Jeux, Vidéo* (Blocked by a limit: Games, Video) names what is closed while the rest stays open. **Débloquer** (Unblock) opens it.
+- **The pause button.** The big one below the cards: *Pause internet* (Pause the internet). Details below.
+- **Quick actions.** *+15 min* and *+30 min* give more time past the curfew. They appear 90 minutes before it, and stay while it runs. *Devoirs* (Homework) starts homework mode. *Dodo maintenant* (Bedtime now) starts bedtime early. Each is one tap, and the card shows the result. A paused child has *Reprendre* (Resume) in place of more time and bedtime.
 
 ## What the status dot means
 
-The dot is never decoration. It only ever reports status, and it only shows a state that was actually verified:
+The dot is never decoration. It tells you whether the child's own devices are open:
 
 | Dot | Meaning |
 |---|---|
-| Green | Devices are doing what the schedule says, and the network box confirmed it. |
-| Amber | Something is partial — a device is covered by the network layer only right now, or a platform mirror is out of date. Screen time still works; one layer needs attention. |
-| Red | Something failed or cannot be reached. The app tells you what, in plain words, instead of guessing. |
+| Green | *Actif* (Active). The child's own devices are open. |
+| Yellow | *Bientôt le dodo* (Bedtime soon): the devices close soon. *Encore ouvert* (Still open): the curfew runs, but the devices are not all blocked. *Bloqué* (Blocked) with a yellow dot: you gave more time, and the devices are about to open. |
+| Red | *Bloqué* (Blocked). The curfew, a pause or a parent's block closed the child's own devices. |
 
-If every dot is green, you can put the phone down. That is the entire design.
+When a tap fails, the dot does not tell you. A red banner does, and it says in plain words what went wrong.
+
+At bedtime, red is the good news: the devices are closed, and you can put the phone down. That is the entire design.
 
 ## The honesty promise
 
-When the app says a device is blocked, that is not a hopeful message — the Firewalla, the box that runs the haus network, confirmed the block actually took effect. The app asks, the box answers, and only then does the screen say *bloqué*.
+When *Bloqué* stays on the card, that is not a hopeful message. The Firewalla, the box that runs the haus network, confirmed the block.
 
-And when something goes wrong — the box does not answer, a device will not comply — you see red and a plain explanation. Never a fake green. Plenty of parental-control apps show a reassuring checkmark whether or not anything happened; this one would rather tell you the truth at 22:05 than be caught lying at 07:00.
+Right after you start a pause or bedtime, the card shows the expected result, and the buttons wait for the box. If the box does not confirm, the card goes back to the real state, and a red banner tells you what failed.
 
-The second half of the promise: **nothing blocks forever.** A manual block expires on its own at the child's next wake time unless you chose a specific duration, and every active block shows who set it and when it ends. There is no invisible switch a tired parent flipped three days ago and forgot.
+If a device did not obey, the banner lists it. If the app cannot reach the haus, the cards keep the last state they had, with the banner above them.
+
+A cheerful checkmark would be more reassuring, but this app would rather tell you the truth at 22:05 than be caught lying at 07:00.
+
+The second half of the promise: **nothing blocks forever.** *Bloquer* (Block) on a device ends by itself at the next wake time, and a pause ends at the time you chose. The computer that runs Sanctum lifts them, so leave it on.
+
+The app shows what holds a device and when that ends: the curfew, a pause or a parent's block. There is no invisible switch a tired parent flipped three days ago and forgot.
 
 <Aside type="tip">
-A red dot does not mean the app is broken — it means the app is being honest. Read the plain-words message on the card before assuming the worst; it names the exact thing that failed.
+A red dot means that the devices are closed. A red banner means that something failed. Read the banner before assuming the worst: it says what failed.
 </Aside>
 
 ## The pause button
 
-At the bottom of the Home screen. Tap it, choose who — both kids or just one — and choose how long. A duration is always required: 30 minutes, an hour, or *jusqu'au réveil* (until wake) at the longest. There is deliberately no "pause indefinitely", because indefinite pauses are how every other system ends up blocking a console nobody remembers blocking.
+Below the cards on the Home screen. Tap it and choose who: *Tous les enfants* (All the kids), or one child.
 
-When the time is up, the pause releases itself and the app notes that it did.
+Then choose how long: *Souper 1 h* (Supper 1 hr), *Jusqu'au réveil* (Until wake-up), or *Personnalisé* (Custom), where you type the minutes, up to 24 hours.
+
+A duration is always required. There is deliberately no "pause indefinitely", because that is how a console stays blocked after everybody forgot who blocked it.
+
+The TVs, the consoles and the family computer stop too, for everybody in the haus, even when you choose one child. The block happens in the haus network, so a phone's mobile data is not cut.
+
+When the time is up, the pause ends by itself. If the curfew runs by then, the devices stay closed until the morning.
 
 ## Putting it on your phone
 
-Open Settings (Réglages) on the haus dashboard and you will find a pairing QR code. Point your phone's camera at it and the app opens signed in — no account to create, no cloud service, no subscription. It travels over the haus's own private network, so it works from the couch and from the office alike, and your family's data never leaves the haus.
+Take a device that is already connected, and open the app there at the address that your phone will use. In Settings (Réglages), under *Accès téléphone* (Phone access), you will find a pairing QR code.
+
+At the address localhost there is no code, and the card says so: *Pas de code sur cette adresse* (No code at this address).
+
+Point your phone's camera at the code and the app opens signed in: no account to create, no subscription. With a private network between your phone and the haus, such as Tailscale, it works from the couch and from the office alike.
+
+The rules, the devices and the history of your family stay on your own computer. Some parts talk to the maker of a device: Firewalla for the pause, and Sony, Nintendo or Microsoft for the play time.
 
 From here, the rest of this guide is task-shaped: blocking now, adding time, starting bedtime early, homework mode, budgets, schedules, and what to do when something looks stuck. Each page is one job, a few taps, done.
 
