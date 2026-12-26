@@ -5,9 +5,9 @@ description: Copy the Sanctum schedule into Steam Families play windows — and 
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-![A pencil-sketched desktop PC tower and monitor beside a small hand mirror on a desk at night; in the mirror's reflection the monitor has gone dark, with one soft teal halo glowing where the play window has closed](../images/hero-mirrors-steam.png)
+![A desk at night: a keyboard with a soft orange backlight in front of a monitor with a dim screen, with a mouse and a small plant beside it](../images/hero-mirrors-steam.png)
 
-The evening ends, and the haus cuts the connection. Firewalla confirms the cut — red on failure, never a fake green. That is the [Sanctum schedule](/parents-guide/schedules-and-holidays/), enforced at the network. But a gaming PC is not a phone. A downloaded single-player game does not care that the Wi-Fi is gone; it will run at 23:40 with the network cable pulled out of the wall.
+The evening ends, and the haus cuts the connection. The Firewalla confirms the cut. That is the [Sanctum schedule](/parents-guide/schedules-and-holidays/), enforced at the network. But a gaming PC is not a phone. A downloaded single-player game does not care that the Wi-Fi is gone; it will run at 23:40 with the network cable pulled out of the wall.
 
 That is what a **mirror** is for. You copy the same hours into Steam's own family controls, so the platform itself stops when the evening ends. The network enforces from outside; Steam enforces from inside; both agree on the hour. Nothing here replaces the Sanctum schedule — this is the second lock on the same door. And because a PC can launch games that Steam never sees, this page has a third lock too: the Sanctum Windows agent.
 
@@ -15,17 +15,17 @@ That is what a **mirror** is for. You copy the same hours into Steam's own famil
 ## What Sanctum does on the network
 
 A **Steam Deck** is a full screen target (not only a Steam Families
-mirror). Valve OUI `2C:A1:F2`, hostnames like `steamdeck`, and Steam CDN hosts
-(`steampowered.com`, `steamcontent.com`, …) auto-enroll the Deck's current MAC
-the first time it is on the haus Wi-Fi. After that it follows the child's screen
-curfew like the other consoles. Steam Families (below) is still the software
+mirror). Its entry in `devices.yaml` lists the signs of the Deck: a hostname like
+`steamdeck`, or a Steam host like `steampowered.com`. The engine then finds the
+Deck's current MAC on the haus Wi-Fi by itself. After that the Deck closes by the
+hours of its own entry, like the other consoles. Steam Families (below) is still the software
 mirror for accounts and playtime windows.
 
 ## What you are copying
 
-Before touching anything Steam, open the Sanctum app and look at the schedule for the child. Note two things: when the evening ends on a **school night**, and when it ends on a **weekend**. Those are the times you will set as Steam's play windows.
+Before touching anything Steam, open **Horaire** (Schedule) in the Sanctum app and look at the card of the child. Note two things: when the evening ends on a **school night**, and when it ends on a **weekend** night. Those are the times you will set as Steam's play windows.
 
-![The schedule screen in French on a phone: rows for Semaine, the days of the weekend, Fin de semaine and Congés, with their evening end times](../images/shots/schedule.fr.phone.png)
+![The schedule screen in French on a phone: rows for Semaine, the days of the weekend, Fin de semaine and Congés, each with its couvre-feu and its réveil](../images/shots/schedule.fr.phone.png)
 
 ## Set up the Steam Family once
 
@@ -47,9 +47,9 @@ Steam's controls live in **Steam Families** (Famille Steam). One family, up to s
 
 1. In Gestion familiale, open the child's **temps de jeu** (playtime) controls and turn playtime limits on.
 
-2. Set the allowed **play window** for each day: on school nights the window closes at the *Semaine* end time from the Sanctum schedule, on Saturday and Sunday at the *Fin de semaine* time. If the schedule also has a daily cap, mirror that as Steam's daily limit. When the window closes, Steam stops launching games and winds down the one that is running.
+2. Set the allowed **play window** for each day: on school nights the window closes at the *Semaine* end time from the Sanctum schedule, on Friday and Saturday at the *Fin de semaine* time. Sunday is a school night. If the child also has a daily [budget](/parents-guide/budgets/), mirror that as Steam's daily limit. When the window closes, Steam stops launching games and winds down the one that is running.
 
-3. Expect the **request** flow. When time runs out, Steam offers the child a button to ask for more, and the request lands on your phone. Approving it there is Steam's own override, and it is not capped. Sanctum's [*More Time*](/parents-guide/more-time/) flow is capped at 120 minutes and every grant is logged with its owner and expiry; an absent-minded tap on a Steam notification is capped at nothing. When more time is genuinely deserved, grant it in the Sanctum app first, then approve the Steam request to match.
+3. Expect the **request** flow. When time runs out, Steam offers the child a button to ask for more, and the request lands on your phone. Approving it there is Steam's own override, and it is not capped. In Sanctum, [**+15 min** and **+30 min**](/parents-guide/more-time/) have an end, and each grant stands in the log; an absent-minded tap on a Steam notification is capped at nothing. When more time is genuinely deserved, grant it in the Sanctum app first, then approve the Steam request to match.
 
 </Steps>
 
@@ -61,14 +61,18 @@ Steam's limits follow the account. If Alex signs into their account on the old l
 
 Steam's play windows govern **games launched through Steam**. That is the whole of it. A PC will happily run a game that never touches Steam: an installer downloaded from a website, a copy launched straight from its `.exe`, another store's launcher, the Minecraft launcher a friend set up during a sleepover. Steam does not see any of it, so its bedtime does not apply to any of it.
 
-This is why the gaming PC also runs the **Sanctum Windows agent**. The agent sits on the machine itself, knows the same haus schedule, and enforces it at the operating system — whatever launched the game. When the evening ends, the agent ends the session, whether the game came through Steam, another launcher, or a bare executable on the desktop. Steam's windows remain worth setting: they give the child Steam's own warnings and a graceful wind-down inside the platform they use most. The agent is the backstop for everything else.
+This is why the gaming PC also runs the **Sanctum Windows agent**. The agent sits on the machine itself, knows the same haus schedule, and enforces it at the operating system — whatever launched the game. When the evening ends, the agent locks the PC, and locks it again every minute until the morning. It does not matter whether the game came through Steam, another launcher, or a bare executable on the desktop. The lock closes no game, so the child finds it as it was. Steam's windows remain worth setting: they give the child Steam's own warnings and a graceful wind-down inside the platform they use most. The agent is the backstop for everything else.
 
 ## What the mirror does not change
 
-The Sanctum side keeps working exactly as before. Manual blocks still expire at next wake by default; nothing blocks forever; a pause still asks who and for how long, up to *jusqu'au réveil*; [budgets](/parents-guide/budgets/) still meter at the network, per child, across all their devices, by category — and stay in shadow (observe-only) mode until you arm them. Every hold still shows its owner and expiry, and blocks are still Firewalla-confirmed. If Steam, the agent, and the network ever disagree, the stricter one wins in practice, because each enforces on its own.
+The Sanctum side keeps working exactly as before. Manual blocks still expire at next wake by default; nothing blocks forever; a pause still asks who it is for and for how long; [budgets](/parents-guide/budgets/) still count at the network, per child, across the child's own devices, and block nothing until you switch the limits on. Every hold still shows what set it and when it ends, and the Firewalla still confirms each block. If Steam, the agent, and the network ever disagree, the stricter one wins in practice, because each enforces on its own.
 
 ## Sanctum surveille ce miroir
 
-A hand-made copy drifts. You will push bedtime later for the holidays, add a layer for the relâche, and Steam will quietly keep the old windows. You do not have to remember this — Sanctum does. The app knows what the haus schedule says, and when that schedule changes, it flags this mirror as **stale** in the app — a plain marker telling you the Steam copy no longer matches. Update the play windows in Gestion familiale, and the flag clears.
+A hand-made copy drifts. You will push bedtime later in June, and Steam will quietly keep the old windows. You do not have to remember this — Sanctum does. In **Réglages** (Settings), under **Miroirs d'horaire** (Schedule mirrors), each child and each screen has a line. Before your first copy, it says *Pas configuré* (Not set up). After that, when the hours change, it says *Périmé, l'horaire a changé* (Out of date, the schedule changed).
+
+Sanctum cannot look into Steam. So change the play windows in Gestion familiale first, then tap **C'est copié** (I copied it). The first time, the app asks where you made the copy: choose **Steam**.
+
+A line keeps one maker. If the child's line already stands for the iPhone, it says *Apple*, and its flag reminds you of Steam too.
 
 *Steam has a sale every season; the mirror only asks you to update it when the schedule changes. Of the two, it is the cheaper habit.*

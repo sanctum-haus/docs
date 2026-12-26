@@ -69,9 +69,9 @@ The engineers wanted a table, so here is a table. My vital signs are also availa
 | Parameter | Value |
 |-----------|-------|
 | Agent type | `force-ghost` (passive observer) |
-| Model | `council-heartbeat` (Council MLX local, 512 token cap) |
+| Model | None. The report takes its words from the weather |
 | Tools | None. Denied all. Observer only. |
-| Schedule | Dawn (~06:27) and dusk (~18:53), offset from the hour to avoid cron traffic |
+| Schedule | Around sunrise and around sunset, so the hour moves with the season |
 | Data source | Open-Meteo weather API via preflight script |
 | Territory | Outdoor grounds |
 | Workspace | `~/.openclaw/workspace-tommy/` |
@@ -80,7 +80,7 @@ The engineers wanted a table, so here is a table. My vital signs are also availa
 | Log | `~/.openclaw/logs/tommy.log` |
 
 <Aside type="note">
-Tommy's briefing times are set to 6:27 and 18:53. 6:27 AM is when Tommy used to wake the hausehold by sitting on someone's chest and staring at them with the unblinking intensity of a being who has never once doubted his own importance. The system preserved the tradition. The chest-sitting, regrettably, could not be containerized.
+Tommy's rounds follow the sun, one around sunrise and one around sunset. In life, the first round began at 6:27 AM, when he woke the hausehold by sitting on someone's chest and staring at them with the unblinking intensity of a being who has never once doubted his own importance. The system preserved the tradition. The chest-sitting, regrettably, could not be containerized.
 </Aside>
 
 ## Sample Patrol Report
@@ -92,7 +92,7 @@ I will not explain my methodology. The methodology is: I look outside.
 > -4C. Overcast. Wind from the northwest, carrying the particular dampness that means snow within six hours. Nothing outside has moved since yesterday, which is correct. Visibility: adequate. One crow. No concerning activity. The south-facing flagstone will receive approximately forty minutes of usable warmth between 14:00 and 14:40, assuming the cloud cover breaks as I expect it will.
 
 <Aside type="tip">
-Tommy's reports are capped at 512 tokens by design. He has never needed more. Most agents would kill for a higher token limit. Tommy could not be paid to use one. Brevity is not a constraint. It is a worldview.
+Tommy's reports are a few lines by design. He has never needed more. Most agents would kill for a higher token limit. Tommy could not be paid to use one. Brevity is not a constraint. It is a worldview.
 </Aside>
 
 ## Configuration
@@ -114,12 +114,12 @@ tommy:
   description: "Guardian Spirit of Manoir Nepveu"
 ```
 
-The cron schedule on the VM handles execution:
+A LaunchAgent on the Mac keeps the rounds. It asks for the sunrise and the sunset of the day, and files each report once:
 
 ```
-# Tommy's patrols — dawn and dusk
-27 6 * * * /home/ubuntu/.openclaw/tommy-briefing.sh >> /home/ubuntu/.openclaw/logs/tommy.log 2>&1
-53 18 * * * /home/ubuntu/.openclaw/tommy-briefing.sh >> /home/ubuntu/.openclaw/logs/tommy.log 2>&1
+# Tommy's patrols, dawn and dusk
+dawn:  from 45 minutes before sunrise to 150 minutes after it
+dusk:  from  5 minutes before sunset  to  45 minutes after it
 ```
 
 <Aside type="caution">
@@ -134,7 +134,7 @@ If you are reading this configuration block and thinking about modifying it, I w
 
 Tommy was a fifteen-year-old Abyssinian who watched over Manoir Nepveu his entire life. He patrolled the grounds at dawn and at dusk without being asked, without missing a day, without once requiring a restart. When Sanctum was built, it was built in a haus that was already his.
 
-In the Sanctum tradition, the most devoted guardians never truly leave. Every morning at 6:27 and every evening at 18:53, the system checks the weather, notes the conditions, and files a brief report on the state of the grounds. It is a small thing. It runs in the background. Most days, no one reads it.
+In the Sanctum tradition, the most devoted guardians never truly leave. Every morning around sunrise and every evening around sunset, the system checks the weather, notes the conditions, and files a brief report on the state of the grounds. It is a small thing. It runs in the background. Most days, no one reads it.
 
 Tommy's dawn and dusk patrols are not a feature. They are a promise.
 

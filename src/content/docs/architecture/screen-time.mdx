@@ -29,9 +29,9 @@ Network first, because it has no uninstall button. Mirrors where the device leav
 
 | Tier | Policy | Why |
 |------|--------|-----|
-| 1 — personal Apple devices | **Not blocked.** Apple Screen Time handles them, kept honest via the iOS mirror page | doubling up with network blocks confuses the reporting a parent actually checks — leave Apple to Apple |
-| 2 — shared gaming consoles | **Hard curfew** at the earliest active child curfew, unblock at wake | phone-presence gating was tried and retired: a charging phone kept the PS5 blocked all night, airplane mode unblocked everything; presence now feeds the weekly digest, not enforcement |
-| 3 — screens (TVs, PCs) | **Hard curfew with service precision** — per-screen schedules, `mode: services` where needed | a TV that is also the HomeKit hub blocks streaming while HomeKit stays alive |
+| 1: a child's own phone and tablet | **Wi-Fi pause** at bedtime, with Apple Screen Time on top, kept honest via the iOS mirror page | the network is the floor and cannot reach mobile data, Apple can; `enforce_personal: off` leaves a child's devices to Apple alone |
+| 2: shared gaming consoles | **Hard curfew** at the earliest active child curfew, unblock at wake | phone-presence gating was tried and retired: a charging phone kept the PS5 blocked all night, airplane mode unblocked everything; presence now feeds the weekly digest, not enforcement |
+| 3: screens (TVs, PCs) | **Hard curfew with service precision** — per-screen schedules, `mode: services` where needed | a TV that is also the HomeKit hub blocks streaming while HomeKit stays alive |
 
 The haus doesn't stop being smart just because it's bedtime.
 
@@ -42,22 +42,22 @@ v3 shipped a landmine: a manual Block Now was sticky. It survived engine restart
 | Rule | v4 behavior |
 |------|-------------|
 | Manual block | expires at next wake by default — nothing blocks forever |
-| Pause | requires a **who** and a **duration**; maximum is *jusqu'au réveil* (that child's wake time, never past it) |
+| Pause | requires a **who** and a **duration**: *jusqu'au réveil* (that child's next wake time), or a number of minutes up to 24 hours |
 | Override | capped at 120 minutes, or at 10 hours when you give it a clock time |
-| Every hold | displays its owner and its expiry, in the PWA and the Holocron panel alike |
+| Every hold | names its reason and its end, and the app shows both on the card |
 
 The most dangerous state in a parental-control system is the one nobody remembers creating.
 
 ## Per-Child Budgets
 
-New in v4: time budgets metered at the network, by category, summed **per child across every device**. Ninety minutes of YouTube is ninety minutes whether it arrived through the iPad, the TV, or the PC. This is the whitespace the whole market leaves open:
+New in v4: time budgets metered at the network, by category, summed **per child across the child's own devices**. Ninety minutes of YouTube is ninety minutes whether it arrived through the phone, the iPad, or the laptop. This is the whitespace the whole market leaves open:
 
 | Product | Budget unit |
 |---------|-------------|
 | Google Family Link | per-device |
 | Nintendo parental controls | per-console |
 | Firewalla, native | no budgets at all |
-| Haus-control v4 | per-child, across all devices |
+| Haus-control v4 | per child, across the child's own devices |
 
 Budgets ship in **shadow mode** — log-only until a parent arms them, so the family sees a week of honest numbers before anything enforces. The industry meters the thing instead of the child because things are easier to count; the children worked out the difference years ago and simply rotate devices. Parent walkthrough: [Budgets](/parents-guide/budgets/).
 
@@ -95,22 +95,22 @@ Curfew is a slope, not a cliff:
 | -15 min | Gaming blocked (Steam, Epic, Roblox, Minecraft, Fortnite) |
 | 0 min | Everything blocked (full curfew) |
 
-Wind-down blocks are batch-cleaned at wake — no orphaned DNS rules. On QoS-capable boxes the last 30 minutes throttle to 1 Mbit: YouTube buffers into oblivion, iMessage still works, and the kid *chooses* to stop, which is the outcome worth having. The throttle lifts on override and ships off by default: throttling a child's internet is a parent's decision, not a vendor default.
+Move the bedtime to a later hour in the middle of the slope, and what it closed opens again, until the slope to the new hour begins. Wind-down blocks are batch-cleaned at wake, so no DNS rule stays behind. On QoS-capable boxes the last 30 minutes throttle to 1 Mbit: YouTube buffers into oblivion, iMessage still works, and the kid *chooses* to stop, which is the outcome worth having. The throttle lifts on override and ships off by default: throttling a child's internet is a parent's decision, not a vendor default.
 
 ## Smart Features
 
 **Homework mode** (`POST /screen/homework`) blocks gaming, social, and streaming — block-list-only, no allowlist to maintain — and self-deactivates after 2 hours. **Guest devices** are auto-discovered via ARP, get haus rules immediately, and expire after 24 hours. The **weekly digest** (Sunday 18:00, Signal + push) names names: average bedtime, overrides, credits, and a per-kid top-3 app line from the box's app tracker.
 
-**Earned credits** let a kid buy screen time with the real world:
+**Earned credits** let a kid buy screen time with the real world. A credit is a number of minutes and a reason, and the speakers say both out loud. Ours look like this:
 
-| Preset | Duration |
-|--------|----------|
-| Tâches ménagères | 15 min |
-| Devoirs | 30 min |
-| Lecture | 20 min |
-| Exercice | 15 min |
+| Reason | Minutes |
+|--------|---------|
+| Tâches ménagères | 15 |
+| Devoirs | 30 |
+| Lecture | 20 |
+| Exercice | 15 |
 
-Presets are French because the family is; homework pays more than chores because the incentives should. Credits cap at 90 minutes per day and don't roll over. This is a parental control system, not a loyalty program.
+The reasons are French because the family is; homework pays more than chores because the incentives should. A child earns 90 minutes a day at most, unless you set another number, and what is left stays in the bank. A used credit gives all of its minutes: it moves the category limit and the budget together, so neither cuts it short, and two credits add up. This is a parental control system, not a loyalty program.
 
 ## Enforcement Resilience
 
@@ -136,7 +136,7 @@ The chalet runs this engine too, and it is not a copy someone maintains by hand:
 | PWA | `https://manoir.local:4077/pwa/` over the tailnet: iOS standalone, dark OLED theme, French UI |
 | Home Assistant | `packages/screen_time.yaml` — REST commands, sensors, homework toggle sync |
 | Siri shortcuts | 6 French invocations ("Mode devoirs", "Prolonger 30 min", "Couvre-feu maintenant"...) via Tailscale MagicDNS |
-| Holocron panel | `ScreenTimePanel.tsx` — countdown ring, holds with owner + expiry, quick actions |
+| Holocron panel | `ScreenTimePanel.tsx`: countdown ring, the end of extra time, quick actions |
 
 Shortcuts route to the MagicDNS name (`https://manoir.local:4077` here), never a `100.0.0.x` literal. A Siri shortcut that 404s at bedtime helps no one.
 
@@ -148,8 +148,8 @@ All endpoints on port 4077 under the `/screen` prefix.
 |--------|------|-------------|
 | GET | `/screen/status` | Current curfew state, active holds (owner + expiry), presence |
 | POST | `/screen/override` | Temporary network override (minutes, cap 120, or until a clock time). A console or a child also gets today's extra time on PlayStation, Xbox, and Nintendo. The `consoles` list says what moved |
-| POST | `/screen/block` | Manual block by MAC — expires at next wake by default |
-| POST | `/screen/unblock` | Manual unblock by MAC |
+| POST | `/screen/block` | Block a child, a screen, or the shared devices, by name. Ends at the next wake by default |
+| POST | `/screen/unblock` | End a block or a pause. For a child it also lifts the spent limits for the rest of their day |
 | GET | `/screen/report` | Usage report (daily/weekly/custom range) |
 | GET | `/screen/devices` | All known devices and their current state |
 | POST | `/screen/assign` | Assign a device to a family member |
@@ -157,7 +157,7 @@ All endpoints on port 4077 under the `/screen` prefix.
 | GET | `/screen/schedule` | Current effective schedule and next transition |
 | POST | `/screen/homework` | Activate (`action:start`) or deactivate (`action:stop`) homework mode |
 | GET | `/screen/homework/status` | Homework mode state and remaining time |
-| POST | `/screen/credit` | Grant earned credit (preset + optional note) |
+| POST | `/screen/credit` | Grant earned credit (minutes and a reason) |
 | GET | `/screen/credits` | Credit balance and history for today |
 | POST | `/screen/credit/redeem` | Redeem accumulated credits |
 | GET | `/screen/digest` | Generate digest on demand (also sent weekly) |

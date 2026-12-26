@@ -5,17 +5,19 @@ description: Copy the Sanctum schedule into Xbox Family Settings and PlayStation
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-![Two pencil-sketched game controllers — one boxy, one with sweeping grips — leaning against a small hand mirror on a TV stand; in the reflection both controllers have gone dark, with a single soft teal halo hanging where the evening end hour would glow](../images/hero-mirrors-xbox-playstation.png)
+![Two dark game controllers side by side on a low table at night, with a sofa and a soft teal ring of light behind them](../images/hero-mirrors-xbox-playstation.png)
 
-It is 20:37 on a school night. The Wi-Fi died seven minutes ago — the Sanctum [schedule](/parents-guide/schedules-and-holidays/) reached the end of the evening, the haus cut the connection, and Firewalla confirmed the block in red, never a fake green. The online games noticed and dropped. The campaign did not. A downloaded single-player game runs fine offline, and a determined kid finds that out fast. The network is gone. The game does not care.
+It is 20:37 on a school night. The Wi-Fi died seven minutes ago. The Sanctum [schedule](/parents-guide/schedules-and-holidays/) reached the end of the evening, the haus cut the connection, and the Firewalla confirmed the block. The online games noticed and dropped. The campaign did not. A downloaded single-player game runs fine offline, and a determined kid finds that out fast. The network is gone. The game does not care.
 
 That gap is what a **mirror** closes. You copy the same hours into the console maker's own controls — **Xbox Family Settings** on the Microsoft side, **Gestion de la famille** on the PlayStation side — so the console itself stops when the evening ends. The network enforces from outside. The console enforces from inside. Both agree on the hour. Nothing here replaces the Sanctum schedule; this is the second lock on the same door.
 
 ## What you are copying
 
-Before opening either app, pull up the Sanctum schedule for the child. Note two numbers: when the evening ends on a **school night**, and when it ends on a **weekend**. That is the whole shopping list. You will type those two times twice — once per console.
+Before opening either app, open **Horaire** (Schedule) in the Sanctum app and look at the card of the child. Note two numbers: when the evening ends on a **school night**, and when it ends on a **weekend** night. That is the whole shopping list. You will type those two times twice — once per console.
 
-![The schedule screen in French on a phone: rows for Semaine, the days of the weekend, Fin de semaine and Congés, with their evening end times](../images/shots/schedule.fr.phone.png)
+The entry of a console in `devices.yaml` can have other hours. Then copy the hours of the console.
+
+![The schedule screen in French on a phone: rows for Semaine, the days of the weekend, Fin de semaine and Congés, each with its couvre-feu and its réveil](../images/shots/schedule.fr.phone.png)
 
 One difference from [the Nintendo world](/parents-guide/mirrors/nintendo-switch/) runs in your favour. Xbox and PlayStation limits follow the **child's account**, not the console. If Alex and Sam share one machine, each gets a separate limit — as long as each signs in as themselves. A child playing on a sibling's profile inherits the sibling's clock. So separate accounts are the first thing to check, not the last.
 
@@ -27,9 +29,9 @@ You run everything from the **Xbox Family Settings** app on your own phone, sign
 
 1. Install the **Xbox Family Settings** app and sign in with the parent Microsoft account. Add the child's account to the family group if it is not there yet — the console will confirm on its side.
 
-2. Open the child's profile and choose **Temps d'écran** (Screen time). Set a schedule for each day: the *Semaine* end time on school nights, the *Fin de semaine* time on Saturday and Sunday. Xbox lets you set both a daily total and a window of allowed hours — the window is the part that mirrors the Sanctum bedtime.
+2. Open the child's profile and choose **Temps d'écran** (Screen time). Set a schedule for each day: the *Semaine* end time on school nights, the *Fin de semaine* time on Friday and Saturday. Sunday is a school night. Xbox lets you set both a daily total and a window of allowed hours — the window is the part that mirrors the Sanctum bedtime.
 
-3. When the time is up, the console suspends play and asks a parent to approve more. Approvals arrive on your phone. Sanctum's [More Time](/parents-guide/more-time/) flow is capped at 120 minutes and logged, and it sends today's extra time to Family Safety when limits are already on. It does not turn limits on, and it does not change the weekly schedule. Microsoft's own approval has no cap, so prefer the Sanctum grant.
+3. When the time is up, the console suspends play and asks a parent to approve more. Approvals arrive on your phone. [More time](/parents-guide/more-time/) from Sanctum has an end and stands in the log. When the engine is signed in to your Microsoft account, it also sends today's extra time to Family Safety, if limits are already on. It does not turn limits on, and it does not change the weekly schedule. So prefer the Sanctum grant.
 
 4. If the child also plays on a Windows PC with the same account, the same limits can cover it. One schedule, both screens — set it once in the app.
 
@@ -37,17 +39,17 @@ You run everything from the **Xbox Family Settings** app on your own phone, sign
 
 ## PlayStation — Gestion de la famille
 
-PlayStation's controls live under **Gestion de la famille** (Family Management), reachable from the PlayStation App on your phone or from the console under **Paramètres → Famille et contrôle parental**. Your account must be the family manager; the child's account joins as a family member.
+PlayStation's controls live under **Gestion de la famille** (Family Management), reachable from the PlayStation Family app on your phone or from the console under **Paramètres → Famille et contrôle parental**. Your account must be the family manager; the child's account joins as a family member.
 
 <Steps>
 
-1. From the PlayStation App or the console settings, open **Gestion de la famille** and select the child's account.
+1. From the PlayStation Family app or the console settings, open **Gestion de la famille** and select the child's account.
 
-2. Open **Temps de jeu** (Playtime Settings). Set the daily duration and the playable hours for each day — again the *Semaine* end time on school nights, the *Fin de semaine* time on weekends.
+2. Open **Temps de jeu** (Playtime Settings). Set the daily duration and the playable hours for each day: again the *Semaine* end time on school nights, the *Fin de semaine* time on Friday and Saturday. Sunday is a school night.
 
 3. Find the setting for what happens when time runs out, and set it to **log the child out of the game** when the limit is reached — not "notify only". This toggle is the whole mirror. On "notify only", the console shows a small message and play continues past bedtime; on log-out, the session ends on the spot.
 
-4. Extra time is today's allowance, not a new week. Sanctum's [More Time](/parents-guide/more-time/) grant adds that day in 15-minute steps, and only when today already has a cap. It does not change the weekly hours or the logout rule. The cap is 120 minutes and every grant is logged.
+4. Extra time is today's allowance, not a new week. When the engine is signed in to your PlayStation account, [more time](/parents-guide/more-time/) from Sanctum adds that day in 15-minute steps, and only when today already has a cap. If the extra time runs past today's playable hours, Sanctum moves those too, and puts them back after. It does not change the other days or the logout rule.
 
 </Steps>
 
@@ -57,26 +59,36 @@ A forced log-out at the limit can cost unsaved progress in games without autosav
 
 ## Sanctum reads the PlayStation verdict
 
-The hours you type into Gestion de la famille are still the lock that stops a downloaded game when the Wi-Fi is already off. Sanctum reads that verdict. On the devices screen, a PlayStation row shows whether Sony is refusing play, how much of today's allowance is left, and whether the end of the allowance logs the child out or only nags. The network pause stays its own line. A More Time grant adds to today's allowance when a cap already exists. It does not install a cap on an open day. A zero allowance is a lock. Notify-only is not.
+The hours you type into Gestion de la famille are still the lock that stops a downloaded game when the Wi-Fi is already off. When the engine is signed in to your PlayStation account, Sanctum reads that verdict. In **Appareils** (Devices), a PlayStation row shows whether Sony is refusing play and how much of today's allowance is left. When the console is set to "notify only", the end of the allowance only nags, and the row shows no lock. The network pause stays its own line. More time does not install a cap on an open day. A zero allowance is a lock. Notify-only is not.
+
+Sanctum also writes there. At the end of the evening, and when you block or pause the console, it closes today's playable hours. It puts them back when the console opens again, or just after midnight. From then on, the hours that you typed do the work.
+
+Without that sign-in, the row says *PlayStation · pas connecté* (not connected), and Sanctum only moves the network pause. With several children in the account and none chosen, it says *PlayStation · plusieurs enfants* (several children), and Sanctum reads and writes nothing there.
 
 ### Automatic school-holiday adaptation on PlayStation
 
-Sony PlayStation Family Management only holds a static Monday to Sunday grid, so school holidays on weekdays would normally stay stuck on school hours and the weekday daily cap. Sanctum closes that gap automatically.
+Sony PlayStation Family Management only holds a static Monday to Sunday grid, so school holidays on weekdays would normally stay stuck on school hours and the weekday daily cap. When the engine is signed in to your PlayStation account, Sanctum closes that gap automatically.
 
-- **Holiday hours and weekend cap:** On every non-exam school holiday in your household calendar, Sanctum widens that day's PlayStation playable window to match your holiday wake and curfew, and raises that day's daily allowance to match Sony's own Saturday/Sunday cap (for example, `09:00` to `22:45` and `3h` per day).
-- **Verified auto-restore:** Before changing a day, Sanctum records the standing weekday hours and daily limit on disk. At holiday curfew (or on the next poll if the machine was offline), it writes the weekday school slot back to Sony and verifies the read-back before clearing the restore record.
+- **Holiday hours and weekend cap:** On every weekday that is a day off in your calendar, exam days not counted, Sanctum widens that day's PlayStation playable window to match your holiday wake and curfew, and raises that day's daily allowance to match Sony's own Saturday/Sunday cap (for example, `09:00` to `22:45` and `3h` per day). On an exam day and on the evening before a day off, it matches the hours too, and the daily allowance stays.
+- **Verified auto-restore:** When Sanctum changes a day, it records the standing weekday hours and daily limit on disk. At holiday curfew (or on the next poll if the Mac was off), it writes the weekday school slot back to Sony. It reads the hours again to check them before it clears its record.
 - **School returns on time:** On the evening before classes resume, bedtime automatically returns to school-night hours, and the first morning back to school stays on Sony's standing weekday window and school-day cap with zero manual edits.
 
 ## Sanctum reads the Xbox verdict
 
-The hours you type into Xbox Family Settings are still the lock that stops a downloaded game when the Wi-Fi is already off. Sanctum reads that verdict. On the devices screen, an Xbox row shows whether Microsoft is refusing play, how much of today's allowance is left, and whether a parent lock is on. The network pause stays its own line. A More Time grant sends extra time until a clock time, and only when limits are already on. A zero allowance, a closed window, a used-up allowance, and a parent lock are locks. Extra time is not.
+The hours you type into Xbox Family Settings are still the lock that stops a downloaded game when the Wi-Fi is already off. When the engine is signed in to your Microsoft account, Sanctum reads that verdict. In **Appareils**, an Xbox row shows whether Microsoft is refusing play, how much of today's allowance is left, and whether a parent lock is on. The network pause stays its own line. More time from Sanctum runs until a clock time, and only when limits are already on. A zero allowance, a closed window, a used-up allowance, and a parent lock are locks. Extra time is not.
+
+Here too, the end of the evening, a block and a pause also lock the Xbox on Microsoft's side, until the time when it opens again. With several children and none chosen, the row says *Xbox · plusieurs enfants*, and Sanctum does nothing there.
 
 ## What the mirror does not change
 
-The Sanctum side keeps working exactly as before. Manual blocks still expire at next wake by default; nothing blocks forever. A pause still asks who it is for and for how long, up to *jusqu'au réveil*. [Budgets](/parents-guide/budgets/) still meter at the network, per child across all their devices, by category — and stay in shadow (observe-only) mode until you arm them. Every hold still shows its owner and its expiry. Every block is still Firewalla-confirmed. The console mirrors cover the one case the network cannot: a downloaded game running offline past the hour. If the two ever disagree, the stricter one wins in practice, because each enforces on its own.
+The Sanctum side keeps working exactly as before. Manual blocks still expire at next wake by default; nothing blocks forever. A pause still asks who it is for and for how long. [Budgets](/parents-guide/budgets/) count a child's own devices, not a console, so the daily limits in the two apps are the only daytime cap here. Every hold still shows what set it and when it ends. The Firewalla still confirms each block. The console mirrors cover the one case the network cannot: a downloaded game running offline past the hour. If the two ever disagree, the stricter one wins in practice, because each enforces on its own.
 
 ## Sanctum surveille ce miroir
 
-A hand-made copy drifts. You will push bedtime later for the holidays, add a layer for the relâche, and both consoles will quietly keep the old hours. You do not have to remember this. Sanctum does. The app knows what the haus schedule says, and when that schedule changes, it flags this mirror as **stale** in the app — a plain marker telling you the Xbox and PlayStation copies no longer match. Update the times in the two apps, and the flag clears. The mirror stays a mirror instead of slowly becoming a souvenir.
+A hand-made copy drifts. You will push bedtime later in June, and both consoles will quietly keep the old hours. You do not have to remember this. Sanctum does. In **Réglages** (Settings), under **Miroirs d'horaire** (Schedule mirrors), each console has a line. Before your first copy, it says *Pas configuré* (Not set up). After that, when the hours of the console change, it says *Périmé, l'horaire a changé* (Out of date, the schedule changed).
+
+Sanctum does not check the weekly hours in the two apps. So type the new times there first, then tap **C'est copié** (I copied it) on each line. The first time, the app asks where you made the copy: choose **Xbox** or **PlayStation**. The mirror stays a mirror instead of slowly becoming a souvenir.
+
+The line looks at the hours of the console in `devices.yaml`. **Horaire** changes the hours of a child, so after a change there, look at the consoles too.
 
 *Yes, that is three places to change one bedtime. The flag exists so you only have to remember zero of them.*
