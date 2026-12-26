@@ -26,7 +26,7 @@ The Holocron Bridge is the system that keeps the chat alive: the transport, the 
                          signal-cli daemon (Mac)
                           TCP localhost:7583
                                    │
-                      socat bridge 10.10.10.1:7583
+                       Signal door 10.10.10.1:7583
                                    │
                                    ▼
                     ┌───────────────────────────┐
@@ -58,7 +58,7 @@ The Holocron Bridge is the system that keeps the chat alive: the transport, the 
 |---|---|---|---|---|
 | 1 | Signal Server | cloud | — | The thing that delivers messages between phones |
 | 2 | `signal-cli` daemon | Mac | TCP `:7583`, HTTP `:8080` | Long-poll Signal Server, expose JSON-RPC |
-| 3 | `socat` bridge | Mac → VM | `10.10.10.1:7583` | NAT-friendly TCP forward to VM |
+| 3 | Signal door | Mac → VM | `10.10.10.1:7583` | Passes what the chat needs, and refuses the rest |
 | 4 | `yoda-chat-proxy` | VM | `:5150` | HTTP-JSON-RPC ⇄ TCP-JSON-RPC **and SSE** for openclaw |
 | 5 | openclaw-gateway Signal channel | VM | `:1977` | Subscribes to proxy SSE `/api/v1/events`, runs agent |
 | 6 | `sanctum-mlx` / proxyd | Mac | TLS `:4040` → cathedral | Local (or tiered) inference for the reply |
@@ -89,9 +89,27 @@ with green health. Goldens + R2D2 `SSE-CONTRACT-BROKEN` guard this.
     Every hop has a structured log. Every envelope is classified — data / receipt / typing / sync / other. Receipts and typing indicators are visibly logged so silence in the log reflects an actual silence, not a misparse. The `Connection closed unexpectedly` line that used to look terrifying is now a footnote — it's signal-cli's normal long-poll cycle.
   </Card>
   <Card title="Self-heal on two sides of the airgap" icon="shield">
-    **VM:** `yoda-chat-doctor.timer` every 10 min (workspaces, poisoned sessions, `yoda-chat-proxy` restart). **Mac:** launchd KeepAlive for signal-cli/bridge, plus `haus.sanctum.signal-link-sentinel` readiness every minute and an [R2D2](/architecture/r2d2/) recipe `heal-yoda-signal-link` every 10 min — including channel-disabled, SSE-contract-broken, and gateway-down (the 2026-07-16 class). Tracked goldens under `~/.sanctum/yoda-chat/`.
+    **VM:** `yoda-chat-doctor.timer` every 10 min (workspaces, poisoned sessions, `yoda-chat-proxy` restart). **Mac:** launchd KeepAlive for signal-cli and the door, plus `haus.sanctum.signal-link-sentinel` readiness every minute and an [R2D2](/architecture/r2d2/) recipe `heal-yoda-signal-link` every 10 min, including channel-disabled, SSE-contract-broken, and gateway-down (the 2026-07-16 class). Tracked goldens under `~/.sanctum/yoda-chat/`.
   </Card>
 </CardGrid>
+
+## Speak to him, and he speaks back
+
+Send Yoda a voice message, and every text that he sends you gets a voice note too, in his own voice. The text arrives at once. The voice note follows some seconds later. One worker on the Mac makes the voice notes one after the other, so they arrive in the order of the texts.
+
+It ends after 15 minutes, or as soon as you type a message. Somebody who types is perhaps in a meeting. A typed message that begins with `voice:` or `parle:` starts it too.
+
+Until December 25, 2026, only the first text got a voice. That morning a report on another job went out 7 seconds before the answer to a spoken question. The report took the only voice, and the answer stayed silent.
+
+He also listens to himself first. A voice model garbles some short lines, and the same words always come out the same way. On that day, 7 of 11 short questions came out wrong, and one of them was only noise. So the speech recognition of the haus hears each voice note before you do. When it does not hear the right words, Yoda says them again with other punctuation, and the best try goes out. "Will you?" became "Will you!", and all 11 were right.
+
+## Show him a photo or a PDF
+
+Send Yoda the photo of a bill and ask for the total. Send a PDF and ask what it says. He reads both.
+
+Each file has to pass the Signal door first. The door is a small program on the Mac, between Signal and the machine where Yoda lives. It lets a file through only when somebody on the list sent it in the last hour.
+
+Until December 26, 2026, 3 programs on the way each stopped a picture. The door knew no files, a bridge kept only the words, and a setting said that his model cannot see. Each program was healthy when we looked at it alone. Only a picture that we sent the whole way showed the fault.
 
 ## The CLI that tells the truth
 
