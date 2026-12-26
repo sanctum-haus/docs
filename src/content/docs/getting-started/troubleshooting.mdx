@@ -158,6 +158,14 @@ The engine needs macOS <Fact name="brain.macos" /> or later. You do not need a F
 sanctum chat --provider mlx_local "hello"
 ```
 
+### Your Mac uses a proxy
+
+A company, a school or a VPN program can set a proxy on your Mac. Sanctum sends what goes to the internet through it, for example a question to Claude or your backup. The services of your Mac, your router, and each name that ends in `.local` get their calls directly.
+
+Must another address stay away from the proxy too? Open **System Settings → Network**, choose your connection, then **Details → Proxies**, and add the address to the list. In a shell, `NO_PROXY` takes a name, a `*.name`, or a range of addresses.
+
+`sanctum net check` and `sanctum net speedtest` never use the proxy, because it would show its own address and its own speed. Where only a proxy reaches the internet, they say that they got no answer.
+
 ### A service is offline or does not start
 
 Did you stop a service yourself? It stays off until you start it or log in again, and `sanctum haus status` says `Stopped on purpose`. This line starts all of them:
