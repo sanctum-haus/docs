@@ -64,6 +64,24 @@ A machine that can ring your phone needs manners more than it needs a voice. The
 - He says why he calls in his first breath.
 - A human switches the whole thing on, and until then he hears "no" and writes a message.
 
+## The same evening, over Signal
+
+Signal can carry calls too, and it encrypts them. So we gave Yoda a second line there. 199 tests passed. Then a human called him, and this was not Yoda.
+
+| # | What the human heard | What it was |
+|---|---|---|
+| 1 | A slow voice with holes in it | The sound ran at half speed |
+| 2 | A stranger who said hello | The greetings were recordings of an older voice |
+| 3 | A long pause, then nothing | The answer came 73 milliseconds after a deadline, and we threw it away |
+
+**Number 1 hid from the tests.** A program that sends sound must do it every 10 milliseconds. macOS saves power, and it wakes a background job up to 40 milliseconds late. We had started our tests from a terminal, and a terminal gets better service. So the test now starts the program the way the haus does, as a background job, and it measures the speed of the sound.
+
+**Number 2 needed a judge.** We took a small model that tells speakers apart. Yoda's own recordings score 0.55 to 0.69 against each other, and a stranger scores about 0. The old greetings scored between -0.08 and 0.48. We recorded all 22 clips again, 5 versions of each, and kept the closest one. A test now refuses a clip that is not him.
+
+**Number 3 is simple.** The slow answer may now arrive late. While he thinks, he says "Hmm", like everybody else.
+
+The next call sounded right from the first word.
+
 ## Does your Mac get this?
 
 Not yet. The phone is a program of our own haus, and it is not in the download. [Yoda chat](/architecture/yoda-chat/) is the way to talk with him today.
