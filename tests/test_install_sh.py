@@ -12,7 +12,7 @@ Covers the three fresh-Mac traps:
 
 And what the installer says and asks:
   5. A failed `brew update` or `brew upgrade` is shown and never called current.
-  6. The Hive is joined only with an invitation, and the default answer is no.
+  6. The Hive is joined only after a yes, and the default answer is no.
   7. Node.js is a pinned version with a pinned SHA-256.
   8. On a macOS older than the model library, the default for the engine is no.
 """
@@ -54,7 +54,7 @@ def test_install_sh_rewires_tty_for_homebrew_and_node_pkg() -> None:
     assert "beta_feedback.yml" in src
     assert "sysctl -n hw.memsize" in src
     assert "needs a dedicated Signal number)? %s[y/N]" in src
-    assert "Do you have an invitation? %s[y/N]" in src
+    assert "Count this Mac in the Hive? The first 10 get a numbered seal. %s[y/N]" in src
     assert "encrypted Cloudflare R2 backups (%ssanctum onboard --recipe family%s)? %s[y/N]" in src
     assert "exec sanctum ui < /dev/tty" in src
 
@@ -348,30 +348,19 @@ def test_install_sh_piped_in_real_pty_installs_brew_and_node_and_asks_before_the
     assert "brew shellenv" in (mac.home / ".zprofile").read_text(encoding="utf-8")
 
 
-def test_install_sh_does_not_join_the_hive_without_an_invitation(tmp_path: pathlib.Path) -> None:
-    """Enter means no. The server refuses a Mac without an invitation, so do not ask it."""
+def test_install_sh_does_not_join_the_hive_with_enter(tmp_path: pathlib.Path) -> None:
+    """Joining sends a line about this Mac. So Enter means no."""
     _, screen, trace = Mac(tmp_path).run(ENTER_FIVE_TIMES)
-    assert "Do you have an invitation?" in screen
+    assert "Count this Mac in the Hive?" in screen
     assert "args=hive join" not in trace
 
 
-def test_install_sh_yes_without_a_code_joins_nothing(tmp_path: pathlib.Path) -> None:
-    # Hive=y, code=Enter, haus=n, Yoda, onboard, dashboard=n
-    _, screen, trace = Mac(tmp_path).run(b"y\n\nn\n\n\nn\n")
-    assert "args=hive join" not in trace
-    assert "Nothing was sent." in screen
-
-
-def test_install_sh_joins_the_hive_with_an_invitation(tmp_path: pathlib.Path) -> None:
-    _, _, trace = Mac(tmp_path).run(b"y\nABCDEF-123456\nn\n\n\nn\n")
-    assert "SANCTUM_CALLED tty=YES invite=ABCDEF-123456 args=hive join" in trace
-
-
-def test_install_sh_invitation_from_the_environment_still_works(tmp_path: pathlib.Path) -> None:
-    mac = Mac(tmp_path, invite_env="ABCDEF-123456")
-    # Hive=Enter (the default is yes here), haus=n, Yoda, onboard, dashboard=n
-    _, _, trace = mac.run(b"\nn\n\n\nn\n")
-    assert "SANCTUM_CALLED tty=YES invite=ABCDEF-123456 args=hive join" in trace
+def test_install_sh_joins_the_hive_after_a_yes_and_asks_for_no_code(tmp_path: pathlib.Path) -> None:
+    # Hive=y, haus=n, Yoda, onboard, dashboard=n
+    _, screen, trace = Mac(tmp_path).run(b"y\nn\n\n\nn\n")
+    assert "SANCTUM_CALLED tty=YES invite=none args=hive join" in trace
+    assert "args=haus install" not in trace
+    assert "invitation" not in screen
 
 
 @pytest.mark.parametrize(

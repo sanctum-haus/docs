@@ -232,7 +232,7 @@ class SiteSaysWhatShipsTests(unittest.TestCase):
             ("| `sanctum update`, ", "It asks for the list of the newest versions."),
             ("speed.cloudflare.com", "`sanctum net speedtest` uses it."),
             ("PyPI", "Homebrew gets the parts of the formula there."),
-            ("the server refuses you, but it has received this line", "The Mac sends first."),
+            ("Each Mac may join the Hive, and nobody joins without a yes.", "The Hive is open since December 26, 2026."),
             ("if you finished onboarding, and which command sent it", "Both are in the line."),
             ("For the first 10 Macs", "The public page shows more about those."),
             ("sanctum bug-report --no-open", "GitHub gets the text when the form opens."),

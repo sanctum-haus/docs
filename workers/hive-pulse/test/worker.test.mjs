@@ -100,6 +100,9 @@ function createMockDb() {
           throw new Error(`Unhandled run SQL: ${sql}`);
         },
         async first() {
+          if (sql.includes("AS new_seats")) {
+            return { new_seats: [...nodes.values()].filter((n) => n.first_seen_at > args[0]).length };
+          }
           if (sql.includes("WHERE node_id = ?")) {
             return nodes.get(args[0]) || null;
           }
@@ -685,4 +688,58 @@ test("SEED_INVITE_TOKEN blocks bot squatters from sniping Seed #1 while allowing
   assert.equal(seat2Res.status, 200);
   const seat2Body = await seat2Res.json();
   assert.equal(seat2Body.seal.seat_number, 2);
+});
+
+function joinAs(nodeId, extra = {}) {
+  return new Request("https://hive.sanctum.run/pulse", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ node_id: nodeId, event: "join", chip: "Apple M4", memory_gb: 32, country: "CA", ...extra }),
+  });
+}
+
+test("with GATED_MAX_SEAT 0 or none, a Mac without an invitation gets Seed #1, also when the old code is still set", async () => {
+  for (const gate of [{ GATED_MAX_SEAT: "0" }, {}]) {
+    const env = { DB: createMockDb(), SEAL_SECRET: "unit-test-secret", SEED_INVITE_TOKEN: "SEED1-FOUNDER-KEY", ...gate };
+    const res = await worker.fetch(joinAs("11112222333344445555666677778888"), env);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.seal.seat_number, 1);
+    assert.equal(body.seal.tier, "seed-1");
+    // the way of the older installer, with a code in the address, still works
+    const old = await worker.fetch(
+      new Request("https://hive.sanctum.run/i/ABCDEF-123456/pulse", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ node_id: "9999aaaabbbbccccddddeeeeffff0000", event: "join", chip: "Apple M3", memory_gb: 24 }),
+      }),
+      env
+    );
+    assert.equal(old.status, 200);
+    assert.equal((await old.json()).seal.seat_number, 2);
+  }
+});
+
+test("the number of a test never takes a seat", async () => {
+  const db = createMockDb();
+  for (const id of ["0".repeat(32), "f".repeat(16)]) {
+    const res = await worker.fetch(joinAs(id, { event: "onboard" }), { DB: db, SEAL_SECRET: "x", GATED_MAX_SEAT: "0" });
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).error, "invalid_node_id");
+  }
+  assert.equal(db._nodes.size, 0);
+});
+
+test("more than 20 new Macs in 1 hour wait, and the Macs that are in go on", async () => {
+  const db = createMockDb();
+  const env = { DB: db, SEAL_SECRET: "x", GATED_MAX_SEAT: "0" };
+  const t0 = Date.parse("2026-12-27T15:00:00Z");
+  const id = (n) => (n + 0x1a2b3c4d5e6f).toString(16).padStart(16, "1");
+  for (let n = 0; n < 20; n += 1) assert.equal((await handlePulse(joinAs(id(n)), env, t0 + n)).status, 200);
+  const late = await handlePulse(joinAs(id(20)), env, t0 + 1000);
+  assert.equal(late.status, 429);
+  assert.equal((await late.json()).error, "too_many_new_macs");
+  assert.equal(db._nodes.size, 20);
+  assert.equal((await handlePulse(joinAs(id(3), { event: "heartbeat" }), env, t0 + 2000)).status, 200);
+  assert.equal((await handlePulse(joinAs(id(20)), env, t0 + 3700_000)).status, 200);
 });
