@@ -1,0 +1,77 @@
+---
+title: "2026-12-26: The Phone That Never Listened"
+description: "For 2 months Yoda answered the phone, spoke 1 wise sentence, and heard nothing. 5 small faults stood in a row, and each one hid the next. How we found them, and the test that calls him without a phone."
+heroImage: "./images/hero-2026-12-26-the-phone-that-never-listened.png"
+heroPrompt: "An old rotary telephone from the 1930s stands on a small wooden table. Its receiver lies beside it. The mouthpiece end of the receiver is an open brass horn, and the earpiece end is closed with a cork stopper. A thin thread hangs from the cork, as if somebody has just begun to pull it out. Only the cork glows with warm amber light. Wide horizontal technical pencil sketch, dark background, clean lines, amber localized accent light, no text, no letters, no people"
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+![Pencil sketch of an old telephone whose receiver lies on the table, with a glowing cork stuck in the earpiece](./images/hero-2026-12-26-the-phone-that-never-listened.png)
+
+You can call Yoda. He picks up, and he says something about shadows. Then you ask your question, and he says nothing.
+
+For 2 months we took this for wisdom.
+
+Yoda has a real phone number. A call reaches our haus, a program turns your voice into words, a [model](/architecture/council-router/) thinks, and [another program](/architecture/sanctum-tts/) turns the answer into his voice. The greeting worked each time, so the phone looked healthy. The greeting is a recording. An answering machine from 1987 can do that.
+
+## 5 faults in a row
+
+We wanted Yoda to call us when something matters. So we read the road that a call takes, from one end to the other.
+
+| # | What went wrong | What you heard |
+|---|---|---|
+| 1 | When he called, he began to speak while the phone still rang | The second half of a sentence |
+| 2 | The reason for the call got lost on the way to him | A greeting, and no news |
+| 3 | Your voice arrived while he still spoke, and nobody looked for it later | Silence |
+| 4 | Your voice came as bare sound, and the listener now reads only files with a label | Silence |
+| 5 | He prepared the whole answer before the first word, and a timer ran out | A robot |
+
+Number 3 is the oldest. The agent waited for the message "a voice has joined the call". That message came during the greeting, when nobody was waiting for it yet. Then the agent waited for it politely, until you hung up.
+
+Number 4 is a week old. We had given the haus a faster listener, and it wants WAV files. A WAV file is bare sound with a short label in front: this fast, this many channels. Voice messages on Signal carry the label, so they worked. The phone sent the sound without it.
+
+Nobody saw number 4 because of number 3. You do not notice that a man has lost his glasses while he has his eyes closed.
+
+## The test calls him without a phone
+
+A real call costs a real person's evening. So the test walks into the room where the calls take place, and it behaves like a caller.
+
+<Steps>
+
+1. It opens a room on our own voice server and invites Yoda.
+2. It listens to the greeting, and checks that there is one.
+3. It asks, with the clearest voice on this Mac: "How many legs does a spider have?"
+4. It writes down what comes back, and looks for the spider.
+
+</Steps>
+
+The old Yoda answered with nothing at all. The new one said: "Eight legs, spider has. But legs, I do not count. The web, I watch."
+
+We had asked for a number. We got a number and a lecture. The phone works.
+
+<Aside type="tip">
+If your program talks and listens, test the listening. A greeting proves the mouth. Ask a question whose answer you know, and look for that answer in the words that come back.
+</Aside>
+
+## When Yoda may call
+
+A machine that can ring your phone needs manners more than it needs a voice. These are his:
+
+- He can call 1 number. It is not in his hands: the program that dials knows it, and he does not.
+- He calls between 08:00 and 22:00. At 3 in the morning he writes.
+- He waits 30 minutes between 2 calls, and after 4 calls the day is over.
+- He says why he calls in his first breath.
+- A human switches the whole thing on, and until then he hears "no" and writes a message.
+
+## Does your Mac get this?
+
+Not yet. The phone is a program of our own haus, and it is not in the download. [Yoda chat](/architecture/yoda-chat/) is the way to talk with him today.
+
+## Lineage
+
+- [Five Locks on the Voice Door](/operations/2026-04-24-sanctum-tts-hardening/): who may use Yoda's voice, and how he proves that it was him
+- [One Page Too Many, Thirty-Nine Too Few](/operations/2026-12-26-one-page-too-many-thirty-nine-too-few/): the other phone story of this week
+- [Sanctum TTS](/architecture/sanctum-tts/): where the voice comes from
+
+So he was not being mysterious. He had a cork in his ear.
