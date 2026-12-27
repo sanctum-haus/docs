@@ -5,7 +5,7 @@ and Astro component files permanently free of:
   1. AI-tell em dashes (U+2014) and en dashes (U+2013) in prose
   2. Public consumer-subscription ToS pitches or internal OAuth bridge ports
   3. Pre-1.0.17 fact drift (Homebrew 5.x, zip studio bundle, 32 Rust binaries, Mac Docker)
-  4. Missing Seed #1 invite CTA, 80ms curl dare, ConstitutionalBreaker, or 1200x630 OG card
+  4. Missing Seed #1 CTA, 80ms curl dare, ConstitutionalBreaker, or 1200x630 OG card
 """
 from __future__ import annotations
 
@@ -105,7 +105,8 @@ class TestFunnelGtmCraft(unittest.TestCase):
         hive = (REPO_ROOT / "src/components/HiveCounter.astro").read_text(encoding="utf-8")
         self.assertIn("curl -s https://hive.sanctum.run/analytics", hive)
         self.assertIn("Claim Seed #1", hive)
-        self.assertIn("SANCTUM_HIVE_INVITE", hive)
+        self.assertIn('data-hive-copy="sanctum hive join"', hive)
+        self.assertNotIn("SANCTUM_HIVE_INVITE", hive)
 
         for landing in ("src/content/docs/index.mdx", "src/content/docs/index-qc.mdx"):
             txt = (REPO_ROOT / landing).read_text(encoding="utf-8")

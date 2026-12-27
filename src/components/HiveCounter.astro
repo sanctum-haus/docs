@@ -51,13 +51,13 @@ const copy = isQc
       ramUnit: 'Go',
       tbUnit: 'To',
       footerDare: 'Vérifie en 80 ms :',
-      footerJoin: 'Invitation #1 à #10 :',
+      footerJoin: 'Embarque ton Mac :',
       copied: '✓ Copié!',
       audit: 'Lire le code du compteur ↗',
       seedOneLabel: '◆ Seed #1 : Premier hors des murs',
-      seedOneOpen: 'OUVERT · Invitation fondateur 1-à-1 (forge le Sceau #1)',
+      seedOneOpen: 'OUVERT · Le prochain Mac forge le Sceau #1',
       seedOneClaimed: 'FORGÉ',
-      claimCta: 'Réclamer Seed #1 →',
+      claimCta: "Réclamer Seed #1 : dis-nous que c'est toi →",
       circleLabel: '◇ Cercle fondateur (#2 à #10)',
       circleUnit: 'places prises',
     }
@@ -73,19 +73,19 @@ const copy = isQc
       ramUnit: 'GB',
       tbUnit: 'TB',
       footerDare: 'Verify live in 80ms:',
-      footerJoin: 'Seats #1 to #10 invite:',
+      footerJoin: 'Count your Mac:',
       copied: '✓ Copied!',
       audit: 'Read the code of the counter ↗',
       seedOneLabel: '◆ Seed #1: First Beyond the Walls',
-      seedOneOpen: 'OPEN · Paired 1-on-1 Founder Invite (mints Seal #1)',
+      seedOneOpen: 'OPEN · The next Mac to join mints Seal #1',
       seedOneClaimed: 'MINTED',
-      claimCta: 'Claim Seed #1 →',
+      claimCta: 'Claim Seed #1: tell us it is you →',
       circleLabel: '◇ Founding Circle (#2 to #10)',
       circleUnit: 'seats claimed',
     };
 
 const claimInviteHref =
-  'https://github.com/sanctum-haus/sanctum-cli/issues/new?title=Seed+%231+%2F+Founding+Circle+Invite+Request&body=Apple+Silicon+Mac+(chip+%2B+RAM)%3A+%0ACity+%2F+Timezone%3A+%0AWhat+I+want+to+run+or+break+first%3A+';
+  'https://github.com/sanctum-haus/sanctum-cli/issues/new?title=Hello+from+a+Mac+in+the+Hive&body=Code+of+my+seal+(sanctum+hive+seal)%3A+%0AApple+Silicon+Mac+(chip+%2B+RAM)%3A+%0ACity+%2F+Timezone%3A+%0AWhat+I+want+to+run+or+break+first%3A+';
 ---
 
 <div
@@ -165,11 +165,11 @@ const claimInviteHref =
         <button
           type="button"
           class="hive-copy-btn"
-          data-hive-copy="SANCTUM_HIVE_INVITE=<token> sanctum hive join"
+          data-hive-copy="sanctum hive join"
           data-copied-label={copy.copied}
-          title="Click to copy invited Hive join command"
+          title="Click to copy the Hive join command"
         >
-          <code>SANCTUM_HIVE_INVITE=&lt;token&gt; sanctum hive join</code>
+          <code>sanctum hive join</code>
         </button>
       </span>
     </span>

@@ -35,6 +35,10 @@ const SIGNAL_CLI_VERSION = "0.14.10";
 
 const NODE_ID_RE = /^[a-f0-9]{16,64}$/i;
 const CLAIM_CODE_RE = /^[A-Z0-9-]{8,32}$/;
+// 0000...0 and its like are the numbers of a test, never of a Mac.
+const TEST_ID_RE = /^(.)\1+$/;
+// More new Macs than this in 1 hour is a program, not people. They can join in the next hour.
+const NEW_SEATS_PER_HOUR = 20;
 const COUNTRY_RE = /^[A-Z]{2}$/;
 const VERSION_RE = /^[0-9A-Za-z._+-]{1,24}$/;
 const MODULE_RE = /^[a-z0-9_-]{1,32}$/;
@@ -251,7 +255,7 @@ export async function handlePulse(request, env, nowMs = Date.now(), pathInviteTo
   }
 
   const rawId = typeof body.node_id === "string" ? body.node_id.trim().toLowerCase() : "";
-  if (!NODE_ID_RE.test(rawId)) {
+  if (!NODE_ID_RE.test(rawId) || TEST_ID_RE.test(rawId)) {
     return jsonResponse(
       { ok: false, error: "invalid_node_id", hint: "expected 16-64 hex characters" },
       400
@@ -298,7 +302,18 @@ export async function handlePulse(request, env, nowMs = Date.now(), pathInviteTo
     request.headers.get("x-sanctum-invite") ||
     (typeof body.invite_token === "string" ? body.invite_token : "");
   const expectedInvite = typeof env.SEED_INVITE_TOKEN === "string" ? env.SEED_INVITE_TOKEN.trim() : "";
-  const gatedMaxSeat = Number(env.GATED_MAX_SEAT ?? 10);
+  // 0 = each Mac may join. With 10, the seats #1 to #10 need an invitation.
+  const gatedMaxSeat = Number(env.GATED_MAX_SEAT ?? 0);
+
+  if (!existing) {
+    const hourAgo = new Date(nowMs - 3600_000).toISOString();
+    const recent = await env.DB.prepare("SELECT COUNT(*) AS new_seats FROM nodes WHERE first_seen_at > ?")
+      .bind(hourAgo)
+      .first();
+    if (Number(recent?.new_seats ?? 0) >= NEW_SEATS_PER_HOUR) {
+      return jsonResponse({ ok: false, error: "too_many_new_macs", hint: "Try again in 1 hour." }, 429);
+    }
+  }
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     if (!existing) {

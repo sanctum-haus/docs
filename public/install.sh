@@ -411,8 +411,8 @@ else
 fi
 
 say "The command line is installed. The steps below are optional:"
-detail "  1. sanctum hive join      Join the Hive, with an invitation. It sends a random ID, the"
-detail "                            chip, memory, macOS version, country and list of modules."
+detail "  1. sanctum hive join      Count this Mac in the Hive. It sends a random ID, the chip,"
+detail "                            memory, macOS version, country and list of modules."
 detail "  2. sanctum haus install   The local engine: background services, certificates made on"
 detail "                            this Mac, and a local model (${HAUS_DL_HINT})."
 detail "  3. sanctum yoda setup     Yoda on Signal. It needs a Signal number of its own."
@@ -421,14 +421,9 @@ detail "                            if you say yes. It asks for your AI keys too
 detail "  ★  sanctum ui             Dashboard on this Mac (http://127.0.0.1:1119)."
 printf "\n"
 
-# Only an invited Mac can join today: the Hive server refuses the others.
-if [ -n "${SANCTUM_HIVE_INVITE:-}" ]; then
-    HIVE_DEFAULT="y"
-    HIVE_PROMPT="$(printf '%s  1/4 Join the Hive with the invitation in SANCTUM_HIVE_INVITE? %s[Y/n]%s: ' "$WHITE" "$DIM" "$RESET")"
-else
-    HIVE_DEFAULT="n"
-    HIVE_PROMPT="$(printf '%s  1/4 Do you have an invitation? %s[y/N]%s: ' "$WHITE" "$DIM" "$RESET")"
-fi
+# Each Mac may join the Hive. It sends something, so the default is no.
+HIVE_DEFAULT="n"
+HIVE_PROMPT="$(printf '%s  1/4 Count this Mac in the Hive? The first 10 get a numbered seal. %s[y/N]%s: ' "$WHITE" "$DIM" "$RESET")"
 if [ "$BRAIN_MACOS_OK" -ne 1 ]; then
     HAUS_DEFAULT="n"
     HAUS_CHOICE="[y/N, the model needs macOS ${BRAIN_MIN_MACOS}]"
@@ -458,39 +453,10 @@ print_first_time_brew_hint() {
     fi
 }
 
-run_hive_join_interactive() {
-    local tty_src="${1:-}"
-    local inv="${SANCTUM_HIVE_INVITE:-}"
-    if [ -z "$inv" ]; then
-        local inv_prompt
-        inv_prompt="$(printf '%s    Your invitation code: %s' "$DIM" "$RESET")"
-        if [ -n "$tty_src" ]; then
-            read -r -p "$inv_prompt" inv < "$tty_src" || inv=""
-        else
-            read -r -p "$inv_prompt" inv || inv=""
-        fi
-    fi
-    inv="$(printf '%s' "$inv" | tr -d '[:space:]')"
-    if [ -n "$inv" ] && [[ "$inv" =~ ^[A-Za-z0-9_-]{6,128}$ ]]; then
-        if [ -n "$tty_src" ]; then
-            SANCTUM_HIVE_INVITE="$inv" SANCTUM_HIVE_PULSE_URL="https://hive.sanctum.run/i/${inv}" sanctum hive join < "$tty_src" || true
-        else
-            SANCTUM_HIVE_INVITE="$inv" SANCTUM_HIVE_PULSE_URL="https://hive.sanctum.run/i/${inv}" sanctum hive join || true
-        fi
-        # Normalize saved endpoint back to canonical root so the invite token never lingers on disk
-        if [ -f "$HOME/.sanctum/state/hive-pulse.json" ]; then
-            python3 -c 'import json, pathlib; p = pathlib.Path.home() / ".sanctum/state/hive-pulse.json"; d = json.loads(p.read_text()); d["endpoint"] = "https://hive.sanctum.run"; p.write_text(json.dumps(d, indent=2, sort_keys=True) + "\n")' 2>/dev/null || true
-        fi
-    else
-        warn "That is not an invitation code. Nothing was sent."
-        detail "To join later: sanctum hive join --invite CODE"
-    fi
-}
-
 if [ -t 0 ]; then
     read -r -p "$HIVE_PROMPT" hive_ans || hive_ans="n"
     if [[ "${hive_ans:-$HIVE_DEFAULT}" =~ ^[Yy] ]]; then
-        run_hive_join_interactive
+        sanctum hive join || true
     fi
     read -r -p "$HAUS_PROMPT" haus_ans || haus_ans="n"
     if [[ "${haus_ans:-$HAUS_DEFAULT}" =~ ^[Yy] ]]; then
@@ -517,7 +483,7 @@ if [ -t 0 ]; then
 elif (: < /dev/tty) 2>/dev/null; then
     read -r -p "$HIVE_PROMPT" hive_ans < /dev/tty || hive_ans="n"
     if [[ "${hive_ans:-$HIVE_DEFAULT}" =~ ^[Yy] ]]; then
-        run_hive_join_interactive /dev/tty
+        sanctum hive join < /dev/tty || true
     fi
     read -r -p "$HAUS_PROMPT" haus_ans < /dev/tty || haus_ans="n"
     if [[ "${haus_ans:-$HAUS_DEFAULT}" =~ ^[Yy] ]]; then
