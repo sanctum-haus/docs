@@ -82,6 +82,8 @@ This continues the restraint built into [One Door for a Young Game Director](/op
 
 When the parallel Roblox update landed on `main` with real terrain, Yoda visual self-review, and one-wish world polish, we built Atelier Da Vinci `0.8.3`. We bundled the Godot runtime, signed inside-out with Developer ID, received Apple notarization `Accepted`, stapled the ticket, passed `app.sh try`, installed `0.8.3` on the idle laptop, and synced the private mirror.
 
-Right then, the hub heard Alex start playing. Because a running `0.8.2` window shows a restart banner the moment `latest.json` advances, we held `app.sh live` and left his laptop and open Roblox Studio untouched.
+Right then, the hub heard Alex start playing. Reviewing the auto-restart path caught one last snag before we pushed the update live. The old idle timer tracked clicks only inside Atelier's own window, ignoring half an hour spent sculpting in Roblox Studio or speaking on the global talk key.
 
-His saves already sleep safely in the Ark. The `0.8.3` bundle sits notarized, verified, and tied with amber cord on the drafting scale, waiting for his workbench to go quiet.
+We closed both halves cleanly in `0.8.4`. The local server now keeps `in_use` true for fifteen minutes after any page action or voice key press, while the native Swift wrapper polls Mac-wide input idle time via `CGEventSource` (zero macOS permissions) on its 30-second timer. Activity in Roblox Studio or Blender keeps resetting the clock, and a staged update swaps silently in the background only after thirty continuous minutes of true Mac-wide idle.
+
+His saves already sleep safely in the Ark. The notarized `0.8.4` bundle sits published in `latest.json`, tied with amber cord on the drafting scale, waiting for his workbench to go quiet.
