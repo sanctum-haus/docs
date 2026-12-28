@@ -1,0 +1,87 @@
+---
+title: Web QA (sanctum-qa)
+description: Verify UI state graphs, strict WebKit audio, Apple multi-viewport layouts, real Simulator Safari, and live deploy hashes before shipping any web app.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+![A dark charcoal pencil-and-ink sketch of a drafting desk holding an iPad, iPhone, and MacBook over a blueprint navigation graph, with a single glowing amber thread looping through every screen node, past a vibrating brass tuning fork, and back to the tablet with zero dead ends.](./images/hero-sanctum-qa.png)
+
+> **Verdict:** `sanctum-qa` is Sanctum's zero-dependency web QA toolkit (`~/.sanctum/bin/sanctum-qa`). It proves every screen can return, every Web Audio graph actually produces sound under strict iPadOS Safari rules, and every live file matches your build byte for byte.
+
+Web regressions rarely fail inside unit tests. They fail on a real iPad when a touch event poisons `AudioContext` unlock, when a landscape button slides off-screen, or when an options menu leads to a screen with no back button. `sanctum-qa` turns those failures into deterministic pre-release gates for any web app or 3D experience built in the haus, built on the same evidence discipline as the [Engineering Toolkit](/guides/engineering-toolkit/) and [Agent Browser](/guides/agent-browser/).
+
+Every check sits cleanly inside the haus security lane watched by [Windu](/agents/windu/) and verified for [Yoda](/agents/yoda/) before deploy: zero npm dependencies, zero AppleScript, and zero macOS TCC prompts.
+
+## Six Gates in One CLI
+
+| # | Command | What it proves | Catch mechanism |
+|---|---|---|---|
+| 1 | `sanctum-qa graph` | Every screen returns to its parent or root | Directed reachability graph, Mermaid export, `>= 44px` touch checks |
+| 2 | `sanctum-qa audio` | Real sound plays after a genuine touch tap | Universal `AudioContext` + `AnalyserNode` spy, `pointerdown` guard |
+| 3 | `sanctum-qa visual` | Zero HUD collisions, leaks, or overflow | 6-viewport Apple matrix screenshots and bounding-box overlap checks |
+| 4 | `sanctum-qa safari` | Live Mobile Safari behavior on real WebKit | Direct `AF_UNIX` Inspector socket (`RWI_LISTEN_SOCKET`) on Xcode Simulator |
+| 5 | `sanctum-qa verify` | Production bytes match `dist/` exactly | SHA-256 hash comparison plus CSP, `nosniff`, and MIME checks |
+| 6 | `sanctum-qa gate` | Full release pass in one command | Runs audio, visual, graph, optional Safari and verify, writes `qa-report.md` |
+
+## Zero-Dead-End UI Graphs
+
+Dead ends sneak in whenever a modal or subpage works on desktop with `Escape` but traps a touch user on iPad or iPhone. `sanctum-qa graph` treats the interface as a directed graph `(V, E)` and rejects any screen that cannot reach a root via a real, visible, clickable return control.
+
+It supports two modes:
+
+- **Zero-config auto-crawl:** Point `sanctum-qa graph https://your-app.example` at any standard web app. It crawls same-origin routes across desktop, iPad, and iPhone viewports and checks visible return links and touch target sizes.
+- **Declarative SPA specs:** Pass `--spec sanctum-qa.json` (or a named preset like `--spec hackelaga`) for canvas apps, games, and modal stacks. For each viewport, it opens every screen, verifies touch targets are at least `44x44` CSS pixels, taps the real back control using CDP touch events, and confirms the active state returns to its parent.
+
+Every run saves `ui-graph.json` and `ui-graph.mmd` (a Mermaid diagram you can paste straight into any review report).
+
+## Strict iPadOS WebKit Audio
+
+Desktop Chrome hides iOS audio bugs because it unlocks audio on almost any pointer event. iPadOS Safari refuses `AudioContext` creation or `resume()` on `pointerdown`; it requires `touchend`, `pointerup`, or `click`.
+
+`sanctum-qa audio` launches Chrome with `--autoplay-policy=document-user-gesture-required` and injects a transparent spy before the page loads. It hooks `AudioContext`, `webkitAudioContext`, and `AudioNode.prototype.connect` with zero changes to your application code:
+
+<Steps>
+1. **Poison test:** Fires a synthetic touch `pointerdown` alone and fails if the page creates an `AudioContext` prematurely.
+2. **Genuine touch tap:** Dispatches pure CDP `touchStart` and `touchEnd` events at the viewport center without switching touch UIs into mouse mode.
+3. **Live RMS check:** Attaches an `AnalyserNode` to the destination graph, samples real waveform buffers, and fails if the context stays suspended or output sits below `--min-db` (default `-50 dB`).
+</Steps>
+
+## Real Simulator Safari Without TCC
+
+Chromium catches most layout bugs, but only WebKit runs WebKit's audio session and Jetsam memory limits. `sanctum-qa safari` talks directly to Xcode Simulator's `RWI_LISTEN_SOCKET` over `AF_UNIX` using Python's standard library.
+
+```bash
+# List available iOS and iPadOS simulators
+sanctum-qa safari devices
+
+# Probe live Mobile Safari Web Audio RMS on a booted iPad simulator
+sanctum-qa safari audio https://your-app.example --udid booted
+
+# Capture a full-resolution Mobile Safari screenshot
+sanctum-qa safari snap https://your-app.example /tmp/ipad.png --udid booted
+```
+
+<Aside type="tip">
+Use `sanctum-qa gate <target> --spec sanctum-qa.json --open` right before deploy. It runs every gate, writes a dyslexic-friendly `qa-report.md` with an embedded Mermaid navigation graph, and opens the report cleanly in Safari via `sanctum-mdview`.
+</Aside>
+
+## Quick Start in Any Project
+
+Start with `doctor` to confirm local Chrome, Node, Python, `simctl`, and `sanctum-mdview`, then stamp a manifest in your repository.
+
+```bash
+# Check local toolchain readiness
+sanctum-qa doctor
+
+# Create a starter sanctum-qa.json manifest
+sanctum-qa init .
+
+# Run the full release gate against a local dist folder or live URL
+sanctum-qa gate ./dist --spec ./sanctum-qa.json --open
+
+# Verify live production bytes match your build output
+sanctum-qa verify ./dist https://your-app.example
+```
+
+For source code and built-in presets, inspect `tools/sanctum-qa/` in the Sanctum workspace repository, or load `sanctum-qa` through the [Skills](/guides/skills/) registry in Antigravity, Claude Code, or Codex. Results hand off cleanly across sessions through [Memory Vault](/guides/memory-vault/).

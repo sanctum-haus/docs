@@ -175,6 +175,7 @@ export default defineConfig({
 						{ label: 'Memory Service', slug: 'guides/memory' },
 						{ label: 'Health Monitoring', slug: 'guides/health-monitoring' },
 						{ label: 'Engineering Toolkit', slug: 'guides/engineering-toolkit' },
+						{ label: 'Web QA (sanctum-qa)', slug: 'guides/sanctum-qa' },
 					],
 				},
 				{
