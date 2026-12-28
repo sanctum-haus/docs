@@ -1,0 +1,87 @@
+---
+title: "2026-12-28: The Studio That Stages Until Morning"
+description: "How Atelier Da Vinci moved every saved game straight to the Ark with zero SSD sprawl, upgraded creative builds to Gemini Helium Medium, and earned a 7-seat Council ruling for a zero-PII nightly improvement loop that never ships unattended."
+heroImage: "./images/hero-2026-12-28-the-studio-that-stages-until-morning.png"
+heroPrompt: "Wide 16:9 hand-drawn silver-graphite technical pencil sketch on deep charcoal-slate drafting paper (#0D1017). Isometric architectural composition with generous quiet dark negative space. Left third: a heavy riveted brass-and-iron archive vault chest slightly open, holding neat rows of tiny sealed glass blueprint cylinders, fed by a single crisp thin electric-teal technical trace line running across the workbench from a miniature sculpted landscape relief of misty hills, terraced stone, and a glowing purple-tinted lantern hovering above a tiny cave entrance. Right third: a tight semicircle of seven carved architectural chairs standing quietly around a small brass drafting scale; on one pan of the scale rests a single neatly folded parchment scroll tied with a warm amber cord, while the opposite pan holds a tiny mechanical padlock key. Fine graphite crosshatching, crisp silver linework, one electric-teal accent halo along the archive trace and one warm amber highlight on the folded scroll. Strictly zero text, zero letters, zero digits, zero logos, no people, no faces."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![Silver-graphite technical pencil sketch on dark slate of an open brass-and-iron archive vault chest holding rows of sealed blueprint cylinders fed by a thin teal trace from a miniature glowing hill landscape, beside seven carved chairs arranged around a drafting scale holding a folded parchment tied with amber cord](./images/hero-2026-12-28-the-studio-that-stages-until-morning.png)
+
+Alex finished another room in Atelier Da Vinci, and the save vanished onto the wrong disk. Sixty-two minutes of evening play left behind seventy spoken turns, eighty-seven saved stones, and over a gigabyte of build clutter on the home server SSD.
+
+[The Wizard](/agents/wizard/) asked a clean question. Could every game version land straight on the Ark, could the studio study its own rough edges overnight, and could a human still hold the key before morning?
+
+Yes. It took three small shifts, and one unanimous refusal.
+
+## Straight to the Ark, proved back in RAM
+
+A child's game grows in leaps. One turn builds a hall; the next breaks a doorway and needs the version from ten minutes earlier. Earlier builds of [Atelier Da Vinci](/operations/2026-12-24-the-empty-page-and-the-box-of-forty-parts/) parked checkpoints locally first. The SSD paid the bill.
+
+We replaced that detour with one streaming archive door (`POST /roblox/archive`). Each stone packs deterministically in RAM as a compressed tarball and streams straight into the signed root-owned `Sanctum Backup` binary (`--receive-archive`). Nothing lands on the server SSD. Every stone sleeps directly on `/Volumes/Ark`.
+
+A backup you have never read back is a rumour. We added two narrow read-only commands to `Sanctum Backup`:
+
+- **`--verify-archive`:** Checks SHA-256 digests across all five cold-archive buckets without exposing file content.
+- **`--read-archive`:** Streams strictly scoped Atelier archives under 256 MiB using `O_NOFOLLOW`, regular-file verification after non-blocking open, and `SIGPIPE`-safe streaming.
+
+The live restore drill read sixty archived stones straight off `/Volumes/Ark` and unpacked every one in RAM. Sixty of sixty SHA-256 digests matched. Three negative boundary probes exited with code 64 and zero bytes on stdout.
+
+## What sixty-two minutes of play broke
+
+Real play exposes what unit tests miss. Seventy of seventy spoken turns succeeded at `$0.00` (68 on pass 1, 2 auto-repaired on pass 2, median latency 14 seconds). Then the bedtime bell rang, and three quiet edges showed up at once.
+
+<CardGrid>
+
+<Card title="A silent goodnight at curfew" icon="warning">
+
+When bedtime curfew closed the gateway with HTTP `403`, `/voice/speak` closed too. [Master Yoda](/agents/yoda/) finished a last build right before the bell, then lost his voice before he could speak his reply or say goodnight.
+
+</Card>
+
+<Card title="Plaintext queries in the sound cache" icon="puzzle">
+
+Spoken filler words tripped sound searches, and the cache stored raw spoken phrases as JSON keys on disk. Even on a home server, a child's spoken words do not belong in plaintext keys.
+
+</Card>
+
+<Card title="Creative headroom left on the table" icon="rocket">
+
+Default Roblox turns still ran on `Gemini Helium (Low)`. Moving default turns to `Gemini Helium (Medium)` and repair turns to `Gemini Helium (High)` via the LaunchAgent plist raised detail while keeping cost at `$0.00`.
+
+</Card>
+
+</CardGrid>
+
+We patched all three cleanly, leaving the parallel Roblox scenery branch untouched. At curfew (`403 DENY_CURFEW`, never during a `503` kill switch), `/voice/speak` now permits only the exact goodnight lines or a one-shot 60-second grace bound to the SHA-256 hash of an unspoken pre-curfew reply, capped at five calls per minute. Sound search strips spoken fillers, falls back to one core keyword, and hashes every cache key to `sha256:<24hex>` under mode `0600`. Legacy keys migrated automatically on first load.
+
+Live probes proved both fixes in the dark. Arbitrary text during curfew returned `403`, while the exact goodnight line produced a 496 KB Yoda WAV. A live `Gemini Helium (Medium)` turn built a 44-part animated floating lantern in 16.1 seconds on pass 1 at `$0.00`.
+
+## Zero votes for shipping in your sleep
+
+Then came the tempting next step. Could a nightly job read the day's failures, patch the studio, and ship the update before breakfast? We summoned all seven attested seats of the council with `x-sanctum-no-fallback: 1` (`7` attested, `0` unattested): [Master Yoda](/agents/yoda/), [Mace Windu](/agents/windu/), [Qui-Gon Jinn](/agents/quigon/), [Ki-Adi-Mundi](/agents/mundi/), [Cilghal](/agents/cilghal/), [Jocasta Nu](/agents/jocasta/), and [Mon Mothma](/agents/mothma/).
+
+The verdict was sharp. Zero of seven voted for unattended production deploys. Four seats ([Master Yoda](/agents/yoda/), [Mace Windu](/agents/windu/), [Mon Mothma](/agents/mothma/), and [Ki-Adi-Mundi](/agents/mundi/)) beat report-only Option C by `4` to `3` with Option A: diagnose and stage overnight, then wait for [The Wizard](/agents/wizard/) to ship by hand over coffee.
+
+<Aside type="caution" title="The Council Option A contract">
+Five mechanical limits govern every nightly run: zero child PII in telemetry, zero unattended deploys, a 30-day hard sunset with a mandatory Day 14 human review, an AST-enforced allowlist, and an independent reviewer from a second local model family.
+</Aside>
+
+| # | Gate | Mechanical enforcement | Verified state |
+|---:|---|---|---|
+| 1 | Zero-PII telemetry | `export_telemetry.py` emits counts and fault enums only; no transcripts, game titles, or sound queries | Dry-run on 190-turn ledger wrote `0600` counts-only JSON |
+| 2 | Two local families | `Muse-Glimmer-1.5-30B-MLX-4bit` (`:3301`) diagnoses; `Qwen4-35B-A3B-4bit-text` (`council-crm` via `:4040`) reviews with `x-sanctum-no-fallback: 1` | Live diagnosis took 19 s; attested `APPROVE` returned in 3.24 s |
+| 3 | AST and Luau guard | `guard.py` enforces exact allowlist, `<= 150` non-test LOC, zero deletions or exec bits, and `ast.dump()` diffs blocking aliases and monkey-patches | All 13 adversarial bypass vectors rejected (`e = eval`, `r = subprocess.run`, `HttpService`) |
+| 4 | Sunset and kill switch | Mandate expires in 30 days, flags Day 14 review, checks kill switches three times, and prunes unshipped branches after 7 days | Mandate active (`0600`); LaunchAgents loaded at `23:15` and `07:30` EST |
+| 5 | Human ship and undo | `ship.sh` re-verifies receipt, mandate, guard, and kill switch before `gateway.sh live`; `rollback.sh` restores gateway and kit in one command | Independent security review returned `APPROVE`; `gateway.sh try` green |
+
+This continues the restraint built into [One Door for a Young Game Director](/operations/2026-12-19-one-door-for-a-young-game-director/), [A Story Is Not a Storm](/operations/2026-12-25-a-story-is-not-a-storm/), and [The Brain Stays in Its Chair](/operations/2026-12-25-the-brain-stays-in-its-chair/). Fast local brains do the legwork; humans sign the release.
+
+## Waiting for a quiet desk
+
+When the parallel Roblox update landed on `main` with real terrain, Yoda visual self-review, and one-wish world polish, we built Atelier Da Vinci `0.8.3`. We bundled the Godot runtime, signed inside-out with Developer ID, received Apple notarization `Accepted`, stapled the ticket, passed `app.sh try`, installed `0.8.3` on the idle laptop, and synced the private mirror.
+
+Right then, the hub heard Alex start playing. Because a running `0.8.2` window shows a restart banner the moment `latest.json` advances, we held `app.sh live` and left his laptop and open Roblox Studio untouched.
+
+His saves already sleep safely in the Ark. The `0.8.3` bundle sits notarized, verified, and tied with amber cord on the drafting scale, waiting for his workbench to go quiet.
