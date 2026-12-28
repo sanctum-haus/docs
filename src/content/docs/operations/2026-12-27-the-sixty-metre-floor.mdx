@@ -1,0 +1,84 @@
+---
+title: "2026-12-27: The Sixty-Metre Floor"
+description: "How a 60-metre-thick 1535 forest floor turned into an invisible glass box around five acorns, and how a Carmack optimization pass cut 30% of draw calls for older MacBooks with zero shader changes."
+heroImage: "./images/hero-2026-12-27-sixty-metre-floor.png"
+heroPrompt: "A quiet autumn forest ridge on Mont-Royal at dusk: five small glowing amber oak acorns resting beneath an ancient crooked oak tree on a mossy stone ledge, while a tall translucent geometric glass barrier dissolves into fine silver dust particles along the rocky path in front of them, with the cold graphite silhouette of a winter city skyline and faint warm street grid far below in the valley. Wide 16:9 technical pencil sketch on dark charcoal paper, warm amber light on the acorns and oak bark, no people, no text"
+---
+
+import { Aside, Card, CardGrid, Steps } from '@astrojs/starlight/components';
+
+![Five warm amber acorns rest under an ancient crooked oak on a dark charcoal pencil sketch of Mont-Royal while a tall translucent glass barrier dissolves into silver dust along the stony path, overlooking a cold graphite winter skyline below](./images/hero-2026-12-27-sixty-metre-floor.png)
+
+A friend opened the [Mont-Royal game](/operations/2026-12-24-one-key-five-centuries/) and shifted into October 1535. He walked toward five oak acorns under the old tree. Fifty metres out, he hit empty air. No rock stood there, no fence, no trunk. Every step snapped him cleanly back.
+
+That same evening, another friend opened the game on an older MacBook. The fans roared. Retina pixels piled past 3 million per frame, and the mountain dropped to a slide show. Neither bug showed up on a fast Apple Silicon desk machine.
+
+## A floor tall enough to look like a cliff
+
+The collision check in `player.js` stops walkers from passing through tall closing doors or cliffs. Any solid box taller than 16 metres blocks movement on contact. It skips stairs, because stairs are floors.
+
+One object on the mountain broke that rule quietly. In 1535, the mossy fur ridge over the Camillien-Houde trench is a single flat floor collider. It spans 104 by 96 metres and extends 60 metres deep so nobody falls underneath it. Because it carried `slab: true` instead of `tag: 'stairs'`, the wall check saw a 60-metre cliff. It sealed the whole acorn clearing inside an invisible glass cube.
+
+Two smaller collision bugs rode beside it:
+
+<CardGrid>
+
+<Card title="Sloped ledges at low frame rates" icon="warning">
+
+The anti-tunneling check read flat box tops instead of each collider's sloped height. On a slower laptop taking wider steps per frame, gentle rock lips snapped the walker backward.
+
+</Card>
+
+<Card title="A staircase born at the origin" icon="puzzle">
+
+The 2029 oak staircase and bridge grew from scale 0.01 around world `(0, 0, 0)` instead of their own anchor. They swept in from 250 metres away and grazed the cliff midway down.
+
+</Card>
+
+</CardGrid>
+
+We updated `reach()` and `clear()` to skip `slab` floors and read sloped `at(x, z)` heights. That single change removes invisible floor walls across the whole mountain. We also rebuilt the oak staircase with a cantilevered top landing 3 metres clear of the rock face, and centered every outcome's growth pivot so each tree rises from its own soil.
+
+<Aside type="caution" title="A tall floor is still a floor">
+Deep collision slabs keep fast walkers from tunneling through terrain, so they are often thicker than a building. Any wall test that checks box height without asking whether the box is a floor will eventually seal off your best clearing.
+</Aside>
+
+## Profiling before cutting a single triangle
+
+Performance passes fail when you guess. Before changing a line of rendering code, we ran a headless Retina benchmark (`2304 x 1440`, `q=mid`) across four scenes: title lookout, council foyer, winter shift, and autumn ridge.
+
+The draw-call breakdown showed the waste immediately:
+
+1. **Tiny forest card batches:** Distant trees sat in 256 separate quads, firing up to 146 draw calls for fewer than 100,000 triangles.
+2. **Off-era geometry outside the dome:** The council foyer opens a 26-metre dome of 1535 inside winter 2029. The engine still drew 96 dual-era ground chunks, 18 far land meshes, and entire 1535 sites hundreds of metres away, only to discard every pixel in the shader.
+3. **Fragmented horizon points and empty meshes:** Far city lights spent 53 draw calls on 8x8 tiles, while empty instanced prop meshes stayed active in traversal.
+4. **Tier blind spots for older laptops:** Legacy Intel Iris, UHD, and Polaris MacBook GPUs either hit `high` with 4x MSAA HalfFloat buffers or ran `mid` at 1.6x pixel ratio with every-frame shadows. Startup `measure()` only shed passes when `msaa > 2`.
+
+## What the Carmack pass changed, with zero shader edits
+
+Zero GLSL changed. Precompiled shader packs stayed at 100% cache hit. Every win came from culling, batching, memory discipline, and honest tiers:
+
+| # | Scene (`q=mid`, 2304x1440) | Draw Calls | Triangles | GPU / CPU `post.render` |
+|---|---|---|---|---|
+| 1 | Title lookout | 613 -> 488 (-20.4%) | 1.98M -> 2.01M | 11.62 -> 10.87 ms / 2.57 -> 2.21 ms |
+| 2 | Council foyer | 700 -> 490 (-30.0%) | 2.43M -> 2.02M (-17.0%) | 11.57 -> 11.08 ms / 3.82 -> 3.21 ms |
+| 3 | Winter shift | 435 -> 362 (-16.8%) | 1.46M -> 1.47M | 7.89 -> 7.83 ms / 2.23 -> 1.95 ms |
+| 4 | Autumn ridge | 322 -> 275 (-14.6%) | 1.03M -> 1.06M | 7.98 -> 7.50 ms / 2.19 -> 1.86 ms |
+
+<Steps>
+
+1. **Exact dome and wave culling:** A shared `eraMask` helper tests each chunk, forest super-quad, site mesh, and far ring against the wave sphere. Off-era meshes outside the radius stay hidden, while the Lens stays untouched.
+
+2. **Proportional 2x2 forest super-quads:** Adjacent quads merge into 8x8 GPU batches with proportional round-robin interleaving. Distant `0.64` and `0.40` thinning stays uniform across all four quadrants, paired with ridge horizon culling.
+
+3. **Older MacBook tiers and 3-stage shedding:** Legacy Intel HD, UHD, Iris, and older discrete MacBook GPUs start on safe pixel ratios and half-rate shadows. Apple Silicon stays on `high`. When a slow laptop still struggles, `measure()` and `easier()` shed ambient occlusion, volumetric shafts, and post anti-aliasing in three stages, routing the main pass directly to screen when AA turns off.
+
+4. **VRAM and CPU frame pacing:** We freed an orphaned 4x MSAA normal-atlas renderbuffer after startup bake, halved lamp-pool render targets on `texLo` tiers (-12 MB VRAM), and capped per-frame city and landmark build budgets.
+
+</Steps>
+
+## Seeing every pixel before shipping
+
+We captured side-by-side frames of all four scenes, the fully shed fallback state, and the rebuilt staircase before releasing. One glance caught two support posts poking above the stair landing before a player ever saw them. Another proved that turning off post AA leaves a crisp image with no black screen.
+
+All 503 unit tests now pass directly on `main`, the live release script verified all 1,518 built files byte for byte on [roundtable.hackelaga.org](https://roundtable.hackelaga.org/game), and the autumn forest path to the five acorns now opens cleanly on every laptop in the room.
