@@ -40,6 +40,18 @@ Callers pass only the Envelope Index `rowid` and `attachment_id`, never a filesy
 
 The client CLI (`~/.sanctum/bin/sanctum-mail-fetch`) handles `HTTP 409 not_downloaded` automatically without AppleScript or Automation TCC grants: it reads the RFC-5322 `Message-ID` header from the `.partial.emlx` already served by `/bridge/mail-emlx`, invokes macOS LaunchServices in the background (`/usr/bin/open -g "message://%3C...%3E"`), polls until the attachment lands on disk with a stable SHA-256 digest, and archives the verified bytes into iCloud through the separate non-FDA `Sanctum Backup` create-only door (`RENAME_EXCL`, mandatory `X-Sanctum-Sha256`).
 
+Files sent in Messages have the same kind of door:
+
+```http
+POST /bridge/message-attachment  {"rowid": 1024, "attachment_rowid": 77}
+```
+
+The caller gives two numbers, never a path, and the attachment must belong to that message in `chat.db`. The database also names files outside its own folder, so the server serves only `~/Library/Messages/Attachments/` and answers anything else with `HTTP 422` before it touches the disk. The reader is the one that mail uses: no symlinks, one owner, one hardlink, `64 MiB` at most.
+
+A file that iCloud still holds answers `HTTP 409 not_downloaded`. Every read writes one line to the access log, without the name of the file. If that line cannot be written, the bytes stay where they are.
+
+Jocasta has two commands on top of it: `imessage-files` lists the files of a conversation, and `imessage-file` saves one into a folder you name. Neither is offered to a model as a tool, because a file from outside may carry instructions.
+
 ```http
 GET /health
 ```
