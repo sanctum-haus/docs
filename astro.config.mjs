@@ -429,6 +429,7 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2026-12-27: The Sixty-Metre Floor', slug: 'operations/2026-12-27-the-sixty-metre-floor' },
 								{ label: '2026-12-26: The Phone That Never Listened', slug: 'operations/2026-12-26-the-phone-that-never-listened' },
 								{ label: '2026-12-26: One Page Too Many, Thirty-Nine Too Few', slug: 'operations/2026-12-26-one-page-too-many-thirty-nine-too-few' },
 								{ label: '2026-12-25: A Story Is Not a Storm', slug: 'operations/2026-12-25-a-story-is-not-a-storm' },
