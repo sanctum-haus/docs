@@ -278,6 +278,7 @@ export default defineConfig({
 								{ label: 'The Resilience Doctrine', slug: 'architecture/resilience-doctrine' },
 								{ label: 'The Capacity Doctrine', slug: 'architecture/capacity-doctrine' },
 								{ label: 'Engineering Discipline', slug: 'architecture/engineering-discipline' },
+								{ label: 'Fifteen Laws for 3D Worlds', slug: 'architecture/aaa-world-laws' },
 								{ label: 'The Living Force', slug: 'architecture/living-force' },
 								{ label: 'R2D2 — Auto-Fix Supervisor', slug: 'architecture/r2d2' },
 								{ label: 'Kickstart Is Not a Heal', slug: 'architecture/kickstart-is-not-a-heal' },
