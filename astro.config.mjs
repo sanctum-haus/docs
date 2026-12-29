@@ -166,6 +166,7 @@ export default defineConfig({
 						{ label: 'Home Network', slug: 'guides/home-network' },
 						{ label: 'Diagnosing Your Network', slug: 'guides/diagnosing-your-network' },
 						{ label: 'Agent Browser', slug: 'guides/agent-browser' },
+						{ label: 'Sanctum Hands', slug: 'guides/sanctum-hands' },
 						{ label: 'Autoresearch', slug: 'guides/autoresearch' },
 						{ label: 'Gemma 4 Training', slug: 'guides/gemma4-training' },
 						{ label: 'Sanctum MLX Beta Quickstart', slug: 'guides/sanctum-mlx-beta-quickstart' },
