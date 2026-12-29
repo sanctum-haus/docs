@@ -1,0 +1,82 @@
+---
+title: Sanctum Hands
+description: Let an AI agent click and type in 1 Mac app, for 1 to 3 minutes, after your Touch ID. How to build it, use it, and switch it off.
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+![A robotic hand reaches through a brass ring and touches 1 glowing window under a glass bell, while a human hand holds the ring open beside an hourglass](./images/hero-sanctum-hands.png)
+
+An agent that may use your Mac can usually use all of it. **Sanctum Hands** turns that around. Nothing is allowed until your finger says so. Then it is 1 app, for a short time, with a log.
+
+The code is public: [sanctum-haus/sanctum-hands](https://github.com/sanctum-haus/sanctum-hands).
+
+## What your finger allows
+
+The Touch ID question says it in 1 sentence, for example: "Allow Sanctum Hands for 60 seconds in Safari, only on sanctum.run".
+
+- **Time:** 60 seconds, and never more than 180. The time starts after your finger.
+- **Apps:** Xcode, Mail, Notes, Safari and WhatsApp. The list is compiled into the app.
+- **Safari** is tied to 1 exact website. When the page leaves it, the permission ends.
+- **WhatsApp** is tied to 1 exact chat. When another chat is open, the permission ends.
+- **Password fields stay closed**, and so do the buttons that show a password.
+
+System Settings, password managers, terminals and Finder are refused, also after Touch ID.
+
+## Build and install
+
+You need a Mac with Touch ID, macOS 14 or newer, and Xcode 16 or newer.
+
+<Steps>
+
+1. Build it:
+
+   ```sh
+   git clone https://github.com/sanctum-haus/sanctum-hands
+   cd sanctum-hands
+   make test
+   make sign
+   ```
+
+2. Install it. This asks for your password, because the app belongs to root after that:
+
+   ```sh
+   bash scripts/install-hands.sh
+   ```
+
+3. Open System Settings, Privacy & Security, Accessibility, and switch on "Sanctum Hands".
+
+4. Check it:
+
+   ```sh
+   sanctum hands status
+   ```
+
+</Steps>
+
+## Use it
+
+```sh
+sanctum hands arm com.apple.Safari --host sanctum.run --ttl 90
+sanctum hands tree
+sanctum hands act @ax2 click
+sanctum hands disarm
+```
+
+`arm` asks for your finger. `tree` lists the parts of the window, each with a short name such as `@ax2`. `act` uses 1 of them. `disarm` ends the permission at once.
+
+<Aside type="caution" title="What it does not do">
+While a permission is open, each program of your account that can read the token can use it too, in the same app and until the same end. The [security page](https://github.com/sanctum-haus/sanctum-hands/blob/main/SECURITY.md) has all the limits.
+</Aside>
+
+## Switch it off
+
+```sh
+bash scripts/kill-hands.sh
+```
+
+This stops the app, takes its permission away, and removes its socket. It works also when Hands does not answer.
+
+From any terminal, `sanctum hands kill` does the same.
+
+The story of why Hands exists is in [Two Doors and a Touch ID Lease](/operations/2026-12-13-two-doors-and-a-touch-id-lease/). The 7 gates, in their exact order, are in [SPEC.md](https://github.com/sanctum-haus/sanctum-hands/blob/main/SPEC.md).
