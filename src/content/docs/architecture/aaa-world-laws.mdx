@@ -1,0 +1,84 @@
+---
+title: "Fifteen Machine-Checked Laws for 3D Worlds"
+description: "How a wall clip beneath Montreal pushed Sanctum to formalize fifteen Lean 4 theorems (AAA-1 to AAA-15) covering solid geometry, articulated avatars, zero-eval KTX2 textures, Rust/Wasm workers, WebGPU alignment, and the standalone sanctum-geo CLI."
+heroImage: "./images/hero-aaa-world-laws.png"
+heroPrompt: "Architectural cutaway of a subterranean Montreal limestone transit atrium beneath a pine-covered mountain ridge, glowing holographic geometric wireframe grid and emerald-teal coordinate contours meeting warm amber cavern light, obsidian stone backdrop, crisp isometric architectural artcraft, zero text"
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![Isometric architectural cutaway of a subterranean Montreal limestone transit atrium beneath a pine-covered mountain ridge, where emerald-teal coordinate contours meet warm amber cavern light against an obsidian backdrop](./images/hero-aaa-world-laws.png)
+
+A static teleport screenshot can make a hollow corridor look carved from granite. Walk forward for two seconds. Your shoulder slides clean through the stone.
+
+That exact breach happened beneath Mount Royal while we built the 1:1 underground transit concourse for Hackelaga. [The Wizard](/agents/wizard/) walked straight through a wall during a live playtest and set a clear bar. Never ship a 3D world whose solidity, anatomy, or runtime hygiene rests on trust alone. Every rule we fixed had to enter Lean 4 so every future world in the haus inherits the same floor.
+
+Fifteen theorems now live in `SanctumLaw.AaaWorld` (`formal/sanctum-law/SanctumLaw/AaaWorld.lean`, 48 `lake build` jobs, zero `sorry`, `[propext]` only, constructive witnesses axiom-free). They bind both Hackelaga's web engines and the Roblox worlds built in Atelier Creative Studio.
+
+## Solid geometry, living necks, and honest playtests (`AAA-1` to `AAA-9`)
+
+The first nine theorems pin physical truth and craft. No world ships with toy plastic surfaces, invisible barriers, or mannequins frozen from the collar up.
+
+- **Collision-boundary unity (`AAA-1` and `AAA-2`):** Every visible mesh takes one of four physical kinds (`solid`, `givesWay`, `loose`, `noBody`). Structural walls must collide with zero wall-to-SDF mismatch, clip depth at most `150` mm, ghost gap at most `350` mm, and foot sink at most `140` mm.
+- **Craft and GPU hygiene (`AAA-3` to `AAA-5`):** Real PBR materials with warm-versus-cold lighting contrast replace flat untextured walls. Neon stays strictly on accents. Loaded zones cap at `250,000` triangles and `14` draw-call meshes with zero shader refusals, one connected component, and a clean brand firewall.
+- **Anti-teleport proof (`AAA-6` and `AAA-7`):** Static renders never earn `AAA_VERIFIED`. Every release requires active movement wall testing with zero breaches plus player-eye visual inspection. Both engines share the exact same gate.
+- **Zero stiff necks (`AAA-8` and `AAA-9`):** Multi-joint spine, neck, and head gaze must keep cervical yaw authority within `35` to `85` degrees and pitch at least `25` degrees. Living idle breath, grounded foot IK, and anatomical joint limits lock the rest of the rig.
+
+## Five modern web runtime laws (`AAA-10` to `AAA-15`)
+
+Fast geometry still stalls a phone when an `8.2` MB script blocks parsing. Uncompressed textures burn `37` MB of VRAM. Worse, a modern GPU driver can reject a pipeline in total silence. After shipping Hackelaga's performance upgrade, we encoded all five web runtime defenses directly into `ModernWebAaaArtifact`.
+
+<CardGrid>
+
+<Card title="Code-split entry and lazy worlds (AAA-10)" icon="rocket">
+
+Monolithic scripts starve mobile parsers. `AAA-10` requires ESM code-splitting (`esbuild splitting: true`) with an initial entry chunk of at most `4,500` KB and off-title worlds, crypts, and chapters deferred on demand. Hackelaga's entry dropped from `8,387` KB to `3,281` KB, deferring `1,512` KB across `10` lazy chunks.
+
+</Card>
+
+<Card title="Zero-eval KTX2 under strict CSP (AAA-11)" icon="approve-check">
+
+Fourteen-layer Basis Universal KTX2 texture arrays (`BC7` on desktop and Apple Silicon, `ASTC 4x4` on iOS) cut material VRAM `4.0x` from `37.32` MB to `9.34` MB and remove Canvas slicing. Under strict CSP (`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'`), Three.js `basis_transcoder.js` threw `EvalError` from Embind's `new Function` hooks. A build-time patch (`scripts/patch_basis_csp.mjs`) replaces those two sites with pure closures. `'unsafe-eval'` stays banned.
+
+</Card>
+
+<Card title="Off-main-thread Worker plus Rust/Wasm (AAA-12)" icon="setting">
+
+Heavy binary unpacking belongs off the UI thread. A two-worker pool runs our `30` KB zero-dependency Rust kernel (`hk_core.wasm`) over zero-copy `Transferable` buffers. That accelerates `121` animation clips `9.55x`, hero mesh unpacking `4.60x`, and `50,000` RESO SDF queries `3.93x`, while cutting main-thread Wasm heap `57%` with a bit-exact JS fallback.
+
+</Card>
+
+<Card title="4-byte WebGPU alignment and SW boot (AAA-13 to AAA-15)" icon="laptop">
+
+Dawn and Metal rejected `Int8x3` hero normals in silence because `arrayStride = 3` is not divisible by `4`. `AAA-13` mandates `vertexBufferStrideBytes % 4 = 0`, zero uncaptured GPU errors, and automatic WebGL 2 fallback alongside `4,096` WGSL compute particles and `2,048` frustum-culled instances (`0.35` to `0.85` ms/frame). `AAA-14` defers off-title fetches and caches immutable assets via `/sw.js`. Repeat loads drop by `833` ms.
+
+</Card>
+
+</CardGrid>
+
+<Aside type="caution" title="Never relax Content Security Policy for a third-party transcoder">
+When a browser blocks a worker with `EvalError`, adding `'unsafe-eval'` trades away your strongest XSS boundary. Strip dynamic code generation at build time. Verify every release behind production security headers.
+</Aside>
+
+## Standalone geospatial codec (`sanctum-geo`)
+
+Three consumers needed the same compact coordinate container: Hackelaga, `threejs-lab`, and Creative Studio GIS imports. We promoted the Schema v2 binary codec into `~/.sanctum/bin/sanctum-geo` (`~/.sanctum/tools/sanctum-geo/sanctum_geo.py`). Zero external packages are required.
+
+| # | Command | What it enforces or produces |
+|---:|---|---|
+| 1 | `sanctum-geo doctor` | Verifies `EPSG:4326` to `EPSG:2950` round-trip error (`0.16` mm), CRC32 self-test, and brand firewall |
+| 2 | `sanctum-geo verify --strict <file.bin>` | Fail-closed check on `48`-byte header, IEEE `802.3` CRC32, Int16 bounds, single component (`AAA-5`), and zero denied brands |
+| 3 | `sanctum-geo inspect <file.bin>` | Reports magic (`RESO` or `SGEO`), projection, bounding box, node/edge/hall/portal counts, and CRC32 |
+| 4 | `sanctum-geo pack <in.geojson> -o <out.bin>` | Quantizes WGS84 features to decimetre Schema v2 raw-deflate binaries for web or studio consumers |
+| 5 | `sanctum-geo export-geojson <file.bin> -o <out.geojson.gz>` | Writes deterministic (`mtime=0`) ODbL 1.0 WGS84 GeoJSON back to open GIS tools |
+
+```bash
+# Verify Lean proofs, official geo CLI, and live production endpoints
+cd ~/.sanctum/formal/sanctum-law && lake build
+sanctum-geo doctor
+sanctum-geo verify --strict ~/Projects/hackelaga-roundtable/assets/v4/mont/reso.bin
+```
+
+These formal gates pair directly with [Engineering Discipline](/architecture/engineering-discipline/), the overnight verification pipeline in [The Studio That Stages Until Morning](/operations/2026-12-28-the-studio-that-stages-until-morning/), and the haus test harness in [The 130 Tests That Nobody Had Started](/operations/2026-12-25-the-130-tests-that-nobody-had-started/).
+
+Now the granite beneath Mount Royal is solid on every axis: geometry stops the shoulder, Lean guards the shader pipeline, and every coordinate line in the dark carries a proof before it ever meets a player.
