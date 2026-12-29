@@ -1,0 +1,78 @@
+---
+title: "2026-12-29: The Five-Minute Blind Spot"
+description: "How a ten-minute OAuth mirror outran its own five-minute refresh buffer, cried wolf on a healthy subscription proxy, and led us to pin three nightly load flakes before the next test run."
+heroImage: "./images/hero-2026-12-29-the-five-minute-blind-spot.png"
+heroPrompt: "Wide 16:9 hand-drawn silver-graphite technical pencil sketch on deep charcoal-slate drafting paper (#0D1017), with generous quiet dark negative space. Center-left: an exposed precision mechanical watch escapement with a brass notched ratchet wheel and a fine steel pawl cleanly locked into a widened safety notch, illuminated by one crisp localized electric-teal luminous arc along the outer rim of the ratchet wheel. Right third: a small hinged brass-framed inspection mirror tilted at 45 degrees beside three slender brass plumb-bobs hanging perfectly still and aligned above a flat stone spirit-level block, catching one subtle warm amber highlight on the plumb-bob tips. Fine graphite crosshatching, crisp silver linework, museum-grade technical drafting feel. Strictly zero text, zero letters, zero words, zero numbers, zero clock numerals, zero logos, no people, no hands, no faces."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![Silver-graphite technical pencil sketch on dark slate of a brass watch escapement with a steel pawl locked into a widened teal-lit safety notch, beside a tilted inspection mirror and three still brass plumb-bobs suspended over a stone spirit level](./images/hero-2026-12-29-the-five-minute-blind-spot.png)
+
+A mirror that refreshes every ten minutes cannot guard a lock with a five-minute fuse. The math is simple. Yet it sat quietly inside our OAuth sync daemon for weeks before ringing a critical alarm across the haus.
+
+[The Wizard](/agents/wizard/) forwarded the red alert and asked one direct question. Had Claude Code fallen off the Max subscription onto a metered API, or was the watchdog blaming the wrong gear?
+
+Nothing leaked. The meter stayed at `$0.00`, `proxyd` never dropped a beat, and the probe went green by itself five minutes later. The fault lived between two clocks.
+
+## How a healthy token looked revoked
+
+Live Claude Code sessions read their OAuth bearer straight from macOS Keychain and send it through `proxyd` on port `4040`. The synthetic canary in `proxy-route-e2e.py` needs a bearer too. It reads a disk mirror at `~/.sanctum/credentials/anthropic-token`, refreshed by `haus.sanctum.token-refresh` every `600` seconds.
+
+One constant broke the chain: `BUFFER=300000` (five minutes) inside `sanctum-token-refresh.sh`. Whenever an eight-hour token had five to ten minutes left, the script logged `Token valid`, wrote that doomed bearer to disk, and went back to sleep.
+
+Sixty seconds later, the CLI crossed its own five-minute mark. It rotated Keychain to a fresh eight-hour token, and Anthropic revoked the old bearer at once. For nine full minutes, the disk mirror held a corpse.
+
+Right inside that gap, `proxyd-sentinel` ran its six-hour probe. The first check (`claude-fable-5-2`) passed through the local `:3456` bridge, which spawns the CLI and reads live Keychain. The second (`claude-opus-5`) read the stale mirror and caught HTTP `401` (`OAuth access token has been revoked`). The sentinel fired the same critical alarm we built in [The Binary That Came Back](/operations/2026-09-11-the-binary-that-came-back/), accusing the proxy of leaking off the subscription. Old logs showed the exact same nine-minute footprint twenty-two days earlier.
+
+<Aside type="caution" title="A buffer shorter than its poll interval is a scheduled race">
+If a job ticks every ten minutes and only refreshes inside the final five minutes, half of all expirations fall into a blind gap. Worse, overwriting a credential file with shell redirection briefly truncates it to zero bytes for any concurrent reader.
+</Aside>
+
+We closed all three seams in `d58af9b`:
+
+1. **Twenty-minute buffer and atomic writes:** `sanctum-token-refresh.sh` now refreshes with `BUFFER=1200000` (twice its poll interval, well ahead of the CLI's five-minute threshold) and updates `~/.sanctum/credentials/anthropic-token` and its JSON metadata via temp-file `mv -f`.
+2. **Pre-probe sync and single retry:** `proxy-route-e2e.py` syncs the mirror before authenticated probes. If Keychain rotates mid-run, it lets the stale `401` audit line flush, snapshots a fresh audit offset, and retries once only when the bearer changed. Real auth outages still fail loudly with HTTP `401`.
+3. **Honest alarm titles:** `proxyd-sentinel.sh` now labels pure HTTP `401` failures `proxyd e2e: Claude Max OAuth authentication failed (401)` instead of crying routing leak.
+
+Both live tool-surface probes passed at `$0.00000`. Four new regression tests landed straight into the master runner so [The 130 Tests That Nobody Had Started](/operations/2026-12-25-the-130-tests-that-nobody-had-started/) stays green.
+
+## Three nightly tests that flaked under load
+
+Minutes later, [The Wizard](/agents/wizard/) dropped the morning test digest onto the bench. Three green suites had turned red overnight. Each one came down to timing or drift.
+
+<CardGrid>
+
+<Card title="Thirteen subshells vs one timer" icon="warning">
+
+`test-claude-vault-digest.sh` runs thirteen groups at once. Its hung-peer check tests a one-second timeout against a `sleep 15` stub, yet hit `3,786` ms against a `3,500` ms cap under overnight CPU contention. Raising the ceiling to `6,500` ms keeps more than 2x margin against a true hang.
+
+</Card>
+
+<Card title="One second of budget for a two-second tick" icon="setting">
+
+`test-free-sub-gemini-cadence.sh` tested the `900`-second interval with a live clock `899` seconds back. Under overnight load, each tick averaged `1.8` seconds and crossed `900` before Python read the stamp. An optional `AGY_CHAT_PROBE_NOW` clock seam made the `899` vs `901` edge exact at any load.
+
+</Card>
+
+<Card title="A swallowed error and a grown kernel" icon="approve-check">
+
+`test-sanctum-law.py` ran `sanctum-law verify-live --json` with `check=True`, hiding the JSON errors on failure. Live re-run passed all `1,477` checks and caught a new break ahead of the next bell: four shorthand doctrine words pushed compiled host kernels to `1,675` to `1,687` bytes against an old `1,600`-byte cap.
+
+</Card>
+
+</CardGrid>
+
+We landed all three repairs in `f4ced97`. `test-sanctum-law.py` now prints parsed Lean errors on failure and enforces a `1,800`-byte kernel cap. Every suite ran green before the overnight bell.
+
+| # | Suite or gate | Before | Fix | Verified live |
+|---:|---|---|---|---|
+| 1 | `proxy-route-e2e.py` (`claude-code`) | False `401` during CLI rotation window | `20` min buffer, atomic sync, single fresh-offset retry | `2/2` PASS (`$0.00000`), `4/4` unit tests |
+| 2 | `test-claude-vault-digest.sh` | `FAIL hang: 3786 ms` under parallel load | Ceiling raised to `6,500` ms against `15,000` ms stub | `61/61` passed (`1,617` ms live) |
+| 3 | `test-free-sub-gemini-cadence.sh` | `FAIL 899 s: chats=1` on slow ticks | Optional `AGY_CHAT_PROBE_NOW` clock seam | `21/21` passed (`5/5` re-probe) |
+| 4 | `test-sanctum-law.py` | Opaque `CalledProcessError`; `1,686` B exceeded `1,600` B | Surface JSON `errors`; raise kernel cap to `1,800` B | `16/16` passed (`1,477` live checks) |
+| 5 | Haus test ratchets | New test files must register and keep secrets off argv | Registered in `run-all.sh`; zero new argv secret calls | `12/12` started, `47/47` PQC, `23/23` argv |
+
+This builds directly on the OAuth convergence work in [OAuth Refresh JSON Migration and Daemon Convergence](/operations/2026-09-17-oauth-refresh-payload-and-daemon-convergence/) and the sibling nightly discipline in [The Studio That Stages Until Morning](/operations/2026-12-28-the-studio-that-stages-until-morning/).
+
+A wider notch on the escapement keeps the mirror ahead of the key, and pinned clocks keep the plumb-bobs still even when the whole workbench shakes at night.
