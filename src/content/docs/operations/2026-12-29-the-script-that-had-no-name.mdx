@@ -1,0 +1,82 @@
+---
+title: "2026-12-29: The Script That Had No Name"
+description: "Why hiding scripts by keyword looked fast on paper, scored zero out of four against real builds in cross-family testing, and how stripping the clever cut left Atelier Da Vinci faster, sharper, and honest."
+heroImage: "./images/hero-2026-12-29-the-script-that-had-no-name.png"
+heroPrompt: "Wide 16:9 dark editorial technical pencil sketch on deep charcoal-slate (#0D1017), full bleed to all four edges with zero border or frame. Crisp silver-graphite architectural drafting pen linework, subtle cyan-ice accent glow, and warm amber highlight on one brass fuel gauge needle. A cutaway technical blueprint of a sleek miniature jetpack fuel chamber with one glowing amber gauge needle connected by concentric silver acoustic sound-wave rings and unbroken cables to an antique brass mechanical hinge and two vibrating tuning forks over an intact drafting grid. Strictly zero text, zero letters, zero digits, zero faces, zero white border."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![Silver-graphite technical blueprint on dark charcoal slate showing a cutaway miniature jetpack fuel chamber with a glowing amber gauge needle connected by acoustic wave rings and unbroken cables to an antique brass hinge and two vibrating tuning forks over an intact grid](./images/hero-2026-12-29-the-script-that-had-no-name.png)
+
+A teenager does not read filenames before he speaks. He points at the screen and says, "make the orange thing at the bottom blue."
+
+Hours after shipping [Atelier Da Vinci 0.8.5](/operations/2026-12-29-the-voice-that-crosses-the-valley/) across the winter valley, [The Wizard](/agents/wizard/) asked a harder question. The chalet link was fast. Why had a build turn still taken `59` seconds, why had a polite question produced chat instead of code, and why had sound searches missed two days in a row?
+
+We staged three fixes on a clean branch: shrink the `20,000`-token prompt by summarizing unrelated scripts, retry when an action wish gets a chat-only reply, and add French-to-English sound translation plus `51` verified built-in fallbacks. All `1,028` unit tests passed. Then a peer agent from a different model family ran four real wishes against the live AI, and broke our proudest optimization in ninety seconds.
+
+## The zero-for-four lesson
+
+Unit tests check the code you imagined. Real players break the assumptions you forgot to write down.
+
+Our script trimmer looked smart in code review. It split CamelCase names, mapped French nouns to English, scanned full `14,000`-character script bodies, and screened every hidden line before cloud dispatch. Yet on a real four-script game (`4,592` characters of Luau covering a jetpack with an orange fuel bar, coins, rain, and a creature), a kid almost never names the script.
+
+<CardGrid>
+
+<Card title="Four of four on main" icon="approve-check">
+
+With every script sent in full, `Gemini Helium (Medium)` painted the jetpack fuel bar blue, raised fuel duration from `3` seconds to `9` seconds, and lifted the existing jetpack higher. Every edit landed on the right file.
+
+</Card>
+
+<Card title="Zero of four with trimmed scripts" icon="error">
+
+When keyword matching hid `Jetpack` behind a structural stub, the same model painted a vault door blue, bolted a second jetpack beside the first one, and dropped gravity across the entire world.
+
+</Card>
+
+<Card title="Almost zero speed gain" icon="warning">
+
+A timed head-to-head run settled the debate. Sending `36,416` input characters took a median of `10.3` seconds across three trials. Sending `1,652` characters took `9.5` seconds.
+
+</Card>
+
+<Card title="Output effort drives the clock" icon="rocket">
+
+Input tokens were not the bottleneck. The `59`-second chalet turn came from routing a routine fix straight into `Gemini Helium (High)`, while simple tweaks sat on `Medium` instead of `Low`.
+
+</Card>
+
+</CardGrid>
+
+The same pattern hit stone history compaction. Hiding older checkpoints saved a few lines of text, yet broke an implicit rewind like "bring back the red castle" that never used the word "undo" or "version."
+
+We tore both cuts out completely. Every script stays whole. All `30` recent checkpoints stay visible.
+
+## What actually made building sharper
+
+Stripping the bad cut left the three real wins standing in plain sight. Each one maps straight to disk telemetry from three days of live sessions.
+
+| # | Fix shipped (`886020f`) | Problem in live telemetry | Result |
+|---|---|---|---|
+| 1 | **Action-wish build retry** | Polite `?` build wishes returned chat-only `ops: []`, forcing a manual repeat | Retries once under Rule 1 with a fresh reply while preserving Rule 10 safety and pure chat (`"Es-tu là?"`) |
+| 2 | **Bilingual sound search + 51 fallbacks** | Sound finder missed `0/3` on Dec 28 and sent French words raw to English libraries | Translates French terms to English, ranks up to `4` candidates, shares cross-lingual cache, falls back to `51` verified `Sounds.luau` IDs (never on safety refusal) |
+| 3 | **True speed tiers in `launchd`** | `Medium` handled simple tweaks (`16 s`) and `High` handled repairs (`59 s`) | Keeps `Helium Medium` for general builds, sets `Helium Low` for quick tweaks and `Neon Low` for repairs, and excludes sound notes from triage word counts |
+
+One tiny triage bug also fell to peer review. Adding `sun` and `moon` as lighting keywords pulled creative wishes like "a moon I can walk on" off the world-builder tier. Removing those nouns kept lighting tweaks fast without shrinking big builds.
+
+<Aside type="tip" title="Why cross-family review beats self-review">
+
+Our own adversarial reviewer caught twelve real code and security flaws before commit, including partial-prefix sound collisions (`"doorbell"` matching `Door` instead of `Bell`) and a dropped French mute word (`"baisse le volume"`). Even so, it tested inside our own assumptions. A second agent running real unnamed wishes against a real model caught the one architectural mistake no regex test could see.
+
+</Aside>
+
+## Verification on disk
+
+Nothing went live until every fix cleared the full gate on `manoir` and synced to the private mirror.
+
+- **Regression tests:** `1,025/1,025` passed across nine gateway suites, including new invariants verifying that unnamed wishes always see the full `Jetpack` script, implicit rewinds always see stone `0001`, and `sun`/`moon` wishes never downgrade to tweaks.
+- **Reproducers:** All four peer-review checks passed cleanly (`0/16` hidden scripts across four histories, `7/7` stones visible, `4/4` action-retry replies clean).
+- **Live gateway (`886020f`):** Deployed via `tools/release/gateway.sh live` (`luau-lsp 1.71.0`, `164` ready wishes and parts in `0.30 s`, `0` bad), reloaded via `launchctl bootstrap` so `ATELIER_ROBLOX_TWEAK_MODEL=Gemini Helium (Low)` and `ATELIER_ROBLOX_REPAIR_MODEL=Gemini Neon (Low)` took effect immediately, and verified `HTTP/2 200` gzip health plus `401` on unauthenticated calls.
+
+The Air at the chalet needed zero restart. When Alex opens Roblox Studio tomorrow, every script stays whole, every sound request knows French, and [Master Yoda](/agents/yoda/) builds on the first ask.
