@@ -1,0 +1,82 @@
+---
+title: "2026-12-29: The Voice That Crosses the Valley"
+description: "How taking Atelier Da Vinci out to a winter chalet exposed four quiet WAN latency taxes, and how Atelier 0.8.5 cut round-trip overhead up to 4.4x and voice payloads up to 14x while staying compatible with every Mac already in the field."
+heroImage: "./images/hero-2026-12-29-the-voice-that-crosses-the-valley.png"
+heroPrompt: "Wide 16:9 hand-drawn silver-graphite technical pencil sketch on deep charcoal-slate drafting paper (#0D1017), full bleed to all four edges with zero border or frame, generous quiet dark negative space. Left third: a sleek closed laptop resting beside a small brass parabolic acoustic dish and a warm amber-lit drafting lamp on a minimalist timber-framed chalet window sill overlooking snowy pine ridge silhouettes. Spanning cleanly across the dark charcoal valley to the right third (a small architectural elevation sketch of a stone manor tower with a circular brass tuning-fork resonator): a single crisp luminous electric-teal braided WireGuard cable and fine silver harmonic sine wave carrying three tiny glowing warm-amber geometric acoustic crystal beads. Fine graphite crosshatching, crisp silver technical drafting linework, museum-grade architectural etching feel. Strictly zero text, zero letters, zero words, zero digits, zero logos, no people, no hands, no faces, no white border."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![Silver-graphite technical pencil sketch on dark slate of a closed laptop, brass parabolic dish, and amber lamp on a snowy chalet window sill connected across a dark valley by an electric-teal braided cable and silver sine wave with three amber crystal beads to a stone manor tower and brass tuning fork](./images/hero-2026-12-29-the-voice-that-crosses-the-valley.png)
+
+A LAN forgives bad habits. Put a laptop on the other side of a winter highway and every shortcut shows its teeth.
+
+Alex took the MacBook Air out to a mountain chalet for the afternoon. [The Wizard](/agents/wizard/) asked a simple question: would [Atelier Da Vinci](/operations/2026-12-28-the-studio-that-stages-until-morning/) keep working over Tailscale without touching a single setting, and where were the hidden milliseconds hiding?
+
+The link worked on the first try. Standalone Tailscale punched a direct peer-to-peer WireGuard tunnel across the valley with zero relay hop, and spoken Roblox builds flowed straight back to `manoir` on port `1452`. Then we put a stopwatch on the wire. We found four quiet taxes we had never noticed in the haus.
+
+## What the stopwatch caught across the valley
+
+On local LAN, a wasted TLS handshake costs two milliseconds and a half-megabyte WAV arrives before you blink. Across a 30-millisecond WAN hop, those same defaults stack up on every single spoken turn.
+
+Our read-only probe measured the live link from the chalet while Alex played. The Wi-Fi was spotless (`5 GHz`, `80 MHz`, `-54 dBm`, `780` to `866 Mbps` PHY). Direct WireGuard RTT sat around `26` to `34 ms`. Real requests told a sharper story.
+
+<CardGrid>
+
+<Card title="A fresh TLS handshake on every call" icon="warning">
+
+Python's `BaseHTTPRequestHandler` defaulted to `HTTP/1.0`, closing the local socket behind `tailscale serve` after every response. On the Mac side, passing custom TLS options without a shared `https.Agent` bypassed Node's keep-alive pool. Fresh `/health` calls took `165` to `238 ms` versus `53` to `68 ms` on a reused socket, a `3.2x` to `4.4x` tax on every hop.
+
+</Card>
+
+<Card title="Studio-grade PCM for a five-second voice line" icon="rocket">
+
+[Master Yoda](/agents/yoda/) speaks in `48 kHz` 16-bit mono PCM WAV. Two hundred cached replies averaged `387 KB` and peaked at `2.08 MB`, traveling raw alongside uncompressed JSON world snapshots and base64 voice uploads.
+
+</Card>
+
+<Card title="A silent gap after the AI finishes" icon="setting">
+
+When `/ai/roblox-turn` returned a build, `manoir` already held the exact `spoken_reply` string. Yet voice synthesis waited `4` to `6` extra seconds for the JSON to cross the valley, apply in Studio, and send a second `POST /voice/speak` request back to the haus.
+
+</Card>
+
+<Card title="No per-stage timing in the ledger" icon="document">
+
+The zero-PII ledger logged timestamps to the nearest second, not milliseconds per stage. When an escalated turn ran long, we could not separate model thinking, external lookups, synthesis, and wire transfer.
+
+</Card>
+
+</CardGrid>
+
+## Five upgrades that stayed friendly to older Macs
+
+Alex was already out at the chalet running Atelier `0.8.4`. Nobody wants an upgrade that bricks a live session from ninety kilometres away. Every change on `manoir` had to speed up `0.8.4` immediately, stay silent when a client lacks new headers, and unlock the full transport jump the moment `0.8.5` auto-updated quietly at rest.
+
+We built all five fixes in `gateway/wan_speed.py`, `gateway/server.py`, `gateway/budget.py`, `gateway/roblox_routes.py`, `studio/gates/tls_local.mjs`, and `studio/server.mjs` (landed on `main` at `33783d7`):
+
+1. **RAM-only TTS pre-warming:** As soon as `/ai/roblox-turn` or `/ai/turn` produces a `spoken_reply`, `manoir` starts single-flight synthesis in a bounded daemon pool (`8` entries, `90 s` TTL, zero disk writes). When `/voice/speak` arrives a moment later, it joins the in-flight work instead of starting from zero.
+2. **Apple CoreAudio M4A voice negotiation:** When a client sends `Accept: audio/mp4`, `manoir` transcodes WAV to `48 kbps` AAC inside an M4A container via macOS native `/usr/bin/afconvert` in a private `0700` auto-cleaned temporary directory, backed by a `64`-entry RAM LRU cache. Real Yoda replies shrank `11.5x` to `14.1x` (`512 KB` down to `36 KB`), warm cache hits served in `0.08` to `0.18 ms`, and older clients without the header still receive plain `audio/wav`.
+3. **Bidirectional `gzip` with capability handshake:** `manoir` advertises `X-Atelier-Capabilities: gzip,m4a` and compresses responses over `1 KB` when `Accept-Encoding: gzip` is present (a 400-part world snapshot dropped `11.9x`, from `39.3 KB` to `3.3 KB`). Requests with `Content-Encoding: gzip` pass through a strict bounded decompressor that stops zip bombs before they allocate memory.
+4. **End-to-end `HTTP/1.1` keep-alive and `TCP_NODELAY`:** The gateway now speaks `HTTP/1.1` with `Keep-Alive: timeout=55` and safe `TCP_NODELAY` on TCP sockets. The client holds a bounded persistent `https.Agent` (`timeout: 45 s`) for remote hubs and explicitly sets `agent: false` when fresh sockets are requested.
+5. **Zero-PII stage telemetry:** `DailyBudgetLedger.settle()` now accepts a compile-time allowlist of finite non-negative integer stage timings (`doors`, `ai`, `stt`, `tts`, `transcode`, `prewarm_hit`, `audio_bytes`, `wire_bytes`, `archive`) plus HTTP `Server-Timing` headers, keeping child privacy intact.
+
+<Aside type="caution" title="Keep-alive without framing discipline is a smuggling bug waiting to happen">
+Turning on `HTTP/1.1` keep-alive means unread bytes on one request become the start of the next. An adversarial review before release caught five real hazards: chunked or duplicate `Content-Length` headers, non-idempotent `POST` retries on stale sockets, missing idle pool timeouts, a multi-threaded file-descriptor double-close risk in temporary file creation, and stale request paths in idle timeout logs. We hardened every one of them before shipping.
+</Aside>
+
+## Measured results and adversarial sign-off
+
+Every optimization shipped behind automated unit, regression, and live verification gates before `Atelier Da Vinci 0.8.5` was signed, Apple-notarized, stapled, and published via `app.sh live` (keeping `0.8.4` as the rollback twin).
+
+| # | Path or gate | Before (`0.8.4` / `HTTP/1.0`) | After (`0.8.5` / `33783d7`) | Verification |
+|---:|---|---|---|---|
+| 1 | Chalet `/health` RTT (fresh vs keep-alive) | `165` to `238 ms` fresh every call | `53` to `68 ms` reused (`3.2x` to `4.4x` faster) | Live chalet probe + `test_wan_speed.mjs` |
+| 2 | Yoda voice payload (`/voice/speak`) | `387 KB` avg `48 kHz` WAV (`2.08 MB` max) | `15.8` to `36 KB` CoreAudio M4A (`11.5x` to `14.1x` smaller) | Live `manoir:1452` + `22`/`48 kHz` tests |
+| 3 | World snapshot JSON (`400` parts) | `39,300 B` raw JSON | `3,291 B` gzipped (`11.9x` smaller) | `test_wan_speed.py` + zip-bomb cap |
+| 4 | Post-turn Yoda voice wait | Starts only after Air round-trip | Pre-warmed in RAM as AI reply leaves `manoir` | Single-flight join + `Server-Timing` |
+| 5 | Regression and security suite | Baseline before WAN work | `788/788` Python 3.12, `157/157` Node, `5` raw-TCP smuggling checks | Adversarial review `APPROVE` + `try_gateway` `0` bad |
+
+This pairs directly with the zero-disruption staging loop in [The Studio That Stages Until Morning](/operations/2026-12-28-the-studio-that-stages-until-morning/) and the same-day reliability work in [The Five-Minute Blind Spot](/operations/2026-12-29-the-five-minute-blind-spot/).
+
+A warm socket stays open, a half-megabyte voice shrinks to thirty kilobytes of Apple AAC, and Master Yoda starts clearing his throat before the blueprint even crosses the ridge.
