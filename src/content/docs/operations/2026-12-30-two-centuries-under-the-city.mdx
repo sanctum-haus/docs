@@ -1,0 +1,70 @@
+---
+title: "2026-12-30: Two Centuries Under the City"
+description: "How an overnight telemetry pass revealed that Hackelaga's underground stealth chapter spent 99.4% of play in one century, why full-HUD captures caught three invisible layout overlaps, and how a 32-degree camera ceiling cured four portrait floor-stares."
+heroImage: "./images/hero-2026-12-30-two-centuries-under-the-city.png"
+heroPrompt: "Wide 16:9 dark editorial technical pencil sketch on deep charcoal-slate (#0D1017), full bleed edge-to-edge with zero border or frame. Crisp silver-graphite architectural drafting pen linework, restrained cyan-ice (#2FE0FF) temporal shockwave arc down the center, and warm amber-gold (#FFB84A) highlights. An atmospheric architectural split-section cutaway of an underground pedestrian corridor beneath a city: the left half shows modern glass-and-steel gallery arches with delicate security laser sightlines and an octagonal vault pedestal; the diagonal luminous shockwave transforms the right half into an ancient vaulted rough-hewn limestone karst cavern with exposed stone strata, quiet rippling subterranean water, and a single warm golden glowing sphere floating free beneath an open stone oculus skylight. Strictly zero text, zero letters, zero numbers, zero digits, zero faces, zero white border."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![Silver-graphite architectural cutaway on charcoal slate showing a modern underground glass gallery with laser lines on the left split by a luminous cyan-amber wave into an ancient limestone cavern with a warm glowing sphere floating free on the right](./images/hero-2026-12-30-two-centuries-under-the-city.png)
+
+A stealth mission built around time travel used its time button once.
+
+Twenty-nine overnight measurement lanes ran across all seventeen chapters of Hackelaga. By morning, [The Wizard](/agents/wizard/) and the council had two stubborn numbers on the table. First, the underground infiltration chapter `Sous la ville` spent `99.4%` of play in `2029` (`0.22` shifts per minute), pressing `SHIFT` only at the final exit. Second, across fifty-one camera runs on three screen sizes, four portrait floor-stares survived on foot, pitching the lens as steep as `dir.y = -0.93`.
+
+Zero unit tests failed. Both flaws hid until robots actually played the game.
+
+## Why 1535 stayed locked outside the tunnels
+
+Inside the Montreal underground network (`src/v4/mont/reso.js`), `Mont.turn(0)` always called `liftTo1535()`. In free roam, that behavior fits the world. Five metres under downtown Montreal in `1535`, there was no concrete mall, only soil and sky, so `SHIFT` lifts the hero straight onto the sunlit surface.
+
+In strict stealth, that lift broke the loop. Ejecting to the surface ended the corridor run, so GH0S7 could never slip between `1535` and `2029` past cameras, lasers, wet terrazzo floors, and patrolling sentinels. Worse, the `1535` geometry pack in `reso_kit.js` held only a thin stone floor strip. Without walls or a ceiling, shifting underground would have exposed raw black void.
+
+<CardGrid>
+
+<Card title="Watertight 1535 karst cavern" icon="layers">
+
+Extended `pk35` in `src/v4/mont/reso_kit.js` across shallow galleries, elbows, and hubs with clipped limestone walls, ceilings, and floor slabs while leaving the Place Ville Marie oculus open to the sky. Subterranean uniforms (`uSunA`, `uAmbA`, `uFogA`) restore cleanly on exit.
+
+</Card>
+
+<Card title="Earned phase-slip tension" icon="shield">
+
+Placed five karst fracture pockets across Sectors 1, 2, and 3 (`src/v4/story/missions/reso.js`, `src/v4/story/stealth.js`). Shifting to `1535` dissolves `2029` lasers, cameras, wet floors, and patrol vision while draining `28` energy per second (`14` inside a fracture), forcing a timed return to `2029`.
+
+</Card>
+
+<Card title="Live Fantôme status and finale payoff" icon="star">
+
+Added a live zero-detection pill (`.hk-st-ghost`), repaired the result-card kicker mismatch in `src/v4/ui/stage.js`, and wired a glowing cyan-gold Ghost Prism keepsake, GH0S7 feast lines, and receipt row into `src/v4/story/missions/finale.js`.
+
+</Card>
+
+</CardGrid>
+
+Deep `-70 m` bedrock under Mount Royal still refuses `1535`. Once the thirty-second liberation upload completes under Place Ville Marie, `canLift1535` unlocks the classic sunlit surface escape.
+
+## Three invisible HUD bugs caught by real pixels
+
+The first headless robot pass looked spotless. All three viewports (`1280x720`, `402x714`, `756x331`) finished with `0` resets, `5` subterranean shifts, and `0` console errors. On the stripped test harness (`src/v4/dev/story.js`), every frame seemed clear.
+
+Full-UI captures (`src/v4/dev/full.js`) broke that illusion in five seconds. The bottom-left stealth strip sat directly over GH0S7's vitals bar. The top-right `FANTÔME` pill overlapped the `2029` rating badge, and standalone SVG action icons rendered as solid black shapes without explicit stroke rules.
+
+<Aside type="tip" title="Never certify HUD layout on a stripped harness">
+A test page that omits the vitals bar or rating badge can report zero DOM overlap while shipping a broken screen to real players. Always inspect full-UI captures on desktop and portrait touch before shipping.
+</Aside>
+
+We lifted `.hk-sk` above `.vit`, moved `.hk-st-ghost` left of the rating widget on desktop and beneath the pause button on portrait phones, and thinned the floor fracture rings to crisp `0.09 m` hairlines. Re-capturing both viewports confirmed `0` DOM overlaps.
+
+## Curing four portrait floor-stares at the root
+
+Every on-foot camera fault from Lane 25 struck narrow portrait viewports (`820x1048` and `402x714`). Whenever a pillar, barrier, or steep slope sat close behind the hero, `STEEP = 1.12` radians (`64` degrees) in `src/v4/char/camera.js` drove wall-avoidance straight overhead. Portrait `pull` then aimed at waist height (`P.pos.y + 1.25`), plunging `dir.y` to `-0.93`.
+
+The fix was four surgical lines. Lower `STEEP` to `0.56` radians (`32` degrees). Start automatic sideways orbit earlier (`l0 < 1.85`). Raise the `pull` anchor to shoulder height (`P.pos.y + 1.44`), and guard on-foot downward look pitch (`dir.y >= -0.56` while `P.air < 0.35`). Vertical freefall in `La Chute` stayed intact, and all four on-foot faults dropped to `0` (`pin`, `boss`, `plan`; worst `dir.y = -0.56`).
+
+## From isolated branch to live verification
+
+Following [the fifteen 3D world laws](/architecture/aaa-world-laws/), [Master Windu's](/agents/windu/) determinism rules, [Jocasta's](/agents/jocasta/) archive discipline, [Master Yoda's](/agents/yoda/) playability bar, and [The Wizard's](/agents/wizard/) release checklist, every gate ran before touching `main` or production. All `677` unit tests, the `release_qa` audio-visual graph gate, private-word scanning, and full byte-for-byte SHA-256 verification via `scripts/golive.sh` had to pass first.
+
+Across desktop and phone touch, `Sous la ville` rose from `0.22` to `1.64–2.74` shifts per minute (`4.5%–7.3%` in `1535`). Zero-detection runs now carry their trophy all the way to the final feast table, and portrait players keep their eyes on Montreal instead of their boots.
