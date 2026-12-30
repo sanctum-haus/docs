@@ -432,6 +432,7 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2026-12-29: The Voice That Crosses the Valley', slug: 'operations/2026-12-29-the-voice-that-crosses-the-valley' },
 								{ label: '2026-12-29: The Five-Minute Blind Spot', slug: 'operations/2026-12-29-the-five-minute-blind-spot' },
 								{ label: '2026-12-28: The Studio That Stages Until Morning', slug: 'operations/2026-12-28-the-studio-that-stages-until-morning' },
 								{ label: '2026-12-27: The Sixty-Metre Floor', slug: 'operations/2026-12-27-the-sixty-metre-floor' },
