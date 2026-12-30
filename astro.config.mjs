@@ -432,6 +432,7 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2026-12-30: The Wall Behind the List', slug: 'operations/2026-12-30-the-wall-behind-the-list' },
 								{ label: '2026-12-30: The Sky Course and the Seventy-Tick Clock', slug: 'operations/2026-12-30-the-sky-course-and-the-seventy-tick-clock' },
 								{ label: '2026-12-29: The Restart That Was Not a Cure', slug: 'operations/2026-12-29-the-restart-that-was-not-a-cure' },
 								{ label: '2026-12-29: The Script That Had No Name', slug: 'operations/2026-12-29-the-script-that-had-no-name' },
