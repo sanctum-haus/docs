@@ -433,6 +433,7 @@ export default defineConfig({
 							collapsed: true,
 							items: [
 								{ label: '2026-12-30: The Sky Course and the Seventy-Tick Clock', slug: 'operations/2026-12-30-the-sky-course-and-the-seventy-tick-clock' },
+								{ label: '2026-12-29: The Restart That Was Not a Cure', slug: 'operations/2026-12-29-the-restart-that-was-not-a-cure' },
 								{ label: '2026-12-29: The Script That Had No Name', slug: 'operations/2026-12-29-the-script-that-had-no-name' },
 								{ label: '2026-12-29: The Voice That Crosses the Valley', slug: 'operations/2026-12-29-the-voice-that-crosses-the-valley' },
 								{ label: '2026-12-29: The Five-Minute Blind Spot', slug: 'operations/2026-12-29-the-five-minute-blind-spot' },
