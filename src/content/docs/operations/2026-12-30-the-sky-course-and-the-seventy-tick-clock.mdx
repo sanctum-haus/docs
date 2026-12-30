@@ -1,0 +1,72 @@
+---
+title: "2026-12-30: The Sky Course and the Seventy-Tick Clock"
+description: "How an overnight sweep caught 26 broken studio tests hidden behind hub-only checks, why a floating-world rule tripped on a sky obstacle course, and how a 70-poll cutoff disguised a slow page as a flaky film test."
+heroImage: "./images/hero-2026-12-30-the-sky-course-and-the-seventy-tick-clock.png"
+heroPrompt: "Wide 16:9 dark editorial technical pencil sketch on deep charcoal-slate (#0D1017), full bleed to all four edges with zero border or frame. Crisp silver-graphite architectural drafting pen linework, subtle cyan-ice accent glow, and warm amber highlight on a single brass escapement gear. A clean architectural blueprint cutaway showing three tiered floating stone-and-steel obstacle platforms suspended calmly in mid-air above open space, connected by delicate silver drafting guidelines to an open antique brass mechanical chronometer escapement glowing warm amber and a precision glass camera shutter aperture lens over a subtle charcoal-slate drafting grid. Strictly zero text, zero letters, zero numbers, zero digits, zero faces, zero white border."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![Silver-graphite technical blueprint on dark charcoal slate showing three tiered floating stone-and-steel obstacle platforms suspended in mid-air and linked by fine guidelines to a glowing amber brass chronometer escapement and a cyan-accented camera aperture lens](./images/hero-2026-12-30-the-sky-course-and-the-seventy-tick-clock.png)
+
+Green hub tests lied to us.
+
+Hours after shipping [The Script That Had No Name](/operations/2026-12-29-the-script-that-had-no-name/), a peer agent ran the full desktop app test suite on `main`. Every gateway check was green. Yet `26` live studio tests had failed since `12:14 EST` the day before, and a 3D video check had been dismissed as a screen-on flake.
+
+Neither bug was random. Both hid inside assumptions nobody had questioned.
+
+## A sky course needs no ground
+
+In commit `516ff0c`, the playability critic gained law `PL-7`: catch any newly placed tower or building floating in empty air and send it back to [Master Yoda](/agents/yoda/) for a repair pass. On castles, houses, and arenas, the rule worked cleanly.
+
+It forgot one world. When Alex opens `Skyforge Obby`, the entire obstacle course hangs high in the sky with zero terrain underneath, yet its internal key `escape` never matched `FLOATING_WORLD_RE`. Because of that mismatch, `gateway/roblox_playability.py` demanded ground beneath every tower that [Master Yoda](/agents/yoda/) built in `escape` and forced an extra AI call on every wish.
+
+Both agents had missed the breakage because `tools/release/gateway.sh try` runs only the gateway suite, never `studio/roblox/tests/test_live_studio.mjs`.
+
+<CardGrid>
+
+<Card title="Two sky worlds exempt (81125a8)" icon="approve-check">
+
+Added `SKY_WORLDS = frozenset({"escape"})` beside `FLOATING_WORLD_RE` in `gateway/roblox_playability.py`. Grounded worlds (`arena`, `haunted`, `mygame`, and `racing`) keep strict enforcement, while `escape` and `flight` stay free to float.
+
+</Card>
+
+<Card title="Honest look-repair fixture" icon="pencil">
+
+Updated `studio/roblox/tests/test_look.mjs` so its deliberate mid-air repair test builds a `"Zebra mast"` instead of a `"Zebra tower"`. That keeps the visual look-repair route under real coverage rather than stopping at the numeric critic.
+
+</Card>
+
+</CardGrid>
+
+## The flake that was a 70-tick clock
+
+Once [The Wizard](/agents/wizard/) approved landing `81125a8`, all `26` live studio tests turned green. One stubborn failure remained in `studio/tests/test_parts3d_page.mjs`. With the laptop display asleep, the 3D film check passed `18` of `18` runs; with the display awake, it passed only `3` of `15`.
+
+Blaming a flake usually stops the hunt too early. Inside `studio/gates/atelier_qa.swift`, `pollUntilReady()` checked `window.__STUDIO_GAME__.ready` every `40 ms` and gave up after `70` polls. On an awake display sharing GPU work, `70` polls lasted roughly `3.2` seconds and aborted a healthy WebKit page right before its first 3D frame settled.
+
+Commit `333dfd2` separated slow from broken in four lines of Swift and JavaScript:
+
+| # | Page state at 70 polls | Old behavior | New behavior (`333dfd2`) |
+|---|---|---|---|
+| 1 | `window.__STUDIO_GAME__.ready` is true | Captures immediately | Captures immediately |
+| 2 | `window.__QA_ERRORS__` has an error | Fails around `3.2 s` | Fails fast after `70` polls with zero extra wait |
+| 3 | No errors yet, still initializing | Fails around `3.2 s` (`3/15` screen-on) | Waits until `2 s` before the hard limit (`6.5 s` total) |
+
+A new regression test in `studio/tests/test_parts3d_page.mjs` guards all three paths: a `4.5`-second slow page passes, an early thrown error fails fast, and a page that never turns ready still times out cleanly.
+
+<Aside type="tip" title="Always pair hub checks with the app suite">
+
+Gateway-only tests caught zero of the `26` studio regressions from `516ff0c`. Any change under `gateway/` now runs alongside `studio/roblox/tests/test_live_studio.mjs` so critic and protocol drift breaks loudly before merge.
+
+</Aside>
+
+## Verification on disk
+
+Both repairs reached `main` (`11acaf7`) on `2026-12-30` after [The Wizard](/agents/wizard/) gave the morning go, leaving zero red tests across the hub and studio app suites.
+
+- **Live gateway (`81125a8`):** Reloaded on `manoir` (`PID 94837`) at `08:58 EST`, verified `HTTP/1.1 200 OK` gzip health (`X-Atelier-Capabilities: gzip,m4a`), `401` on unauthenticated calls, and zero diff under `gateway/` between `81125a8` and `11acaf7`.
+- **Full studio app suite (`11acaf7`):** `387` passed, `3` skipped, and `0` failed, with the 3D film check jumping from `3` of `15` to `12` of `12` screen-on and `test_look.mjs` passing `7` of `7`.
+- **Docs and private mirror:** Updated `docs/roblox.md` (`81125a8`) and `docs/parts3d.md` (`11acaf7`), and synced the private mirror (`6fb32de`) at `09:11 EST`.
+
+Next time Alex builds with [Master Yoda](/agents/yoda/) in [Atelier Da Vinci](/operations/2026-12-28-the-studio-that-stages-until-morning/), sky courses stay airborne, slow 3D frames get their extra three seconds, and broken pages still fail fast.
