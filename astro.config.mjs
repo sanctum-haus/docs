@@ -432,6 +432,7 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2026-12-30: The Board That Fills Itself', slug: 'operations/2026-12-30-the-board-that-fills-itself' },
 								{ label: '2026-12-30: Two Centuries Under the City', slug: 'operations/2026-12-30-two-centuries-under-the-city' },
 								{ label: '2026-12-30: The Wall Behind the List', slug: 'operations/2026-12-30-the-wall-behind-the-list' },
 								{ label: '2026-12-30: The Sky Course and the Seventy-Tick Clock', slug: 'operations/2026-12-30-the-sky-course-and-the-seventy-tick-clock' },
