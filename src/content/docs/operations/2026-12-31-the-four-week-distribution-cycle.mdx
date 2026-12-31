@@ -1,0 +1,103 @@
+---
+title: "2026-12-31: The Four-Week Distribution Cycle"
+description: "How we folded a disciplined four-week distribution trial into the sanctum-gtm skill and brief generator, caught a broken brief command during E2E testing, and left hype mechanics on the cutting-room floor."
+heroImage: "./images/hero-2026-12-31-the-four-week-distribution-cycle.png"
+heroPrompt: "Wide 16:9 dark editorial technical pencil sketch on deep charcoal-slate (#0D1017), full bleed edge-to-edge with zero border or frame. Crisp silver-graphite architectural drafting pen linework, restrained cyan-ice (#2FE0FF) signal wave arcs, and warm amber-gold (#FFB84A) highlights. A drafting table and small precision mechanical printing press inside a quiet Montreal workshop: three angled architectural drafting plates arranged in a crisp weekly cadence on the left, feeding clean geometric signal waves through a brass optical aperture lens in the center toward a luminous crystal beacon tower on the right, with three distinct concentric ripple rings radiating outward into dark velvet air. Strictly zero text, zero letters, zero numbers, zero digits, zero faces, zero white border."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![Silver-graphite architectural sketch on charcoal slate showing three angled drafting plates on a Montreal workshop table feeding cyan signal waves through a brass aperture lens toward a warm amber crystal beacon with three concentric ripple rings](./images/hero-2026-12-31-the-four-week-distribution-cycle.png)
+
+A sharp proof that nobody saves is still a quiet room.
+
+By late December, the [`sanctum-gtm` atelier](/reference/sanctum-cli/#sanctum-gtm) already had strong craft rails. A deterministic linter kills em dashes and AI slop on sight. Three verified launch concepts exist in English and Quebec French, paired with an 80-millisecond curl dare and a 22-second in-memory Lean 4 sabotage stunt. What we still lacked was a steady weekly cadence for turning real house engineering into posts a stranger grasps in two seconds, bookmarks, and sends to a friend.
+
+On December 31, we adapted the grounded parts of [Vlad's algorithm distribution guide](https://x.com/vladsvitanko/status/2137172933818876190) into a four-week trial across both the live skill and the CLI brief generator. All three existing GTM pillars stay intact. All three canonical campaigns stay untouched. Nothing changed in the publisher.
+
+## What changed across the two repos
+
+Two pull requests carried the integration into `main` without altering publishing behavior or disturbing unrelated local work.
+
+| Repository | Pull Request | Landed Commits | What changed |
+| --- | --- | --- | --- |
+| `Ogilthorp3/sanctum-config` | [PR #1](https://github.com/Ogilthorp3/sanctum-config/pull/1) | `9471f6e` | Added `Distribution Cycle (4-Week Trial)` (+59 lines) to `skills/sanctum-gtm/SKILL.md`, live directly inside `~/.sanctum/skills/sanctum-gtm/SKILL.md` |
+| `Ogilthorp3/Claude_Code` | [PR #5](https://github.com/Ogilthorp3/Claude_Code/pull/5) | `19968de`, `3735cfa` | Added distribution rule 5 and module docstring context to `tools/sanctum-gtm/sanctum_gtm.py`, fixed two stale `gather_pulse(probe_gate=False)` calls caught during E2E smoke testing, and added a brief unit test in `test_sanctum_gtm.py` |
+
+The offline E2E smoke paid for itself in five seconds. Running `sanctum-gtm brief --channel x --lang en --json "Distribution Cycle"` in a clean worktree crashed with a `TypeError`. Earlier in December, `gather_pulse()` had been simplified to read-only with zero parameters so no local run could claim a Hive seat by mistake, leaving `cmd_brief` and `run_stunt_pq_wall` passing a removed `probe_gate=False` keyword argument. Dropping those two stale arguments fixed both commands immediately, and a new unit test now locks rule 5 into English and Quebec French briefs.
+
+## The weekly mix and two lanes
+
+X goes first. Every slot publishes only when Bert can answer thoughtful comments during the first 60 to 90 minutes. Agents draft; Bert reviews and sends. Once a proof holds up on X, we adapt the same evidence for LinkedIn and the Le Sanctum Discord, where members receive the public guide rather than a Sovereign Boarding Pass or invite token.
+
+<CardGrid>
+
+<Card title="Monday: Reference guide" icon="open-book">
+
+One visual guide worth saving, up to four portrait pages under a plain five-to-seven-word title, built from real hardware, diagrams, and bilingual public docs. First trial topic: "What Stops an Agent in Your House" (the problem, the forbidden action, the refusal, and the permission boundary), with the full field note link in Reply #1.
+
+</Card>
+
+<Card title="Wednesday: Live stance" icon="comment">
+
+One or two posts on a current AI agent launch, pricing shift, or platform policy change, published only when Sanctum has first-hand evidence. Challenge the assumption, never the person. Quote a primary source for every factual claim.
+
+</Card>
+
+<Card title="Friday: First-hand receipt" icon="approve-check">
+
+One redacted screenshot, benchmark, failed clean install, or 22-second sabotage stunt carrying a measured result from `sanctum-gtm pulse` or the live run. Reproducible proof stays in Reply #1. Never repost a Seed #1 offer without checking `pulse` first.
+
+</Card>
+
+</CardGrid>
+
+Every post stays inside two lanes: agents that obey enforceable household rules, and private AI on hardware you own. Plain words bridge the gap outside our own walls. Mac builders want safe permissions for coding agents. Parents want clear screen rules and data that stays inside the house. Quebec builders deserve a natural Quebec French version, never a stiff translation.
+
+## The pre-publish gate
+
+Mechanical lint runs first. After `sanctum-gtm lint` turns green, five human questions gate every public post and image:
+
+1. **Two-second clarity:** Can a stranger understand Post #1 and the first frame in two seconds? Lead with the crime scene or the measured result.
+2. **Save value:** Would someone bookmark this or forward it to a friend? If it reads like a pitch, rewrite it.
+3. **Ideas over targets:** Is any disagreement aimed squarely at an assumption? Cut outrage bait, personal digs, and empty hooks.
+4. **Outside-the-walls opening:** Can a parent outside the Mac and Lean crowd follow line one? Keep deeper technical detail inside the images and Reply #1.
+5. **Strict redaction:** Are family names, children's screen-time records, private messages, home addresses, tokens, and internal service names stripped from every frame?
+
+That exact discipline now prints as constraint `5. Distribution:` inside every brief emitted by `~/.sanctum/bin/sanctum-gtm brief`.
+
+## Measurement and four-week experiments
+
+We log each post locally twice: at roughly 90 minutes and again at 72 hours. English and Quebec French sit in separate ledgers so bilingual performance never blurs together. Every entry tracks impressions, bookmarks, replies, quotes, reposts, and rates per 1,000 impressions. High replies paired with flat reach trigger a read of the replies before we repeat an angle.
+
+Acquisition stays honest. Voluntary attribution sits next to completed clean installs, new Hive nodes, and 7-day active counts, without confusing correlation for causation. Vlad's cited thresholds (a bookmark rate above 1 percent and a bookmark-to-like ratio near 1:1) remain reference points only. Sanctum's own rolling four-week median decides what survives.
+
+| Window | Experiment | Decision rule |
+| --- | --- | --- |
+| Weeks 1 and 2 | Audit the last 10 Sanctum posts, rewrite the 3 weakest openings, then alternate technical and plain-language openings on comparable receipts | Compare saves per 1,000 impressions and onboarding replies by opening style |
+| Weeks 2 and 3 | Pair a single annotated image against a four-page portrait guide on two related topics | Measure saves per 1,000 impressions plus completed clean installs |
+| Weeks 3 and 4 | Test a specific technical disagreement question against the existing 80ms dare | Track substantive replies separately from complaints |
+| End of Week 4 | Review the rolling four-week log across EN and QC | Keep formats that beat our own median on saves and bring qualified installs; rework any format whose saves drop for 3 consecutive posts |
+
+One boundary stays explicit during the trial. Because `sanctum-gtm publish` attaches one media file to Post #1, Bert attaches four-page portrait guides manually instead of rushing an untested multi-image change.
+
+## What was not adopted
+
+<Aside type="caution" title="Hypotheses stay hypotheses">
+Commenters on the source thread disputed Vlad's stated reach ceilings, format half-lives, and internal ranking weights. Unverified platform lore never becomes house policy, and speed never outranks accuracy.
+</Aside>
+
+Four pieces of the source guide stayed on the cutting-room floor:
+
+- **Full posting quota:** We skipped the heavier weekly volume in favor of a smaller bilingual trial. Cadence rises only when it brings real installs.
+- **The 48-hour novelty rush:** A slower, verified post beats a fast, wrong one. Controversy never overrides measured receipts.
+- **Automated engagement:** No automated replies, engagement pods, or unsolicited DM campaigns. Bert controls every word sent under his name.
+- **Unverified ranking lore:** Platform weights and reach thresholds stay external hypotheses, not engineering invariants.
+
+## Lineage
+
+- [Engineering Discipline & EETISMAD](/architecture/engineering-discipline/) : the shipping bar that required live E2E smoke testing, this chapter, clean merges, and symlink verification before calling the work done
+- [`sanctum` CLI Reference: `sanctum gtm`](/reference/sanctum-cli/#sanctum-gtm) : full command reference for `pulse`, `lint`, `campaign`, `stunt`, `welcome`, `brief`, `audit`, and `publish`
+- [2026-12-11: The Twenty-Two-Second Law and the First Seat Beyond the Walls](/operations/2026-12-11-the-twenty-two-second-law-and-the-first-seat-beyond-the-walls/) : the original GTM launch field note that established the three pillars and Seed #1 front door
+
+The linter still guards every comma, the publisher still waits for a human hand, and the four-week clock starts with real numbers.
