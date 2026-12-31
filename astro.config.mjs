@@ -432,6 +432,7 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2026-12-31: The Dragon Under the Skin', slug: 'operations/2026-12-31-the-dragon-under-the-skin' },
 								{ label: '2026-12-30: The Board That Fills Itself', slug: 'operations/2026-12-30-the-board-that-fills-itself' },
 								{ label: '2026-12-30: Two Centuries Under the City', slug: 'operations/2026-12-30-two-centuries-under-the-city' },
 								{ label: '2026-12-30: The Wall Behind the List', slug: 'operations/2026-12-30-the-wall-behind-the-list' },
