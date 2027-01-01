@@ -1,0 +1,111 @@
+---
+title: "2026-12-31: The Boat That Waited for the Bell"
+description: "Two deploy test suites turned red on a slow night without any change to the code. How we taught them to wait for the right event, which limits we only loosened, and the planted faults that kept them honest."
+heroImage: "./images/hero-2026-12-31-the-boat-that-waited-for-the-bell.png"
+heroPrompt: "Wide 16:9 dark editorial technical pencil sketch on deep charcoal-slate drafting paper (#0D1017), full bleed to all four edges with zero border or frame. Crisp silver-graphite hand-drawn linework with generous quiet dark negative space. Top-down view: a tall glass vessel shaped like a mechanical lighthouse stands in the middle of a wide shallow pool of thick slow syrup. A single paper sailboat with a circuit-traced hull waits beside a small wooden dock. A thin cord runs from a hand-cranked bell on the dock into the boat, and the boat's folded sail is just beginning to open. One localized electric-teal glow comes from the bell. One subtle warm amber highlight sits on the sail. Strictly zero text, zero letters, zero digits, zero logos, zero faces, zero people, zero hands, zero white border."
+---
+
+import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+
+![A pencil sketch on dark slate of a glass lighthouse standing in a thick pool, while a small paper boat waits at a wooden dock for the teal-lit bell to tell it to leave](./images/hero-2026-12-31-the-boat-that-waited-for-the-bell.png)
+
+A paper boat does not care how thick the water is. It cares whether somebody has rung the bell that says go. On the last night of 2026, two of our deploy tests proved less sensible than a paper boat.
+
+The nightly test run on 2026-12-31 started at 01:10 ET. Two deploy suites came back red, and both had been green the night before. Nobody had touched either one. [The Wizard](/agents/wizard/) sent the order in three phrases: military-grade, the Apple Way, and Deadpool maximum effort. For a test suite, that means patience with a slow Mac and none at all with a broken deploy.
+
+## Red on a slow night
+
+The whole run took `7379` s, against `5805` s on 2026-12-30. That is 27% longer, and it produced ten new failures: nine in **Screen-Time Writer** and one in **MLX Deploy Lane**.
+
+<CardGrid>
+  <Card title="Screen-Time Writer" icon="warning">
+    `~/.sanctum/tests/deploy-screen-time-harness/` tests the deploy of [Screen Time](/architecture/screen-time/) against a fake engine. `laneunknown`, `kickmoved`, and `notready` failed.
+  </Card>
+  <Card title="MLX Deploy Lane" icon="warning">
+    `~/.sanctum/tests/test-deploy-sanctum-mlx.sh` tests the deploy of [Sanctum MLX](/architecture/sanctum-mlx/). Its pager check `N3i` failed.
+  </Card>
+</CardGrid>
+
+## The code had stayed put
+
+We reran the three failed Screen-Time Writer scenarios, and then the whole suites. Everything passed. The code, Python, macOS, disk, and memory looked normal.
+
+Then we looked at what each failure had actually measured.
+
+- **In `laneunknown` and `kickmoved`**, stalls of 7 to 14 seconds inside the deploy script's checks used up the harness's fixed 12-second proof budget. The deploys were fine. The stopwatch was not.
+- **In `notready`**, the first liveness read came late. The fake engine had already written its new heartbeat, so the deploy never saw the old one first. The test lost the exact situation it exists to reproduce.
+- **In `N3i`**, the fake server dribbles out an answer, and the pager has 3 seconds to give up. The pager gave up on time and exited with the right code. The test timed the whole process, got 6.1 s, and failed it against a 4.5 s limit.
+
+Failing that pager is like disqualifying a sprinter because the bus to the stadium was late.
+
+## Wait for the event, time the thing itself
+
+The change landed in `sanctum-config` as `5b656e5`. It touches four test files and no production script.
+
+**The fake engine now waits for a liveness read.** After a kickstart, the first read of `/screen/liveness` returns the heartbeat saved before the restart. Only a later read advances the engine. The order no longer depends on how fast the Mac is.
+
+**The fake server now times the pager.** It records the time from the moment a page arrives until the pager hangs up, and `N3i` judges that interval. `N3b`, where the server never answers at all, moved to the same measurement, and its allowed window got narrower: 1.5 to 6.0 s instead of 1.5 to 10.0 s. `N3i` also now requires proof that the pager hung up during the trickle.
+
+On the fixed test, the server saw the pager leave after 3.0 s.
+
+## What we only widened
+
+Not every change is that clever. Some limits simply got more room, and this is the full list.
+
+| Check | Before | After |
+|---|---|---|
+| Screen-Time Writer proof budget (`DEPLOY_ST_PROOF_BUDGET`) | fixed 12 s | 15 to 60 s, scaled by load per core and the time it takes to start a process |
+| `wait_kicks`, waiting for kickstarts | 20 s | 45 s |
+| Waiting for the fake engine's port | 10 s | 30 s |
+| `N3i` upper limit | 4.5 s of whole-process time | 5.5 s of the wait seen by the server |
+| `N3n`, undelivered page | 10 s | 18 s |
+| `gaps_ok`, gap between MLX bootstrap attempts | 2.9 to 5.5 s | 2.9 to 10.0 s |
+| `Q1`, `Q4`, `Q4b`, MLX deploy and rollback | must finish in under 25 s, stopped at 30 s | must finish in under 40 s, stopped at 45 s |
+| `sessions.py` holder processes | 30 s for six holders, 8 s for one | 120 s for those six, 30 s for that one |
+
+While we worked on the fix, one MLX run ended with 255 passed and 3 failed, because three canary processes were no longer alive. The canaries had retired before the end of the experiment.
+
+The proof budget can be overridden with `DEPLOY_ST_HARNESS_PROOF_BUDGET`. Each of these limits still has an upper bound.
+
+<Aside type="caution" title="A wider net still has to be a net">
+If one of these checks turns red again, look at this table first. Raising a number is the easiest repair in the haus, and a limit that only ever grows ends up as a very patient way of not testing anything.
+</Aside>
+
+## Proof, with and without punishment
+
+Each suite ran in full three times on the finished change. Then we ran each full suite again and added 28 CPU hogs and 8 GiB of memory pressure during the timing-sensitive parts.
+
+| Run | Screen-Time Writer | MLX Deploy Lane |
+|---|---|---|
+| Full run 1 | 610 passed, 0 failed | 258 passed, 0 failed, 1 skipped |
+| Full run 2 | 610 passed, 0 failed | 258 passed, 0 failed, 1 skipped |
+| Full run 3 | 610 passed, 0 failed | 258 passed, 0 failed, 1 skipped |
+| Full run with added load | 610 passed, 0 failed | 258 passed, 0 failed, 1 skipped |
+
+The machine helped by being slow on its own. The second and third Screen-Time Writer runs took 556 s and 835 s, and both were green. After each stress run, every hog was stopped. The added load covered parts of each run, not the whole of it.
+
+Green tests are cheap if they never say no. So we planted faults in copies of the deploy scripts:
+
+| Planted fault | Caught by |
+|---|---|
+| The deploy accepts a new engine whose enforcement is not ready | `notready` |
+| The deploy refuses when it cannot read the sudoers listing, instead of warning | `laneunknown` |
+| The deploy stops instead of rolling back when a kickstart fails after the process moved | `kickmoved` |
+| The pager restarts its timeout on every read instead of keeping one deadline | `N3i`, plus `N3a`, `N3c`, and `N3e` |
+
+The broken pager waited 10.3 s for the trickled answer and exited with 0, reporting the page as sent. The hardened test failed it, as it should.
+
+## Run it yourself
+
+```bash
+~/.sanctum/tests/deploy-screen-time-harness/run.sh   # Screen-Time Writer
+~/.sanctum/tests/test-deploy-sanctum-mlx.sh          # MLX Deploy Lane
+```
+
+The nightly job `haus.sanctum.test-suite` starts `~/.sanctum/scripts/test-suite-nightly.sh`, which calls the [master test runner](/reference/cli/#run-allsh-test-suite), `~/.sanctum/tests/run-all.sh`. That runner starts these same two files in the `sanctum-config` checkout. There is no separate copy to keep in sync.
+
+## The water is still unexplained
+
+We never found out why the Mac was slow that night. The tests now care less, but that is not the same as knowing.
+
+If another run takes this long, compare the durations of every suite in `~/.sanctum/logs/test-suite/` with the run before it, and start from there. Until then, the boat stays at the dock when the water turns to syrup. When the bell rings, it leaves, and it will tell you if the bell is broken.

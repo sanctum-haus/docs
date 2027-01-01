@@ -432,6 +432,7 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2026-12-31: The Boat That Waited for the Bell', slug: 'operations/2026-12-31-the-boat-that-waited-for-the-bell' },
 								{ label: '2026-12-31: The Four-Week Distribution Cycle', slug: 'operations/2026-12-31-the-four-week-distribution-cycle' },
 								{ label: '2026-12-31: A Sword in the Hand', slug: 'operations/2026-12-31-a-sword-in-the-hand' },
 								{ label: '2026-12-31: The Dragon Under the Skin', slug: 'operations/2026-12-31-the-dragon-under-the-skin' },
