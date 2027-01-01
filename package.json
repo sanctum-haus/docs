@@ -14,12 +14,12 @@
     "refresh:roster-unified": "node scripts/refresh-roster-unified.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.42.6",
-    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
-    "@fontsource-variable/instrument-sans": "^5.3.0",
-    "@fontsource/ibm-plex-mono": "^5.3.0",
-    "astro": "^7.5.3",
-    "sharp": "^0.35.5"
+    "@astrojs/starlight": "^0.43.4",
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "astro": "^7.5.4",
+    "sharp": "^0.35.6"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
