@@ -1,0 +1,56 @@
+---
+title: "2027-01-01: The Hub Was Out for Three Minutes"
+description: "A wish that a young game director says while the hub is away now waits in the list and builds itself later. A second reader found 6 faults in it, and one of our tests could not fail."
+heroImage: "./images/hero-2027-01-01-the-hub-was-out-for-three-minutes.png"
+heroPrompt: "Wide 16:9 dark editorial technical pencil sketch on deep charcoal-slate drafting paper (#0D1017), full bleed to all four edges with zero border or frame. Crisp silver-graphite hand-drawn linework with generous quiet dark negative space. One focal subject: a small wooden workshop counter with an old brass service bell, and behind it an empty stool, the worker has just stepped out. On the counter, three small folded paper notes wait in a neat row, held by a simple wire clip, the first one a little in front of the others. Behind the counter a round door stands half open to the dark. A single localized electric-teal rim light runs along the edge of the bell and the first note. One subtle warm amber glow comes through the half open door, as if someone is on the way back. Strictly zero text, zero letters, zero digits, zero logos, zero people, zero hands, zero white border."
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+![A pencil sketch on dark slate of a small workshop counter with a brass bell, an empty stool and 4 folded notes that wait, while warm light comes through a round door that stands open](./images/hero-2027-01-01-the-hub-was-out-for-three-minutes.png)
+
+You say "build me a castle". The answer is that it did not work, and that you can say it again.
+
+So you say it again. It still does not work. After the third time you do not want a castle any more.
+
+Yesterday morning the computer that thinks for [Atelier Da Vinci](/operations/2026-12-19-one-door-for-a-young-game-director/) was so busy with another job that it did not answer for almost 3 minutes. Nobody was playing. We were lucky, and luck is not a feature.
+
+## The wish waits, and the child does not
+
+Now the app keeps the sentence. It stands in the list under the field, with the words "comes by itself" beside it. When the hub is back, the castle is built, without a button and without a second try.
+
+Before, a hub that said nothing at all could keep you waiting for 78 seconds. Now the app asks a small question beside the big one: are you there? After 3 silences in a row it stops waiting and puts your wish in the list.
+
+| # | The hub is away | Before | Now |
+|---|---|---|---|
+| 1 | You know it after | Up to 78 seconds | About 15 to 27 seconds |
+| 2 | Your sentence | You say it again | It waits, for up to 10 minutes |
+| 3 | You said 3 things in a row | A button for each one | They come in your order |
+
+## What does "undo" mean?
+
+We gave the change to a second reader, with one instruction: find what is wrong. We expected a typo.
+
+We got 5 faults. We repaired them, sent it back, and got number 6, which was in the repair.
+
+Number 6 is our favourite. You say "a tower", then "a cat", then "a dog". The tower is ready, and at that moment the hub goes away. The cat and the dog wait. Now you press Undo. What goes away?
+
+Our code took the tower, because the tower was the newest thing in the game. But you said the dog last. A person who says "undo" thinks of the last thing they said, and not of the last thing a computer finished.
+
+Number 1 was the serious one. You can go back to an older version of your game. A wish from before could then still come by itself, and build a castle in a world that you had just left. Now a step back also stops what was on its way.
+
+## The test that could not fail
+
+We have a habit: we break our own code on purpose, in 26 small ways, and look if a test notices each one.
+
+Three went through. The best one: Yoda said "Back, the family hub is. Say it again" to somebody who had already said it again. There was a test for exactly this. It waited 0.9 seconds and saw that nothing happened.
+
+The app looks at the hub every 1.5 seconds. Our test came, looked at an empty room for less than a second, and wrote "all quiet" in its report.
+
+So we let it wait 2.5 seconds, were pleased with ourselves, and planted the fault again. It went through again.
+
+A voice has 2 ways into the app: one when Yoda is free, and one while he builds. Our test always came in by the second door and reported on the first. Now it uses both, and all 26 faults are caught.
+
+<Aside type="tip" title="A test that says nothing happened">
+Ask it how long it looked. A check for silence must last longer than the slowest thing that could make a noise.
+</Aside>
