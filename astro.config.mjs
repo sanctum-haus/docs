@@ -432,6 +432,7 @@ export default defineConfig({
 							label: 'Field Notes',
 							collapsed: true,
 							items: [
+								{ label: '2027-01-01: The Hub Was Out for Three Minutes', slug: 'operations/2027-01-01-the-hub-was-out-for-three-minutes' },
 								{ label: '2026-12-31: The Boat That Waited for the Bell', slug: 'operations/2026-12-31-the-boat-that-waited-for-the-bell' },
 								{ label: '2026-12-31: The Four-Week Distribution Cycle', slug: 'operations/2026-12-31-the-four-week-distribution-cycle' },
 								{ label: '2026-12-31: A Sword in the Hand', slug: 'operations/2026-12-31-a-sword-in-the-hand' },
