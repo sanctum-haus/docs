@@ -180,3 +180,12 @@ bash /Users/neo/Projects/openclaw-skills/service-doctor/tests/test-proxy.sh
 ```
 
 The council session behind the streaming fix and the incident that inspired [The Living Force](/architecture/living-force/) principles are on the record elsewhere. Day to day the proxy asks for none of that drama: the door opens, the request goes where it should, the meter runs true, and when the budget runs dry the whole haus steps quietly back three feet to the Apple Silicon in the corner. Tommy worked that same door for fifteen years and never once let the wrong thing through. The binary is just keeping the shift.
+
+## Grok Subscription Bridge (`:4200`)
+
+`sanctum-grok-proxy` (`haus.sanctum.grok-oauth-proxy` on `127.0.0.1:4200`, built from `sanctum-rs/services/sanctum-sub-proxy`) exposes an OpenAI-compatible API (`/health`, `/v1/models`, `/v1/chat/completions`) backed primarily by the unified Grok 2.x CLI (`~/.grok/bin/grok`) and its Cursor subscription login (`cursor::session` in `~/.grok/auth.json`):
+
+- **Isolated headless runtime**: spawns `grok` with `HOME=~/.sanctum/grok-cli-home`, which symlinks only `.grok/{auth.json,runtime,downloads,bin}`. Isolating `HOME` keeps interactive `~/.cursor/mcp.json` servers and `~/.claude/settings.json` hooks out of headless turns while sharing live auth state, and runs every child in its own POSIX process group (`SIGTERM -> 2s -> SIGKILL` on timeout or disconnect).
+- **Strict model pinning**: aliases (`grok-best`, `grok-oauth`, `default`, `best`, `grok`) resolve to the highest-scoring Grok chat model reported by `grok models` (e.g. `grok-5-beta`). Explicit model requests are honored strictly or return HTTP `400` (`model_not_found`) — never silently substituted.
+- **Streaming & client tools**: non-tool streaming requests emit live token-by-token OpenAI SSE deltas from `grok --output-format stream-json --include-partial-messages`. Requests carrying OpenAI `tools` use the same `<sanctum_tool_calls>` client-tool bridge as `sanctum-agy-proxy` (`:6543`), returning standard OpenAI `tool_calls` with `finish_reason: "tool_calls"` (buffered before SSE emission when `stream: true`).
+- **Explicit auth selection & xAI OAuth fallback**: `auth.json` entries are selected by explicit provider key/issuer (`cursor::session` for CLI, `https://auth.x.ai::*` for xAI OAuth), never by first key. When `GROK_XAI_FALLBACK=1` and an xAI OAuth subscription entry is present, CLI outages fall back to `api.x.ai/v1` **only** for aliases or models actually served by `api.x.ai` (never substituting a CLI-only pin such as `grok-5-beta`).
